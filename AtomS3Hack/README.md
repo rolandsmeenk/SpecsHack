@@ -24,6 +24,8 @@ The Lens uses `GET /specs-rumble?pulse=1` because Specs received HTTP 405 when s
 
 To test from Lens Studio on the computer, join the same network as the Atom and turn on **Preview Atom Rumble**. Select **SPECS 27** and an **Interactive Preview** room, then reset Preview. Look at the gold sphere to hear the discovery heartbeat and hold your gaze until it transitions to the portal effects. The Logger records the heartbeat stop and portal rumble requests. Use physical Specs to test Bluetooth or the north trigger.
 
+The [Lens audio-only fallback guide](../Assets/BendReality/Docs/components/04_Haptics_AtomS3R.md#audio-only-fallback) covers muting the motor, testing audio during a dropout, and checking recovery in the Logger.
+
 ### Intensity and patterns
 
 With firmware v1.0.14 or later, **Rumble Intensity (%)** and **Rumble Mode** on **Atom Rumble** configure the north trigger. Portal cues set their own intensity and pattern. **Master Rumble Scale (%)** adjusts the final intensity for all cues. A final intensity of 1% may be too weak to move the motor.

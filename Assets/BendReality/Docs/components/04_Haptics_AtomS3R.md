@@ -81,7 +81,24 @@ portalEffects.playAt(wallPosition, wallRotation);
 
 Keep placement, generation, and reveal state in the experience controller. The effects player owns timing and playback, and shares the existing Atom sender for haptic writes. An accepted event gets the next motor slot ahead of the discovery heartbeat. The audio and visuals run on the authored schedule while the single motor serializes commands. Tune **Heartbeat Audio Delay (ms)** on **Atom Rumble** to give the motor a head start during discovery. **Master Rumble Scale (%)** on the same component scales every Atom effect. At 10%, a cue authored at 65% sends 7% to the motor. At 0%, audio and visuals still play.
 
-Discovery uses local heartbeat audio when rumble is turned off or the Atom is unreachable. The Lens resumes Atom-synced audio once the Atom acknowledges heartbeat commands again. Portal audio and visuals follow their authored timing even when a rumble cue cannot be delivered.
+## Audio-only fallback
+
+Select **Atom Rumble** in the Lens Studio Scene Hierarchy and use its Inspector.
+
+| Setting | Effect |
+| --- | --- |
+| **Master Rumble Scale (%)** = **0%** | Mutes every rumble cue in Preview and on Specs. The authored intensities are preserved. |
+| **Preview Atom Rumble** off | Mutes physical rumble in Interactive Preview. The settings used on Specs are preserved. |
+
+When the Atom is switched off or unreachable, the discovery heartbeat uses local audio timing based on the user's heading. It keeps playing during reconnect attempts and resumes Atom-synced timing after a continuous heartbeat acknowledgement. Holding your gaze on the gold sphere stops the discovery heartbeat and starts the portal sequence. The portal plays its configured audio and visual cues on schedule even if a rumble cue fails.
+
+### Check the fallback in Preview
+
+1. Unmute Interactive Preview and reset the Lens. With **Preview Atom Rumble** off, turn toward the gold sphere and listen for the heartbeat. The Logger shows `Audio-only heartbeat`.
+2. Set a nonzero master scale and turn on **Preview Atom Rumble**. On a reachable Atom running firmware v1.0.16 or later, press the display button to switch rumble off. The Logger reports `The Atom's rumble switch is off`. Confirm that the heartbeat audio continues and that holding your gaze on the sphere plays the portal audio and visuals.
+3. Reset Preview and switch rumble back on. Confirm that the Logger reports `Atom acknowledged the continuous heartbeat`.
+
+The Atom acknowledges commands at the board. The Lens has no feedback from the motor itself. If commands are acknowledged and the motor stays silent, set **Master Rumble Scale (%)** to **0%** for audio-only playback.
 
 ## Done when
 - [ ] Ping from the Lens buzzes the AtomS3R.
