@@ -9,6 +9,7 @@
   PrefabRemaps:
     - 00309838-ed85-4651-9a05-fef0030309c1: 00309838-ed85-4651-65fa-010ffcfcf63e
     - 12223ed1-b681-43be-a4c3-cbe340b176c0: 12223ed1-b681-43be-5b3c-341cbf4e893f
+    - 1e7265aa-7692-4aba-a426-947150ce3667: 0522c963-c76f-4095-8604-2a55791fba93
     - 25506a5c-2673-480f-8e41-106977b74db5: 25506a5c-2673-480f-71be-ef968848b24a
     - 35183a84-056a-43f0-abdb-675da3effee6: 35183a84-056a-43f0-5424-98a25c100119
     - 49243691-84c8-41cd-8334-43c02ef65cd9: 49243691-84c8-41cd-7ccb-bc3fd109a326
@@ -33,6 +34,7 @@
   Components:
     - !<own> 7bdd34c7-86b2-4ab7-9fb8-363b450587ce
     - !<own> 7361c11a-91e3-4946-848b-d6359ee82df6
+    - !<own> 1e7265aa-7692-4aba-a426-947150ce3667
 - !<SceneObject/12223ed1-b681-43be-a4c3-cbe340b176c0>
   PrefabRemaps:
     []
@@ -48,6 +50,41 @@
     []
   Components:
     - !<own> 98c2a29f-74e3-4986-bc1e-503704b04dc9
+- !<ScriptComponent/1e7265aa-7692-4aba-a426-947150ce3667>
+  PrefabRemaps:
+    []
+  Name: MeshyUploadTest
+  Enabled: true
+  ScriptAsset: !<reference> 565385c6-23b7-4193-bc4b-35a469ee0888
+  ScriptInputsDefault:
+    meshyApiKey: true
+    useMeshyTestKey: true
+    apiVersion: true
+    aiModel: true
+    texture: true
+    targetPolycount: true
+    modelSizeCm: true
+    spin: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      meshyApiKey: ""
+      useMeshyTestKey: false
+      apiVersion: v1
+      aiModel: ""
+      texture: true
+      targetPolycount: !<float> 0.000000
+      frontPhoto: !<reference.Texture> 1184607f-4b6f-44ad-b5a3-aae390e40154
+      leftPhoto: !<reference.Texture> cded56a2-c164-413d-9be5-9e798585358c
+      backPhoto: !<reference.Texture> 11207e28-3c22-4877-806d-51451d6c730f
+      rightPhoto: !<reference.Texture> 15967fc5-89ca-4375-8584-80f6c32d0732
+      gltfMaterial: !<reference.Material> 75e645ff-b713-4df8-9957-9ceb78363c15
+      modelSizeCm: !<float> 30.000000
+      spin: true
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/25506a5c-2673-480f-8e41-106977b74db5>
   PrefabRemaps:
     []
@@ -100,33 +137,28 @@
   PrefabRemaps:
     []
   Name: TripoUploadTest
-  Enabled: true
+  Enabled: false
   ScriptAsset: !<reference> 31e56130-725a-48fa-9f75-78b09e6c51b6
   ScriptInputsDefault:
-    apiKey: true
     baseUrl: true
     modelVersion: true
     texture: true
     faceLimit: true
-    frontPhoto: true
-    leftPhoto: true
-    backPhoto: true
-    rightPhoto: true
     modelSizeCm: true
     spin: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
     "":
-      apiKey: ""
+      apiKey: tsk_Z8Y-zJaQVXVlnRt_p3AIrcD1ese7w58-6Tzy2A4dl4O
       baseUrl: "https://openapi.tripo3d.ai/v3"
       modelVersion: v3.1-20260211
       texture: true
       faceLimit: !<float> 0.000000
-      frontPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
-      leftPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
-      backPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
-      rightPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      frontPhoto: !<reference.Texture> 1184607f-4b6f-44ad-b5a3-aae390e40154
+      leftPhoto: !<reference.Texture> cded56a2-c164-413d-9be5-9e798585358c
+      backPhoto: !<reference.Texture> 15967fc5-89ca-4375-8584-80f6c32d0732
+      rightPhoto: !<reference.Texture> 11207e28-3c22-4877-806d-51451d6c730f
       gltfMaterial: !<reference.Material> 75e645ff-b713-4df8-9957-9ceb78363c15
       modelSizeCm: !<float> 30.000000
       spin: true

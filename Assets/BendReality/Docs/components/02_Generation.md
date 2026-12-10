@@ -68,7 +68,9 @@ The proxy exposes the same 3 routes for both providers: `POST /shape`, `POST /sk
 | File | Responsibility |
 |---|---|
 | `GenerationService.ts` | Runs the pipeline (shape → poll → skin → poll), with timeouts, backoff and `onJobUpdate` |
-| `MeshyProvider.ts` | `IGenerationProvider` for Meshy (direct or via the proxy, using `@input baseUrl`) |
+| `MeshyProvider.ts` | `IGenerationProvider` for Meshy. Photos go in `image_urls` as `data:image/jpeg;base64,…` (no upload step). v1: `POST /openapi/v1/multi-image-to-3d` → `{result}`, poll `GET /openapi/v1/multi-image-to-3d/{id}`; v2: poll `GET /openapi/v2/tasks/{id}` (results under `output`). Public test key `msy_dummy_api_key_for_test_mode_12345678` returns sample results for free |
+| `HttpJson.ts` | Shared JSON fetch helper: throws on non-2xx with the start of the body, never logs headers |
+| `MeshyUploadTest.ts` | Test component on `BR_TripoTestPanel`: Run button → Meshy → GLB above the panel. Same public API as `TripoUploadTest` for the guided scan |
 | `TripoProvider.ts` | `IGenerationProvider` for Tripo (via the proxy) |
 | `DemoProvider.ts` | Fakes progress over about 20 s, then returns the URL of a hosted demo GLB, or flags ModelLoader to use the bundled `Models/DemoHybrid` |
 | `HttpJson.ts` | `fetch` helper: JSON in/out, status checks, logs the raw body on error |

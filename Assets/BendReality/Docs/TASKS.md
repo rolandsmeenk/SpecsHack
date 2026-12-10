@@ -34,11 +34,11 @@ Keep tasks small (≤ 2 h). Update this file as you go; it syncs to everyone.
 | # | Task | Owner | Status | Notes |
 |---|---|---|---|---|
 | G1 | Spike S2: Meshy test-key call (curl/Postman first, then the Lens) | | ⬜ | record the response shapes in 02 |
-| G2 | `HttpJson.ts` + `MeshyProvider.ts` | | ⬜ | |
+| G2 | `HttpJson.ts` + `MeshyProvider.ts` (multi-image → 3D, data-URI images, v1/v2 polling) | Claude | 🟨 | compiles; live call untested. Retexture (`startSkin`) unverified |
 | G3 | `GenerationService.ts` (pipeline, polling, timeout) | | ⬜ | |
 | G4 | `DemoProvider.ts` + `Models/DemoHybrid.glb` | | ⬜ | demo insurance |
 | G5 | Decide the key handling (A/B/C) and build the proxy if B | | ⬜ | |
-| G6 | `TripoProvider.ts` + `TripoUploadTest.ts` on the `Prefabs/TripoTestPanel` panel (scene: `BR_TripoTestPanel`, UI in `Scripts/UI/TripoTestPanelUI.ts`) | Claude | 🟨 | runs in Preview; first live call needs the API key + 4 dog photos. GuidedObjectScan hands its photos to this same component |
+| G6 | `MeshyUploadTest.ts` on the `Prefabs/TripoTestPanel` panel (scene: `BR_TripoTestPanel`, UI in `Scripts/UI/TripoTestPanelUI.ts`). `TripoUploadTest` stays on the panel but is disabled (Tripo: 403 insufficient balance) | Claude | 🟨 | runs in Preview; needs a Meshy key (or the test-key toggle). GuidedObjectScan still looks for `TripoUploadTest`: switch it to `MeshyUploadTest` (same `hasUploadCredentials` / `submitCapturedViews`) |
 
 ## Download (03)
 | # | Task | Owner | Status | Notes |
