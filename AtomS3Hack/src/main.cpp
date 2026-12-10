@@ -75,14 +75,32 @@ uint32_t lastMagnetometerAt = 0;
 class TriggerReceiver : public BLECharacteristicCallbacks {
   void onWrite(BLECharacteristic* characteristic) override {
     const auto value = characteristic->getValue();
-    if (value.length() == 1 && value[0] == kTriggerCommand) {
-      blePulseRequested.store(true);
+    if (value.length() != 1) {
+      Serial.printf("[Atom BLE] Ignored write: expected 1 byte, got %u.\n",
+                    static_cast<unsigned>(value.length()));
+      return;
+    }
+    const auto command = static_cast<uint8_t>(value[0]);
+    if (command != kTriggerCommand) {
+      Serial.printf("[Atom BLE] Ignored unknown command 0x%02X.\n",
+                    static_cast<unsigned>(command));
+      return;
+    }
+    Serial.println("[Atom BLE] Received rumble command 0x01.");
+    if (blePulseRequested.exchange(true)) {
+      Serial.println("[Atom BLE] Coalesced with a pending rumble command.");
     }
   }
 };
 
 class ConnectionEvents : public BLEServerCallbacks {
-  void onDisconnect(BLEServer*) override {
+  void onConnect(BLEServer*) override {
+    Serial.println("[Atom BLE] Central connected.");
+  }
+
+  void onDisconnect(BLEServer*, esp_ble_gatts_cb_param_t* event) override {
+    Serial.printf("[Atom BLE] Central disconnected (reason 0x%02X). Restarting advertising.\n",
+                  static_cast<unsigned>(event->disconnect.reason));
     BLEDevice::startAdvertising();
   }
 };
@@ -104,13 +122,15 @@ void startBluetooth() {
   advertising->addServiceUUID(kServiceUuid);
   advertising->setScanResponse(true);
   BLEDevice::startAdvertising();
+  Serial.printf("[Atom BLE] Advertising %s (service %s).\n", kDeviceName, kServiceUuid);
 }
 
 void startPulse(uint32_t now) {
   pulseStart = now;
   motorState = MotorState::Vibrating;
   ledcWrite(kMotorChannel, 512);  // 50% duty with 10-bit PWM.
-  Serial.println("Vibration pulse (BLE)");
+  Serial.printf("[Atom Motor] Rumble started via BLE (GPIO %d, %lu ms).\n",
+                kMotorPin, static_cast<unsigned long>(kPulseMs));
 }
 
 void updateMotor(uint32_t now) {
@@ -118,6 +138,8 @@ void updateMotor(uint32_t now) {
   if (motorState == MotorState::Vibrating && elapsed >= kPulseMs) {
     ledcWrite(kMotorChannel, 0);
     motorState = MotorState::Settling;
+    Serial.printf("[Atom Motor] Rumble stopped after %lu ms.\n",
+                  static_cast<unsigned long>(elapsed));
   }
   if (motorState == MotorState::Settling && elapsed >= kPulseMs + kSettleMs) {
     motorState = MotorState::Idle;
@@ -272,7 +294,7 @@ void setup() {
   }
 
   startBluetooth();
-  Serial.println("AtomS3R Compass ready for BLE writes.");
+  Serial.printf("[Atom BLE] Ready for 0x01 on %s.\n", kTriggerUuid);
   lastMagnetometerAt = millis();
 }
 
@@ -282,8 +304,13 @@ void loop() {
   const uint32_t now = millis();
   updateMotor(now);
 
-  if (blePulseRequested.exchange(false) && motorState == MotorState::Idle) {
-    startPulse(now);
+  if (blePulseRequested.exchange(false)) {
+    if (motorState == MotorState::Idle) {
+      startPulse(now);
+    } else {
+      const char* state = motorState == MotorState::Vibrating ? "vibrating" : "settling";
+      Serial.printf("[Atom Motor] Dropped rumble command while %s.\n", state);
+    }
   }
   if (M5.BtnA.wasPressed()) {
     handleCalibrationButton();

@@ -23,3 +23,8 @@ The colored tip points toward magnetic north and turns green when the AtomS3R is
 The Specs Lens sends one command when the wearer faces within 8° of north. Turn at least 15° away before facing north again to trigger another pulse. Enable location and Extended Permissions in the SPECS app for on-device testing. In Lens Studio, Bluetooth uses Experimental APIs.
 
 A valid write triggers a 200 ms pulse, including during compass calibration. Wait at least 500 ms between writes to give the motor time to stop and the magnetometer time to settle. The AtomS3R resumes advertising after disconnect.
+
+## Debugging the connection
+
+- On Specs, look for `[North Haptics]` in the Lens Studio Logger. It reports scan and connection progress, heading accuracy, entry into the north window, and the GATT write acknowledgment or error.
+- On the AtomS3R, open the PlatformIO Serial Monitor at 115200 baud. Look for `[Atom BLE]` to confirm the connection and receipt of `0x01`, then `[Atom Motor]` to confirm the motor started and stopped or see why the command was dropped. Reset the board with the monitor open to see the startup logs.
