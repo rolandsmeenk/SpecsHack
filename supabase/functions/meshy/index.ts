@@ -10,8 +10,12 @@
  * Images are data URIs (data:image/jpeg;base64,…) or bare base64 JPEG.
  *
  * The function never waits for Meshy (2 s CPU / 150 s wall-clock limits): the Lens polls `status` every ~3 s.
- * Every step that costs credits or copies a file is claimed with a conditional UPDATE on `status`, so
- * overlapping polls can't do it twice.
+ * Every step that costs credits or copies a file is claimed with a conditional UPDATE on `status`, and its
+ * result is written only if the row is still in that claimed state, so overlapping polls can't do it twice.
+ *
+ * Abuse guard: the anon key is public, so anyone can call this. A generation is reserved (hourly + daily cap,
+ * counted under a lock in reserve_generation) before Meshy is called, and each one spends at most
+ * 30 credits: one shape, at most one retexture, never retried automatically.
  */
 import {createClient} from "jsr:@supabase/supabase-js@2"
 import {decodeBase64, encodeBase64} from "jsr:@std/encoding@1/base64"
@@ -19,9 +23,15 @@ import {createShapeTask, createSkinTask, getTask, MeshyError, MeshyTask, MeshyTa
 
 const MESHY_API_KEY = Deno.env.get("MESHY_API_KEY") ?? ""
 const MAX_GENERATIONS_PER_HOUR = Number(Deno.env.get("MAX_GENERATIONS_PER_HOUR") ?? "30")
+const MAX_GENERATIONS_PER_DAY = Number(Deno.env.get("MAX_GENERATIONS_PER_DAY") ?? "60")
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024
-/** A claim older than this is treated as abandoned (the function died mid-step) and can be retried. */
-const STALE_CLAIM_MS = 90_000
+/**
+ * A claim older than this is abandoned: it is past the function's 150 s wall-clock limit, so whatever held it
+ * has been killed. Meshy calls and downloads time out (30 s; 90 s to create the shape), so a live step
+ * normally ends well before.
+ */
+const STALE_CLAIM_MS = 160_000
+const GLB_DOWNLOAD_TIMEOUT_MS = 30_000
 const VIEWS = ["front", "left", "back", "right"]
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
@@ -29,7 +39,7 @@ const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SE
 })
 
 type Status =
-  | "shape_running" | "shape_copying" | "shape_ready"
+  | "shape_starting" | "shape_running" | "shape_copying" | "shape_ready"
   | "skin_starting" | "skin_running" | "skin_copying" | "done" | "failed"
 
 interface Generation {
@@ -106,20 +116,30 @@ async function startShape(body: Record<string, unknown>) {
   }
   const photos = images.map((image, i) => parseImage(image, `images[${i}]`))
 
-  const hourAgo = new Date(Date.now() - 3600_000).toISOString()
-  const {count, error: countError} = await db.from("generations").select("id", {count: "exact", head: true})
-    .gte("created_at", hourAgo)
-  if (countError) throw new Error(`Rate-limit check failed: ${countError.message}`)
-  if ((count ?? 0) >= MAX_GENERATIONS_PER_HOUR) {
-    throw new HttpError(429, `Limit of ${MAX_GENERATIONS_PER_HOUR} generations an hour reached. Try again later`)
+  // Reserve first (lock + count + insert in one transaction), so parallel requests can't overshoot the caps.
+  const {data: reserved, error: reserveError} = await db.rpc("reserve_generation", {
+    max_per_hour: MAX_GENERATIONS_PER_HOUR,
+    max_per_day: MAX_GENERATIONS_PER_DAY,
+  })
+  if (reserveError) throw new Error(`Could not reserve a generation: ${reserveError.message}`)
+  if (!reserved) {
+    throw new HttpError(429,
+      `Limit reached (${MAX_GENERATIONS_PER_HOUR} generations an hour, ${MAX_GENERATIONS_PER_DAY} a day). Try again later`)
   }
+  const row = await load(reserved)
+  const id = row.id
 
-  const shapeTaskId = await createShapeTask(MESHY_API_KEY, photos.map((p) => p.dataUri))
-  const {data, error} = await db.from("generations")
-    .insert({status: "shape_running", shape_task_id: shapeTaskId, timings: {created: Date.now()}})
-    .select("id").single()
-  if (error) throw new Error(`Could not record the generation (Meshy task ${shapeTaskId}): ${error.message}`)
-  const id = data.id as string
+  let shapeTaskId: string
+  try {
+    shapeTaskId = await createShapeTask(MESHY_API_KEY, photos.map((p) => p.dataUri))
+  } catch (error) {
+    // The reservation stays (as failed) and keeps counting towards the caps.
+    const message = error instanceof Error ? error.message : String(error)
+    await finish(row, "shape_starting", {status: "failed", error: `Shape: ${message}`})
+    throw error
+  }
+  const started = await finish(row, "shape_starting", {status: "shape_running", shape_task_id: shapeTaskId})
+  if (!started) throw new Error(`Generation ${id} changed while starting Meshy task ${shapeTaskId}`)
 
   // History only: a failed photo upload doesn't stop the generation.
   await Promise.all(photos.map(async (photo, i) => {
@@ -161,7 +181,8 @@ async function status(body: Record<string, unknown>) {
     if (task.status === "SUCCEEDED") {
       row = await copyModel(row, kind, task)
     } else if (task.status === "FAILED" || task.status === "CANCELED") {
-      row = await patch(row, {status: "failed", error: `Meshy ${kind}: ${task.error ?? task.status}`})
+      row = (await finish(row, row.status, {status: "failed", error: `Meshy ${kind}: ${task.error ?? task.status}`})) ??
+        await load(row.id)
     } else if (task.progress !== row.progress) {
       row = await patch(row, {progress: task.progress})
     }
@@ -191,23 +212,26 @@ async function startSkinIfReady(row: Generation): Promise<Generation> {
       styleImageUrl: `data:${mime};base64,${encodeBase64(bytes)}`,
     })
     console.log(`[meshy] ${row.id}: skin task ${taskId} started (via ${via})`)
-    return await patch(row, {
+    const started = await finish(row, "skin_starting", {
       status: "skin_running",
       skin_task_id: taskId,
       progress: 0,
       timings: {...row.timings, skin_started: Date.now()},
     })
+    if (!started) console.error(`[meshy] ${row.id}: skin task ${taskId} started after the claim was given up`)
+    return started ?? await load(row.id)
   } catch (error) {
     // Don't retry automatically: a retexture costs credits. The shape stays available.
     const message = error instanceof Error ? error.message : String(error)
-    return await patch(row, {status: "failed", error: `Skin: ${message}`})
+    return (await finish(row, "skin_starting", {status: "failed", error: `Skin: ${message}`})) ?? await load(row.id)
   }
 }
 
 /** *_running + SUCCEEDED → claim → copy the GLB from Meshy into models/<id>/<kind>.glb. */
 async function copyModel(row: Generation, kind: MeshyTaskKind, task: MeshyTask): Promise<Generation> {
   const from: Status = kind === "shape" ? "shape_running" : "skin_running"
-  const claimed = await claim(row, from, kind === "shape" ? "shape_copying" : "skin_copying")
+  const copying: Status = kind === "shape" ? "shape_copying" : "skin_copying"
+  const claimed = await claim(row, from, copying)
   if (!claimed) return await load(row.id)
   row = claimed
   try {
@@ -220,17 +244,19 @@ async function copyModel(row: Generation, kind: MeshyTaskKind, task: MeshyTask):
     const done: Partial<Generation> = kind === "shape"
       ? {status: "shape_ready", shape_glb_path: path, shape_glb_bytes: bytes.length}
       : {status: "done", skin_glb_path: path, skin_glb_bytes: bytes.length}
-    return await patch(row, {
+    // Only if we still hold the claim: a copy that outlived it must not rewind a row that has moved on.
+    const stored = await finish(row, copying, {
       ...done,
       progress: 100,
       error: null,
       timings: {...row.timings, [`${kind}_ready`]: Date.now()},
     })
+    return stored ?? await load(row.id)
   } catch (error) {
     // Hand it back so the next poll tries the copy again (Meshy keeps the file for days).
     const message = error instanceof Error ? error.message : String(error)
     console.warn(`[meshy] ${row.id}: ${kind} copy failed, will retry: ${message}`)
-    return await patch(row, {status: from, error: `Copy ${kind}: ${message}`})
+    return (await finish(row, copying, {status: from, error: `Copy ${kind}: ${message}`})) ?? await load(row.id)
   }
 }
 
@@ -241,7 +267,7 @@ async function downloadGlb(task: MeshyTask, kind: MeshyTaskKind): Promise<Uint8A
   for (let attempt = 1; attempt <= 3; attempt++) {
     if (url) {
       try {
-        const response = await fetch(url)
+        const response = await fetch(url, {signal: AbortSignal.timeout(GLB_DOWNLOAD_TIMEOUT_MS)})
         if (!response.ok) throw new Error(`HTTP ${response.status}`)
         const bytes = new Uint8Array(await response.arrayBuffer())
         const magic = String.fromCharCode(...bytes.subarray(0, 4))
@@ -256,17 +282,22 @@ async function downloadGlb(task: MeshyTask, kind: MeshyTaskKind): Promise<Uint8A
   throw new Error(`GLB download failed after 3 attempts: ${lastError}`)
 }
 
-/** A claim whose function died (e.g. timed out mid-copy) is handed back after STALE_CLAIM_MS. */
+/**
+ * A claim whose function died (e.g. hit the wall-clock limit) is released after STALE_CLAIM_MS.
+ * Copies are handed back to be tried again (free). Steps that may already have created a paid Meshy task
+ * become failed instead: retrying them could pay twice.
+ */
 async function releaseStaleClaim(row: Generation): Promise<Generation> {
-  const back: Partial<Record<Status, Status>> = {
-    shape_copying: "shape_running",
-    skin_copying: "skin_running",
-    skin_starting: "shape_ready",
+  const release: Partial<Record<Status, Partial<Generation>>> = {
+    shape_copying: {status: "shape_running"},
+    skin_copying: {status: "skin_running"},
+    shape_starting: {status: "failed", error: "Shape: timed out starting the Meshy task"},
+    skin_starting: {status: "failed", error: "Skin: timed out starting the Meshy task"},
   }
-  const to = back[row.status]
-  if (!to || Date.now() - Date.parse(row.updated_at) < STALE_CLAIM_MS) return row
-  console.warn(`[meshy] ${row.id}: releasing stale ${row.status} → ${to}`)
-  return (await claim(row, row.status, to)) ?? await load(row.id)
+  const changes = release[row.status]
+  if (!changes || Date.now() - Date.parse(row.updated_at) < STALE_CLAIM_MS) return row
+  console.warn(`[meshy] ${row.id}: releasing stale ${row.status} → ${changes.status}`)
+  return (await finish(row, row.status, changes)) ?? await load(row.id)
 }
 
 // ---------------------------------------------------------------------------
@@ -290,10 +321,15 @@ async function patch(row: Generation, changes: Partial<Generation>): Promise<Gen
 }
 
 /** Move status from → to only if it is still `from`. Returns the updated row, or null if someone else won. */
-async function claim(row: Generation, from: Status, to: Status): Promise<Generation | null> {
-  const {data, error} = await db.from("generations").update({status: to})
-    .eq("id", row.id).eq("status", from).select("*")
-  if (error) throw new Error(`Could not claim ${from} → ${to}: ${error.message}`)
+function claim(row: Generation, from: Status, to: Status): Promise<Generation | null> {
+  return finish(row, from, {status: to})
+}
+
+/** Apply changes only if status is still `expected`. Returns the updated row, or null if the row moved on. */
+async function finish(row: Generation, expected: Status, changes: Partial<Generation>): Promise<Generation | null> {
+  const {data, error} = await db.from("generations").update(changes)
+    .eq("id", row.id).eq("status", expected).select("*")
+  if (error) throw new Error(`Could not update ${expected} → ${changes.status ?? expected}: ${error.message}`)
   return data && data.length === 1 ? (data[0] as Generation) : null
 }
 

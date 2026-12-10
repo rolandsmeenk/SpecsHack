@@ -112,28 +112,31 @@ us-east-1 (Snap Cloud rejected the EU regions), org "Lureo by Imvizar". Harry ha
 **Storage**
 | Bucket | Access | Paths |
 |---|---|---|
-| `captures` | private. Only the function reads it, and it gives Meshy short-lived signed URLs | `captures/<generationId>/{front,left,back,right,skin}.jpg` |
+| `captures` | private. Only the function uses it: a record of what was sent (Meshy gets the photos inline as data URIs) | `captures/<generationId>/{front,left,back,right,skin}.jpg` |
 | `models` | **public read** (created public; a public URL alone doesn't make a bucket public). Only the function writes | `models/<generationId>/{shape,skin}.glb`, `thumb.png` |
 
-**Table `generations`**: `id uuid pk`, `created_at`, `user_id uuid default auth.uid()`, `status text`
-(`shape_running | shape_ready | skin_queued | skin_running | done | failed`), `shape_task_id`, `skin_task_id`,
-`shape_glb_path`, `skin_glb_path`, `shape_glb_bytes`, `skin_glb_bytes`, `error`, `timings jsonb`.
-RLS is on. Users can select their own rows. All writes go through the function (service role).
+**Table `generations`**: one row per hybrid. Task ids, storage paths, GLB sizes, `progress`, `error`, `timings`.
+`status` only moves forward: `shape_starting → shape_running → shape_copying → shape_ready → skin_starting →
+skin_running → skin_copying → done`, or `failed`. RLS is on with no policies, so only the function (service role)
+can read or write it. `reserve_generation()` is callable by the service role only.
 
 **Edge function `meshy`** (Deno, deployed). It reads `MESHY_API_KEY` from its secrets. JWT verification is on, so
 calls need the project's public anon key; without it they get 401.
 | Action | Input | Does | Returns |
 |---|---|---|---|
-| `shape` | `images: base64[]` (front, left, back, right) | Saves the photos, inserts a row, calls multi-image-to-3d | `{generationId, taskId}` |
-| `skin` | `generationId`, `image: base64` | Saves the skin. Starts the retexture if the shape is done, otherwise marks it `skin_queued` | `{queued: boolean}` |
-| `status` | `generationId` | Checks Meshy **once** for the active task. When a task finishes, streams its GLB into `models/`, records the bytes, and starts a queued retexture | `{phase, status, progress, shapeUrl?, skinUrl?, error?}` |
+| `shape` | `images: base64[]` (front, left, back, right) | Reserves a row (caps below), calls multi-image-to-3d, saves the photos | `{generationId}` |
+| `skin` | `generationId`, `image: base64` | Saves the skin. Starts the retexture if the shape is ready, otherwise it waits for it | status view |
+| `status` | `generationId` | Checks Meshy **once**. When a task finishes, copies its GLB into `models/` and starts a waiting retexture | `{status, shape:{state, progress, url?}, skin:{…}, error?}` |
 
 - Each call has to stay within the limits: **2 s CPU** (async I/O doesn't count), 150 s wall clock, 256 MB.
   So the function never waits for Meshy. The Lens polls `status` every 3 s.
-- Request size: 4 photos × ~300 KB base64 ≈ 1.2 MB. The body limit isn't documented. If we get a 413, the
-  Lens uploads the photos to `captures/` with `SupabaseClient` storage first and sends the paths instead.
-- Abuse guard: the anon key is in this public repo, so the function caps generations at 30 an hour in total
-  (set the `MAX_GENERATIONS_PER_HOUR` secret to change it). Pause the project after the event.
+- Request size: the 4 test photos make a 2.76 MB request, accepted. Meshy takes 15–18 s to accept them.
+- Paid steps can't run twice: each step claims the row (a conditional update on `status`) and writes its result only
+  if it still holds the claim. A retexture start that dies becomes `failed` rather than being retried.
+- **Abuse guard.** The anon key is in this public repo, so anyone can call the function. The caps are **30 generations
+  an hour and 60 a day**, counted under a lock before Meshy is called (secrets `MAX_GENERATIONS_PER_HOUR`,
+  `MAX_GENERATIONS_PER_DAY`). Each generation spends at most 30 credits, so the worst case is 1,800 credits a day.
+  There is no per-user sign-in yet: that needs Snap sign-in on the Lens. Pause the project after the event.
 - Limits to remember: **50 MB per file**, 1 GB of storage in total, 500k function calls, 2 projects per account (we now
   use both).
 

@@ -15,6 +15,10 @@
 
 const BASE_URL = "https://api.meshy.ai"
 const MAX_ERROR_BODY = 300
+/** Meshy calls give up after this, so a stuck call can't hold a step until the function is killed. */
+const REQUEST_TIMEOUT_MS = 30_000
+/** Except creating the shape: Meshy reads the 4 photos before answering, measured 15–18 s. */
+const SHAPE_CREATE_TIMEOUT_MS = 90_000
 
 /**
  * Stage 1: multi-image → 3D, geometry only, default (latest) model. Bench (4 photos): about 21 s,
@@ -96,7 +100,7 @@ export async function createShapeTask(apiKey: string, imageUrls: string[]): Prom
   const json = await meshyRequest(apiKey, "POST", "/openapi/v1/multi-image-to-3d", {
     image_urls: imageUrls,
     ...SHAPE_SETTINGS,
-  })
+  }, SHAPE_CREATE_TIMEOUT_MS)
   return requireTaskId(json)
 }
 
@@ -164,15 +168,30 @@ export async function getTask(apiKey: string, kind: MeshyTaskKind, id: string): 
 // ---------------------------------------------------------------------------
 
 // deno-lint-ignore no-explicit-any
-async function meshyRequest(apiKey: string, method: "GET" | "POST", path: string, body?: unknown): Promise<any> {
+async function meshyRequest(
+  apiKey: string,
+  method: "GET" | "POST",
+  path: string,
+  body?: unknown,
+  timeoutMs = REQUEST_TIMEOUT_MS
+): Promise<any> {
   const key = apiKey.trim()
   if (!key) throw new MeshyError("MESHY_API_KEY is empty", 500)
-  const response = await fetch(BASE_URL + path, {
-    method,
-    headers: {Authorization: `Bearer ${key}`, "Content-Type": "application/json"},
-    body: body === undefined ? undefined : JSON.stringify(body),
-  })
-  const text = await response.text()
+  let response: Response
+  let text: string
+  try {
+    response = await fetch(BASE_URL + path, {
+      method,
+      headers: {Authorization: `Bearer ${key}`, "Content-Type": "application/json"},
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(timeoutMs),
+    })
+    text = await response.text()
+  } catch (error) {
+    // Timed out or the connection dropped. For a POST the task may still have been created.
+    const reason = error instanceof Error ? `${error.name}: ${error.message}` : String(error)
+    throw new MeshyError(`Meshy ${method} ${path} → no response: ${reason}`, 504)
+  }
   if (!response.ok) {
     const retryAfter = Number(response.headers.get("Retry-After"))
     throw new MeshyError(
