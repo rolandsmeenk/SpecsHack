@@ -10298,7 +10298,7 @@
     - fdf53c4e-7269-47ee-9da1-7fd23e62d106: fb7cce50-16cf-423a-a89e-628fd07009bc
     - fe28e081-4a7a-43b8-86c4-88d5ea8f2937: 4fd698f4-b578-45aa-a880-07131c1ce1dd
   Name: InteractionKitExamples__PLACE_IN_SCENE
-  Enabled: true
+  Enabled: false
   Layers: 1
   LocalTransform: !<TransformEntity>
     Position: {x: 0.000000, y: 0.000000, z: 0.000000}

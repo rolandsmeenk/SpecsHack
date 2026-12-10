@@ -8,6 +8,7 @@ import WorldCameraFinder from "InteractionKit.lspkg/Providers/CameraProvider/Wor
 import {CapturedView, VIEW_ORDER, ViewName} from "../Core/BendRealityTypes"
 import {TripoUploadTest} from "../Generation/TripoUploadTest"
 import {makePipe} from "./GuidedScanPipe"
+import {GuidedScanViewfinder} from "./GuidedScanViewfinder"
 
 type Mode = "walk" | "turn"
 type State = "choose" | "anchor" | "waiting" | "armed" | "capturing" | "review" | "sending" | "done"
@@ -53,9 +54,11 @@ export class GuidedObjectScan extends BaseScriptComponent {
   private editor = false
   private disposed = false
   private demo = false
+  private panelPlaced = false
   private status!: Text
   private progress!: Text
   private pipe!: SceneObject
+  private viewfinder!: GuidedScanViewfinder
   private primary!: Control
   private secondary!: Control
 
@@ -88,15 +91,11 @@ export class GuidedObjectScan extends BaseScriptComponent {
 
   private build(): void {
     const root = this.sceneObject
-    const pose = this.pose()
-    const front = new vec3(pose.forward.x, 0, pose.forward.z).normalize()
-    const right = front.cross(vec3.up())
-    root.getTransform().setWorldPosition(pose.position.add(front.uniformScale(80)).add(right.uniformScale(-24)).add(new vec3(0, -9, 0)))
-    const toUser = pose.position.sub(root.getTransform().getWorldPosition())
-    root.getTransform().setWorldRotation(quat.lookAt(new vec3(toUser.x, 0, toUser.z).normalize(), vec3.up()))
+    this.followPanel(this.pose())
 
     const layout = this.layout(child("Scan layout", root), 36, 19, FlexDirection.Column)
     const guide = this.slot(layout.sceneObject, "Pipe guide", 36, 7)
+    this.viewfinder = new GuidedScanViewfinder(root, this.pipeMaterial, accent)
     this.pipe = makePipe(guide, this.pipeMaterial)
     this.setYaw(0)
     this.progress = this.text(this.slot(layout.sceneObject, "View progress", 36, 2), 46, accent)
@@ -107,6 +106,22 @@ export class GuidedObjectScan extends BaseScriptComponent {
     this.secondary = this.button(row.sceneObject, "Secondary action", () => this.pressSecondary())
     row.refreshChildren()
     layout.refreshChildren()
+  }
+
+  private followPanel(pose: Pose): void {
+    const flat = this.horizontal(pose.forward)
+    if (flat.length < 0.01) return
+    const forward = flat.normalize()
+    const right = forward.cross(vec3.up())
+    const target = pose.position.add(forward.uniformScale(80))
+      .add(right.uniformScale(-12)).add(new vec3(0, -13, 0))
+    const facing = quat.lookAt(this.horizontal(pose.position.sub(target)).normalize(), vec3.up())
+    const transform = this.sceneObject.getTransform()
+    const blend = this.panelPlaced ? 1 - Math.exp(-5 * getDeltaTime()) : 1
+    const position = transform.getWorldPosition()
+    transform.setWorldPosition(position.add(target.sub(position).uniformScale(blend)))
+    transform.setWorldRotation(quat.slerp(transform.getWorldRotation(), facing, blend))
+    this.panelPlaced = true
   }
 
   private layout(root: SceneObject, width: number, height: number, direction: FlexDirection): FlexLayout {
@@ -208,7 +223,6 @@ export class GuidedObjectScan extends BaseScriptComponent {
     this.state = "anchor"
     this.status.text = "Keep the front centred while Specs locates the object"
     this.controls("", "")
-    const pose = this.pose()
     try {
       const worldQuery = require("LensStudio:WorldQueryModule") as WorldQueryModule
       const ray = worldQuery.createHitTestSession()
@@ -230,7 +244,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
             return
           }
           this.anchor = hit.position
-          this.front = this.horizontal(pose.position.sub(this.anchor)).normalize()
+          this.front = this.horizontal(aim.position.sub(this.anchor)).normalize()
           this.arm("Keep the front centred and hold still")
         })
       }
@@ -258,13 +272,15 @@ export class GuidedObjectScan extends BaseScriptComponent {
 
   private tick(): void {
     const now = getTime()
+    const pose = this.pose()
+    this.updateViewfinder(pose)
+    this.followPanel(pose)
     if (this.yaw !== this.targetYaw) {
       const t = Math.min(1, (now - this.turnStart) / STEP_SECONDS)
       this.yaw = t === 1 ? this.targetYaw : this.fromYaw + (this.targetYaw - this.fromYaw) * t * t * (3 - 2 * t)
       this.setYaw(this.yaw)
     }
     if (this.state !== "armed" || now < this.nextAttempt || this.yaw !== this.targetYaw) return
-    const pose = this.pose()
     if (!this.editor && !this.aligned(pose)) {
       this.sample = undefined
       return
@@ -276,6 +292,20 @@ export class GuidedObjectScan extends BaseScriptComponent {
     } else if (now - this.steadySince >= STEADY_SECONDS) {
       void this.capture()
     }
+  }
+
+  private updateViewfinder(pose: Pose): void {
+    if (this.state !== "anchor" && this.state !== "armed" && this.state !== "capturing" && this.state !== "waiting") {
+      this.viewfinder.hide()
+      return
+    }
+    const target = (this.mode === "walk" ? this.anchor : this.target)
+      ?? pose.position.add(pose.forward.uniformScale(65))
+    if (target.sub(pose.position).dot(pose.forward) <= 0) {
+      this.viewfinder.hide()
+      return
+    }
+    this.viewfinder.show(target, pose.position)
   }
 
   private aligned(pose: Pose): boolean {
@@ -345,8 +375,13 @@ export class GuidedObjectScan extends BaseScriptComponent {
       this.status.text = "Preview uses sample photos. Generate on Specs."
       return
     }
-    if (!this.tripo || !this.tripo.hasUploadCredentials()) {
-      this.status.text = "Tripo credentials need to be configured"
+    const tripo = this.tripo ?? this.findTripoReceiver()
+    if (!tripo) {
+      this.status.text = "The shared Tripo uploader is missing"
+      return
+    }
+    if (!tripo.hasUploadCredentials()) {
+      this.status.text = "A collaborator needs to configure Tripo credentials"
       return
     }
     this.state = "sending"
@@ -354,7 +389,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
     this.controls("", "")
     let completed = false
     try {
-      completed = await this.tripo.submitCapturedViews(this.photos.slice())
+      completed = await tripo.submitCapturedViews(this.photos.slice())
     } catch (error) {
       print("[GuidedScan] Tripo handoff failed: " + String(error))
     }
@@ -362,6 +397,20 @@ export class GuidedObjectScan extends BaseScriptComponent {
     this.state = completed ? "done" : "review"
     this.status.text = completed ? "Model ready" : "Tripo did not finish. Try again."
     this.controls(completed ? "New scan" : "Generate", completed ? "" : "Retake last")
+  }
+
+  private findTripoReceiver(): TripoUploadTest | undefined {
+    const pending: SceneObject[] = []
+    for (let i = 0; i < global.scene.getRootObjectsCount(); i++) {
+      pending.push(global.scene.getRootObject(i))
+    }
+    while (pending.length > 0) {
+      const object = pending.pop()!
+      const receiver = object.getComponent(TripoUploadTest.getTypeName()) as TripoUploadTest | null
+      if (receiver?.enabled && object.enabled) return receiver
+      for (let i = 0; i < object.getChildrenCount(); i++) pending.push(object.getChild(i))
+    }
+    return undefined
   }
 
   private async still(view: ViewName): Promise<CapturedView> {
