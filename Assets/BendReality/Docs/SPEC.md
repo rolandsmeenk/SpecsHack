@@ -1,6 +1,6 @@
 # SPEC: Bend Reality ("Shape of one, skin of another")
 
-Status: draft v0.1, hackathon. Platform: Snap Specs (Lens Studio 5.x, TypeScript).
+Status: draft v0.2, hackathon (v0.2: shape generation starts before the skin capture; Snap Cloud backend). Platform: Snap Specs (Lens Studio 5.x, TypeScript).
 
 ## 1. Pitch
 Look at a mug. Walk around it while the Lens takes a few photos. Look at a slice of watermelon, pinch to
@@ -18,11 +18,11 @@ Reality's shapes and surfaces, remixed.
 |---|---|---|---|
 | 0 | `Idle` | Sees the welcome panel and presses **Start** | Connects to the AtomS3R over BLE in the background and shows the link status |
 | 1 | `CaptureShape` | Looks at the **shape object** and pinches to mark it | Places a ring at the object with 4 view markers (front, left, back, right) |
-| 2 | `CaptureShape` | Walks around the object | Takes a still automatically when the head is inside a marker's angle window and the object is centred. Each marker ticks off and a thumbnail appears |
-| 3 | `CaptureSkin` | Looks at the **skin object** and adjusts a crop frame, then pinches | Takes a still, crops it, shows the crop and asks **Use / Retake** |
-| 4 | `Uploading` | Waits | Encodes the images as base64 JPEG and starts the provider job(s) |
-| 5 | `Generating` | Can keep browsing; a progress ring floats nearby | Polls the job. Optional slow "breathing" buzz on the AtomS3R |
-| 6 | `Ready` | Feels a distinct **ready** buzz pattern | Downloads the GLB in the background, then asks the user to find a wall |
+| 2 | `CaptureShape` | Walks around the object | Takes a still automatically when the head is inside a marker's angle window and the object is centred. Each marker ticks off and a thumbnail appears. **When the 4th view is taken, the shape job starts straight away** (4 photos → Snap Cloud → Meshy, geometry only) |
+| 3 | `CaptureSkin` | Looks at the **skin object** and adjusts a crop frame, then pinches | Takes a still, crops it, shows the crop and asks **Use / Retake**. The shape keeps generating in the background |
+| 4 | `Uploading` | Confirms the skin | Sends the skin photo. Snap Cloud holds the retexture until the shape is done |
+| 5 | `Generating` | Waits for whatever is left; a progress ring floats nearby | Polls Snap Cloud and shows the untextured shape as soon as it arrives. Optional slow "breathing" buzz on the AtomS3R |
+| 6 | `Ready` | Feels a distinct **ready** buzz pattern | The skinned GLB is saved in Snap Cloud and downloaded, then the Lens asks the user to find a wall |
 | 7 | `FindWall` | Walks toward a wall | Casts rays at about 5 Hz. While a vertical surface is in view, the buzzer pulses faster as the distance drops |
 | 8 | `Placing` | Is within **2 m** of a wall | Plays a lock buzz and stops pulsing. A ghost of the model snaps to the wall where the user looks |
 | 9 | `Placed` | Pinches to place, then can grab, scale and rotate it | The model shows with a reveal effect. Buttons: **Make another** and **Swap skin** |
@@ -47,15 +47,20 @@ Reality's shapes and surfaces, remixed.
 
 ### F3 Generation (Meshy / Tripo)
 - F3.1 Provider-agnostic interface `IGenerationProvider` (see `BendRealityTypes.ts`). One provider is
-  active, chosen in an inspector input. Providers: `Meshy`, `Tripo`, `Demo` (offline, returns a bundled GLB).
-- F3.2 Two-step pipeline: **shape** (multi-image → 3D) then **skin** (retexture with the skin image).
-  If the provider supports both in one call, the provider can do it in one call.
-- F3.3 Poll every 3 s (backoff to 6 s), with a 6 min timeout. Surface progress as 0–100.
-- F3.4 Request a GLB of at most about 30k triangles for Specs performance.
-- F3.5 The API key is never in git. See `components/02_Generation.md` for options.
+  active, chosen in an inspector input. Providers: `SnapCloud` (Meshy behind our Snap Cloud function; the default),
+  `Meshy` (direct, for tests with the free test key), and `Demo` (offline, returns a bundled GLB). Tripo is dropped
+  (no balance).
+- F3.2 Two stages that overlap with capture. The **shape** job (multi-image → 3D, no texture) starts as soon as the
+  4 views are taken. The **skin** (a retexture with the skin image) is sent once the skin capture is confirmed, and starts
+  as soon as the shape is done.
+- F3.3 Poll every 3 s (backoff to 6 s), with a 6 min timeout. Surface progress as 0–100 for each phase.
+- F3.4 File size: shape GLB ≤ 2 MB, final GLB ≤ 10 MB, ≤ 30k triangles. The levers are in `components/02_Generation.md`.
+- F3.5 The Meshy API key is never in the Lens or in git. It lives only as a Snap Cloud function secret.
+- F3.6 Every generation is saved in Snap Cloud: the input photos, the shape GLB, the final GLB, and a `generations`
+  row with sizes and timings. Meshy deletes API outputs after at most 3 days, and its URLs expire.
 
 ### F4 Model download and display
-- F4.1 Download the GLB with `InternetModule.makeResourceFromUrl` + `RemoteMediaModule.loadResourceAsGltfAsset`,
+- F4.1 Download the GLB from its Snap Cloud public URL (stable, no expiry) with `InternetModule.makeResourceFromUrl` + `RemoteMediaModule.loadResourceAsGltfAsset`,
   then `tryInstantiateAsync`.
 - F4.2 Normalise: centre the pivot and scale the longest side to **35 cm** (tunable).
 - F4.3 **Instant skin preview:** as soon as the untextured shape is ready, show it with the cropped skin photo
@@ -106,12 +111,14 @@ Reality's shapes and surfaces, remixed.
   FOV, and gets unreliable at long range.
 - Fetch on device: `text()`, `json()` and `bytes()` only (no `blob()`). Preview internet needs
   Device Type Override = Specs.
+- Snap Cloud: 50 MB per file, 1 GB of storage in total, 2 projects per account. Edge functions get 2 s of CPU per call
+  (async I/O doesn't count) and 150 s of wall clock, so no heavy processing such as mesh decimation runs there.
 
 ## 7. Scope
 **Must (demo-critical):** F1 with ≥ 1 view, F2, F3 for one provider, F4 including the instant skin preview,
 F6 basic, F7 basic flow, Demo mode.
 **Should:** 4-view guided capture, F5 haptics with proximity, provider retexture, reveal effect.
-**Could:** Swap skin on an existing model, a gallery of past hybrids, two-user viewing via SyncKit,
+**Could:** Swap skin on an existing model, a gallery of past hybrids (cheap: every hybrid is already saved in Snap Cloud), two-user viewing via SyncKit,
 spatial-anchor persistence on the wall.
 **Won't (this hackathon):** Our own photogrammetry, publishing to the Lens store, multi-object scenes.
 

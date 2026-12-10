@@ -1,10 +1,19 @@
 # 05 Vertical wall detection + wall placement
 
-Folder: `Assets/BendReality/Scripts/Wall/` · Owner: ____ · Spec: F6
+Folder: `Assets/BendReality/Scripts/Wall/` · Owner: **Sofya** · Branch `sofya/portal` · Spec: F6 (wall), F4 (display)
 
 ## Goal
 While in `FindWall`, measure the distance to the vertical surface the user is facing, drive the haptic
 pulse rate, lock at ≤ 2 m, then mount the model on the wall.
+
+## Display: the model you receive
+- Until generation is merged, use **any stand-in model**, such as a GLB or prefab with its longest side scaled to 35 cm.
+- Later it arrives as a `ModelResult` from Harry's `GenerationService.onModelReady`, through AppController
+  (see [INTEGRATION §3](../INTEGRATION.md#3-the-plug-points)). `object` is disabled and centred on its bounds, and
+  `sizeCm` is its size, which you use for the wall offset and the collider.
+- `onModelReady` fires **twice**: first the untextured shape, then the skinned model. `swapModel()` replaces the first
+  with the second in the same pose, whether it's still a ghost or already on the wall.
+- After placement: IK `Interactable` + `InteractableManipulation` + a box collider of `sizeCm`, so the user can grab it.
 
 ## Key APIs
 ```ts

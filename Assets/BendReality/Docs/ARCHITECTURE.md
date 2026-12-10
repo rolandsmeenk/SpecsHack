@@ -3,18 +3,21 @@
 ## 1. Module map
 
 ```
-                 ┌──────────────────────── AppController (Core) ────────────────────────┐
-                 │  owns AppStage, wires modules together, the only place stages change  │
-                 └───┬──────────┬───────────┬────────────┬────────────┬─────────────┬────┘
-                     │          │           │            │            │             │
-             ShapeCaptureGuide  SkinCapture  GenerationService  ModelLoader   WallFinder   HapticsLink
-              (Capture)        (Capture)    (Generation)       (Download)     (Wall)       (Haptics)
-                     │          │           │  ├ MeshyProvider    │             │             │ BLE
-                     └─ CameraStillCapture ─┘  ├ TripoProvider    │             │         AtomS3R
-                        (CaptureSession+crop)  └ DemoProvider     │         WallPlacer   (Firmware)
-                        ImageEncoder                              │
-                                                         UI (FlowPanelUI, CaptureHUD, ProgressUI, DebugPanel)
+              ┌───────────────────── AppController (Core · integrator: Harry) ─────────────────────┐
+              │  owns AppStage, wires the modules together, the only place stages change            │
+              └───┬────────────┬──────────────┬────────────────┬──────────────┬──────────────┬──────┘
+                  │            │              │                │              │              │
+           ShapeCapture   SkinCapture   GenerationService   ModelLoader     WallFinder    HapticsLink
+           (Liam)         (Julia)       (Harry)             (Harry)         (Sofya)       (Roland)
+           GuidedObject-  crop frame,    ├ SnapCloudProvider ─► Snap Cloud      │              │ BLE
+           Scan           Use/Retake     ├ MeshyProvider       fn `meshy` ─►  WallPlacer    AtomS3R
+                  │            │         │  (direct, tests)    Meshy API      (Sofya)       (AtomS3Hack/)
+                  └─ still capture +     └ DemoProvider        Storage `models/`
+                     ImageEncoder (shared)
+                                UI: each owner's stage UI + shared FlowPanel, ProgressUI, DebugPanel (Harry)
 ```
+
+Owners, branches and merge rules: [INTEGRATION.md](INTEGRATION.md).
 
 Rules:
 - **AppController is the only writer of `AppStage`.** Modules expose methods and fire events, and never
@@ -26,50 +29,56 @@ Rules:
 ## 2. Data flow
 
 ```
-CameraStillCapture.capture(crop)    -> Texture (square, cropped by CameraModule.CaptureSession)
-ImageEncoder.toBase64Jpeg(tex)      -> string                     (Base64.encodeTextureAsync)
-  CapturedView[] (front/left/back/right) + SkinCapture
-GenerationService.start(views, skin) -> GenerationJob updates (progress, status)
-  provider.startShape(views)         -> shapeTaskId
-  provider.startSkin(shapeTaskId, skin) -> skinTaskId
-  provider.poll(taskId)              -> GenerationJob { glbUrl }
-ModelLoader.load(glbUrl)            -> SceneObject (normalised, 35 cm)
-WallFinder.onWallSample             -> WallSample { distanceCm, position, normal, isVertical }
-HapticsLink.send(cmd)               -> BLE write to the AtomS3R
-WallPlacer.place(model, sample)     -> model on the wall
+Still capture (crop) -> Texture -> ImageEncoder.toBase64Jpeg -> CapturedView                  (Liam)
+ShapeCapture.onComplete(views[4])  -> AppController -> GenerationService.startShape(views)    (straight away)
+  SnapCloudProvider.startShape     -> fn meshy {shape}  -> Meshy multi-image-to-3d, no texture
+SkinCapture.onComplete(skin)       -> AppController -> GenerationService.submitSkin(skin)     (Julia, any time)
+  SnapCloudProvider.startSkin      -> fn meshy {skin}   -> held until the shape is done
+GenerationService polls fn meshy {status} every 3 s:
+  shape SUCCEEDED -> GLB copied to models/<id>/shape.glb -> ModelLoader.load -> onModelReady(Shape)
+                  -> held skin starts: Meshy retexture
+  skin SUCCEEDED  -> GLB copied to models/<id>/skin.glb  -> ModelLoader.load -> onModelReady(Skin)
+ModelResult        -> AppController -> WallPlacer.beginGhost(result.object, result.sizeCm)    (Sofya)
+WallFinder.onWallSample            -> WallSample { distanceCm, position, normal, isVertical } (Sofya)
+HapticsLink.send(cmd)              -> BLE write to the AtomS3R                                (Roland)
+WallPlacer.place()                 -> model on the wall
 ```
 
 ## 3. State machine (`AppStage`)
 
 ```
-Idle ─start─> CaptureShape ─views ok─> CaptureSkin ─skin ok─> Uploading ─job started─> Generating
-  ▲                                                                                      │
-  │                                                     shape ready (instant skin preview)┤
-  │                                                                                      ▼
-Placed <─pinch─ Placing <─≤200cm─ FindWall <─user "find wall"/auto─ Ready <─glb downloaded─┘
+Idle ─start─> CaptureShape ─4 views─> CaptureSkin ─skin ok─> Uploading ─skin sent─> Generating
+  ▲                 │                                                                  │
+  │                 └─ startShape() fires here, so generation runs in the background   │ final GLB
+  │                    during CaptureSkin (the shape may even finish first)            ▼ downloaded
+Placed <─pinch─ Placing <─≤200cm─ FindWall <─user "find wall"/auto──────────────────── Ready
   │                 └──>230cm──> FindWall
   └─"Make another"─> Idle            any ──error──> Error ─retry/demo─> previous stage / Idle
 ```
+
+Generation has its own status (`GenerationJob`) next to `AppStage`, because it runs across several stages. The
+untextured shape shows as a preview as soon as it arrives. If the retexture fails, Ready uses the shape with the
+photo-skin preview.
 
 Haptic cues by stage: `Generating` → `Generating` (optional slow breath). `Ready` → `ModelReady`.
 `FindWall` → `Proximity(interval)`. `Placing` → `WallLocked`. Everything else → `Stop`.
 
 ## 4. Public API per module (the contract between owners)
 
-| Module | File | Public surface |
-|---|---|---|
-| AppController | `Scripts/Core/AppController.ts` | `stage`, `onStageChanged: Event<AppStage>`, `start()`, `submitViews(views)`, `submitSkin(skin)`, `findWall()`, `placeModel()`, `reset()`, `demoMode: boolean` |
-| CameraStillCapture | `Scripts/Capture/CameraStillCapture.ts` | `warmUp()`, `capture(crop?: CameraCrop): Promise<Texture>` (mock: returns the next bundled test photo) |
-| ImageEncoder | `Scripts/Capture/ImageEncoder.ts` | `toBase64Jpeg(tex, quality): Promise<string>` |
-| ShapeCaptureGuide | `Scripts/Capture/ShapeCaptureGuide.ts` | `begin(anchorWorldPos)`, `onViewCaptured: Event<CapturedView>`, `onComplete: Event<CapturedView[]>`, `retake(view)` |
-| SkinCapture | `Scripts/Capture/SkinCapture.ts` | `begin()`, `onComplete: Event<SkinCapture>` |
-| GenerationService | `Scripts/Generation/GenerationService.ts` | `start(views, skin)`, `onJobUpdate: Event<GenerationJob>`, `cancel()` |
-| IGenerationProvider | `Scripts/Generation/*Provider.ts` | see `BendRealityTypes.ts` |
-| ModelLoader | `Scripts/Download/ModelLoader.ts` | `load(url): Promise<SceneObject>`, `applyPreviewSkin(obj, skinTex)` |
-| WallFinder | `Scripts/Wall/WallFinder.ts` | `startScan()`, `stopScan()`, `onWallSample: Event<WallSample>`, `onLockChanged: Event<boolean>` |
-| WallPlacer | `Scripts/Wall/WallPlacer.ts` | `beginGhost(model)`, `place(): boolean` |
-| HapticsLink | `Scripts/Haptics/HapticsLink.ts` | `connect()`, `isConnected`, `onConnectionChanged: Event<boolean>`, `send(cmd: HapticMessage)` |
-| UI | `Scripts/UI/*.ts` | listens to AppController and modules; no logic beyond presentation |
+| Module | Owner | File | Public surface |
+|---|---|---|---|
+| AppController | Harry (integrator) | `Scripts/Core/AppController.ts` | `stage`, `onStageChanged: Event<AppStage>`, `start()`, `submitViews(views)`, `submitSkin(skin)`, `findWall()`, `placeModel()`, `reset()`, `demoMode: boolean` |
+| Still capture | Liam | inside `Scripts/Capture/GuidedObjectScan.ts` today | `warmUp()`, `capture(crop?: CameraCrop): Promise<Texture>` (mock: returns the next bundled test photo) |
+| ImageEncoder | shared | `Scripts/Capture/ImageEncoder.ts` | `encodeTextureToJpegBase64(tex): Promise<string>` |
+| ShapeCapture | Liam | `Scripts/Capture/GuidedObjectScan.ts` | `begin()`, `onViewCaptured: Event<CapturedView>`, `onComplete: Event<CapturedView[]>` (fires on the 4th view), `retake(view)` |
+| SkinCapture | Julia | `Scripts/SkinCapture/SkinCapture.ts` | `begin()`, `onComplete: Event<SkinCapture>` |
+| GenerationService | Harry | `Scripts/Generation/GenerationService.ts` | `startShape(views)`, `submitSkin(skin)`, `cancel()`, `onJobUpdate: Event<GenerationJob>`, `onModelReady: Event<ModelResult>` (Shape, then Skin), `onError: Event<string>` |
+| IGenerationProvider | Harry | `Scripts/Generation/*Provider.ts` | see `BendRealityTypes.ts`. `SnapCloudProvider` (default), `MeshyProvider` (direct), `DemoProvider` |
+| ModelLoader | Harry | `Scripts/Download/ModelLoader.ts` | `load(url, generationId, phase): Promise<ModelResult>`, `applyPreviewSkin(obj, skinTex)` |
+| WallFinder | Sofya | `Scripts/Wall/WallFinder.ts` | `startScan()`, `stopScan()`, `onWallSample: Event<WallSample>`, `onLockChanged: Event<boolean>` |
+| WallPlacer | Sofya | `Scripts/Wall/WallPlacer.ts` | `beginGhost(model: SceneObject, sizeCm: vec3)`, `swapModel(model)` (keeps the pose), `place(): boolean` |
+| HapticsLink | Roland | `Scripts/Haptics/HapticsLink.ts` | `connect()`, `isConnected`, `onConnectionChanged: Event<boolean>`, `send(cmd: HapticMessage)` |
+| UI | each owner | own prefab; shared panels in `Scripts/UI/` | listens to AppController and modules; no logic beyond presentation |
 
 Events: use Interaction Kit's helper, `import Event, {PublicApi} from "InteractionKit.lspkg/Utils/Event"`
 (UIKit uses the same one). Keep the `Event` private, expose `event.publicApi()`, and call `event.invoke(arg)`.
@@ -78,18 +87,18 @@ Events: use Interaction Kit's helper, `import Event, {PublicApi} from "Interacti
 
 ```
 BendReality                       (root, near top of hierarchy, below Camera/IK)
-├── BR_AppController              AppController + config inputs (provider, demo mode, API config)
-├── BR_Capture                    CameraStillCapture, ShapeCaptureGuide, SkinCapture
-│   └── BR_CaptureRing            prefab instance: ring + 4 view markers
-├── BR_Generation                 GenerationService + active provider component
-├── BR_ModelRoot                  parent of the downloaded models (ModelLoader)
-├── BR_Wall                       WallFinder + WallPlacer
-│   └── BR_WallGhost              prefab instance: placement ghost / reticle
-├── BR_Haptics                    HapticsLink (BluetoothCentralModule input)
-└── BR_UI                         UIKit panels: FlowPanel, CaptureHUD, ProgressUI, DebugPanel
+├── BR_AppController              AppController + config inputs (provider, demo mode)          Harry
+├── BR_Capture                    prefab instance: Guided Object Scan (shape views)             Liam
+├── BR_SkinCapture                prefab instance: SkinCapture + SkinCropFrame                  Julia
+├── BR_Generation                 GenerationService + provider + Snap Cloud credentials holder Harry
+├── BR_ModelRoot                  parent of the downloaded models (ModelLoader)                 Harry
+├── BR_Wall                       prefab instance: WallFinder + WallPlacer + WallGhost          Sofya
+├── BR_Haptics                    prefab instance: HapticsLink (BluetoothCentralModule input)   Roland
+└── BR_UI                         shared UIKit panels: FlowPanel, ProgressUI, DebugPanel        Harry
 ```
 
-Prefabs to make (under `Assets/BendReality/Prefabs/`): `CaptureRing`, `ViewMarker`, `SkinCropFrame`,
+Each feature's prefab lives in `Assets/BendReality/Prefabs/<Feature>/`, so it merges without touching `Scene.scene`
+(see INTEGRATION §5). Prefabs to make: `CaptureRing`, `ViewMarker`, `SkinCropFrame`,
 `ProgressRing`, `WallGhost`, `FlowPanel`.
 
 Assets: `Materials/TriplanarSkinPreview` (instant skin), `Materials/RevealDissolve` (stretch),
@@ -97,7 +106,8 @@ Assets: `Materials/TriplanarSkinPreview` (instant skin), `Materials/RevealDissol
 `Audio/*` (ready, lock and capture cues, used when the buzzer is absent).
 
 Project assets needed (one each, shared): `InternetModule`, `RemoteMediaModule` (via require),
-`CameraModule` (via require), `WorldQueryModule` (via require), `BluetoothCentralModule` asset. One already
+`CameraModule` (via require), `WorldQueryModule` (via require), `BluetoothCentralModule` asset, and the Snap Cloud
+`SupabaseProject` credentials asset (in `Assets/BendReality/SnapCloud/`). One already
 exists at `Assets/SpecsBleTest/Scripts/Specs BLE Test Module.bluetoothCentralModule`; reuse it rather than
 making a second one.
 
@@ -107,6 +117,7 @@ making a second one.
 |---|---|---|
 | Camera stills | ✗, so mock with `Textures/TestPhotos` | ✓ |
 | Internet / providers | ✓ (Device Type Override = Specs) | ✓ (with Extended Permissions) |
+| Snap Cloud (function, storage) | ✓ | ✓ |
 | GLB load | ✓ | ✓ |
 | World Query walls | partial (simulated room) | ✓ |
 | BLE | ✗, so mock logs commands | ✓ |

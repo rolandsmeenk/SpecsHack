@@ -1,6 +1,7 @@
 # 01 Capture: guided shape views + skin crop
 
-Folder: `Assets/BendReality/Scripts/Capture/` · Owner: ____ · Spec: F1, F2
+Folders: `Scripts/Capture/` (shape views: **Liam**, branch `liam/shape-capture`) · `Scripts/SkinCapture/` (skin crop:
+**Julia**, branch `julia/skin-capture`) · Spec: F1, F2
 
 ## Goal
 Get 1–4 clean, object-centred square photos of the **shape object** and one cropped square photo of the
@@ -11,8 +12,8 @@ Get 1–4 clean, object-centred square photos of the **shape object** and one cr
 |---|---|
 | `CameraStillCapture.ts` | Owns the one `CameraModule.CaptureSession`: start early, `capture(crop)` → `Texture`, re-creates the session after `Disconnected`. Editor mock: cycles through `@input testPhotos: Texture[]` |
 | `ImageEncoder.ts` | `Base64.encodeTextureAsync(tex, ok, fail, CompressionQuality.HighQuality, EncodingType.Jpg)` wrapped in a Promise |
-| `ShapeCaptureGuide.ts` | Anchor + ring + 4 markers, bearing tracking, auto capture, retake |
-| `SkinCapture.ts` | Crop frame UI, capture with a per-shot crop, confirm or retake |
+| `ShapeCaptureGuide.ts` | Anchor + ring + 4 markers, bearing tracking, auto capture, retake. **Built as `GuidedObjectScan.ts`** (Liam) |
+| `SkinCapture/SkinCapture.ts` | Crop frame UI, capture with a per-shot crop, confirm or retake (Julia) |
 
 No pixel-copying cropper is needed: the SPECS camera's `CaptureSession` crops and scales on capture.
 
@@ -82,6 +83,17 @@ crop hides this. Refine with `deviceInfoSystem.getTrackingCameraForId(...).proje
 - Stretch goal: pinch-drag a corner to resize it, and map the frame's size to the crop fraction.
 - On pinch: `capture()` with a per-shot crop, then show the result on a quad with **Use** / **Retake**.
 - The output is used both by the instant triplanar preview (texture) and by the provider (base64).
+
+## Hand-offs to generation
+- **Shape (Liam):** fire `onComplete(views)` **as soon as the 4th view is taken**. AppController calls
+  `GenerationService.startShape(views)` straight away, so Meshy starts on the shape while the user captures the skin.
+  Fill in `base64Jpeg` on every view. Order: front, left, back, right.
+- **Skin (Julia):** fire `onComplete(skin)` when the user presses **Use**. AppController calls
+  `GenerationService.submitSkin(skin)`. Generation is already running at that point, so the skin step never waits for it.
+- Both hand-offs log one tagged line (`[BR] views → generation (4)`, `[BR] skin → generation`). See
+  [INTEGRATION §3](../INTEGRATION.md#3-the-plug-points).
+- Only one capture session can run per Lens. Liam's session and Julia's must not both be started: hand the camera over
+  (stop, then start), or share one still-capture helper.
 
 ## Editor mock
 `useMock` input (default: `global.deviceInfoSystem.isEditor()`): `capture()` returns textures from

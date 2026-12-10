@@ -1,7 +1,8 @@
 # 04 Haptics: AtomS3R vibration over BLE
 
-Folders: `Assets/BendReality/Scripts/Haptics/` (Lens) · `Assets/BendReality/Firmware/AtomS3RHaptics/` (Arduino)
-Owner: ____ (Liam already got a Specs → ESP32 BLE write working: `Assets/SpecsBleTest/`) · Spec: F5
+Folders: `Assets/BendReality/Scripts/Haptics/` (Lens) · `AtomS3Hack/` at the repo root (PlatformIO firmware)
+Owner: **Roland** · Branch `roland/ble-haptics` · Spec: F5. Starting points: Roland's compass firmware in `AtomS3Hack/`
+(the U059 motor already buzzes on a BLE write), and Liam's Specs → ESP32 test in `Assets/SpecsBleTest/`.
 
 ## Hardware
 - **M5Stack AtomS3R** (ESP32-S3) as a BLE peripheral.
@@ -44,8 +45,8 @@ The Lens sends `Proximity` again only when the interval changes by more than 10%
 - Fallback when not connected: AppController plays the matching audio cue (`Audio/Ready`, `Audio/Lock`,
   `Audio/Tick`) and shows a visual pulse.
 
-## Firmware: `AtomS3RHaptics.ino` (to write)
-Start from `Assets/SpecsBleTest/Scripts/Esp32BleReceiver/Esp32BleReceiver.ino`:
+## Firmware: extend `AtomS3Hack/src/main.cpp`
+It already advertises the service, receives `0x01` on the test characteristic and drives the motor on GPIO 2. Add:
 - Add the command characteristic (WRITE | WRITE_NR) and the status characteristic (READ | NOTIFY).
 - Run a non-blocking pattern engine in `loop()` with `millis()` and no `delay()`: current mode, next toggle
   time, strength.

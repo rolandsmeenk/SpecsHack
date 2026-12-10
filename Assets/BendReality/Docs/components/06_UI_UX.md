@@ -1,6 +1,8 @@
 # 06 UI / UX
 
-Folder: `Assets/BendReality/Scripts/UI/` · Owner: ____ · Spec: F7
+Folder: `Assets/BendReality/Scripts/UI/` (shared panels) · Owners: each feature owner builds the UI for their own stage
+inside their own prefab (capture HUD: Liam, crop frame: Julia, WallHUD: Sofya). The shared FlowPanel, ProgressUI and
+DebugPanel belong to Harry (integrator) · Spec: F7
 Stack: **UIKit** + **Interaction Kit** (both installed: `Packages/UIKit.lspkg`, `Packages/InteractionKit.lspkg`).
 Icons: `Packages/Icons.lspkg`. Use the `specs-build-ui` skill when building panels.
 
@@ -32,8 +34,9 @@ the current Preview state in place.
 | CaptureShape (anchor) | Look at the object you want the **shape** of, and pinch. |
 | CaptureShape (walk) | Walk around it. Stop at each glowing marker. (2 / 4) |
 | CaptureSkin | Now find a **skin**. Frame a texture and pinch. |
-| Uploading | Sending to the forge… |
-| Generating | Bending reality… 42 % (shape) |
+| CaptureSkin (shape running) | small status chip: "Shape: forging… 30 %" |
+| Uploading | Sending the skin to the forge… |
+| Generating | Bending reality… 42 % (shape) → (skin) |
 | Ready | Your hybrid is ready. Find a wall: follow the buzz. |
 | FindWall | Wall 3.4 m ahead. Keep going. |
 | Placing | Point at the wall and pinch to hang it. |
