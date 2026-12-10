@@ -7,7 +7,7 @@
 #include <limits>
 
 namespace {
-constexpr char kFirmwareVersion[] = "v1.0.0";
+constexpr char kFirmwareVersion[] = "v1.0.1";
 constexpr char kDeviceName[] = "AtomS3R Compass";
 constexpr char kServiceUuid[] = "09f23cbd-8ebe-4784-bb6b-ef88bca10341";
 constexpr char kTriggerUuid[] = "09f23cbd-8ebe-4784-bb6b-ef88bca10342";
@@ -17,6 +17,7 @@ constexpr int kMotorPin = 2;  // Yellow wire (DIN) on the Grove port.
 constexpr int kMotorChannel = 0;
 constexpr uint32_t kPulseMs = 200;
 constexpr uint32_t kSettleMs = 300;
+constexpr uint32_t kBleBadgeMs = 1000;
 constexpr uint32_t kSampleIntervalMs = 40;
 constexpr uint32_t kSensorTimeoutMs = 1000;
 constexpr float kEnterNorth = 8.0f;
@@ -28,6 +29,9 @@ enum class MotorState { Idle, Vibrating, Settling };
 MotorState motorState = MotorState::Idle;
 uint32_t pulseStart = 0;
 std::atomic<bool> blePulseRequested{false};
+std::atomic<bool> bleWriteReceived{false};
+bool bleBadgeVisible = false;
+uint32_t lastBleWriteAt = 0;
 
 M5Canvas dial(&M5.Display);
 
@@ -75,6 +79,7 @@ uint32_t lastMagnetometerAt = 0;
 
 class TriggerReceiver : public BLECharacteristicCallbacks {
   void onWrite(BLECharacteristic* characteristic) override {
+    bleWriteReceived.store(true);
     const auto value = characteristic->getValue();
     if (value.length() != 1) {
       Serial.printf("[Atom BLE] Ignored write: expected 1 byte, got %u.\n",
@@ -148,9 +153,26 @@ void updateMotor(uint32_t now) {
 }
 
 void presentDial() {
+  dial.fillRect(87, 3, 39, 13, bleBadgeVisible ? TFT_CYAN : TFT_BLACK);
+  if (bleBadgeVisible) {
+    dial.setTextColor(TFT_BLACK);
+    dial.drawString("BLE RX", 106, 9);
+  }
   dial.setTextColor(TFT_WHITE);
   dial.drawString(kFirmwareVersion, 64, 119);
   dial.pushSprite(0, 0);
+}
+
+void updateBleBadge(uint32_t now) {
+  const bool received = bleWriteReceived.exchange(false);
+  if (received) {
+    lastBleWriteAt = now;
+  }
+  const bool visible = (received || bleBadgeVisible) && now - lastBleWriteAt < kBleBadgeMs;
+  if (visible != bleBadgeVisible) {
+    bleBadgeVisible = visible;
+    presentDial();
+  }
 }
 
 void showMessage(const char* line1, const char* line2 = "",
@@ -289,6 +311,7 @@ void setup() {
   dial.setColorDepth(16);
   dial.createSprite(128, 128);
   dial.setTextDatum(m5gfx::middle_center);
+  dial.fillScreen(TFT_BLACK);
 
   Preferences settings;
   if (settings.begin("compass", true) &&
@@ -319,6 +342,7 @@ void loop() {
       Serial.printf("[Atom Motor] Dropped rumble command while %s.\n", state);
     }
   }
+  updateBleBadge(now);
   if (M5.BtnA.wasPressed()) {
     handleCalibrationButton();
   }

@@ -10,6 +10,8 @@ For the first calibration, hold the display face up and level, turn the unit thr
 
 The colored tip points toward magnetic north and turns green when the AtomS3R is aligned. The motor pulses only when it receives the BLE command below.
 
+Bump `kFirmwareVersion` in `src/main.cpp` with each firmware change. The installed version appears at the bottom of the display.
+
 ## BLE vibration trigger
 
 | Field | Value |
@@ -23,6 +25,8 @@ The colored tip points toward magnetic north and turns green when the AtomS3R is
 The Specs Lens sends one command when the wearer faces within 8° of north. Turn at least 15° away before facing north again to trigger another pulse. Enable location and Extended Permissions in the SPECS app for on-device testing. In Lens Studio, Bluetooth uses Experimental APIs.
 
 A valid write triggers a 200 ms pulse, including during compass calibration. Wait at least 500 ms between writes to give the motor time to stop and the magnetometer time to settle. The AtomS3R resumes advertising after disconnect.
+
+The cyan `BLE RX` badge appears for one second after any write to the trigger characteristic. It confirms the write reached the board, including when the firmware ignores the command or the motor is busy.
 
 ## Debugging the connection
 
