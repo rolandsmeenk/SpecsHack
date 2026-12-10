@@ -67,7 +67,7 @@ Plan: [components/02_Generation.md](components/02_Generation.md), [components/03
 | G3 | `GenerationService.ts`: two-stage, queued skin, polling, timeout | Harry | ⬜ | |
 | D1 | `ModelLoader.ts` (RemoteMedia GLB from the Snap Cloud URL) | Harry | ⬜ | |
 | D2 | `ModelNormalizer.ts` (bounds, centre, 35 cm) → `ModelResult` | Harry | ⬜ | move the code out of `MeshyUploadTest.fitModel` |
-| G7 | File size: measure, then apply the Meshy levers; glTF Transform fallback for demo GLBs | Harry | ⬜ | **next**. Budget: shape ≤ 2 MB, final ≤ 10 MB (24 MB works, but slowly) |
+| G7 | File size: measure, then apply the Meshy levers; glTF Transform fallback for demo GLBs | Harry + Claude | ✅ | shape 0.73 MB / 21 s, skin 4.26 MB / 16 s. Settings in `supabase/functions/meshy/meshy.ts`, data in `tools/meshy-bench/RESULTS.md` |
 | G4 | Demo provider + `Models/DemoHybrid.glb` (bundled and in Snap Cloud) | Harry | ⬜ | demo insurance |
 | D3 | `TriplanarSkinPreview` material: the photo skin on the shape model | Harry | ⬜ | stretch; fallback if retexture fails |
 | G6 | `MeshyUploadTest` test panel | Claude | ✅ | keep for testing. `TripoUploadTest` is disabled (no balance) |

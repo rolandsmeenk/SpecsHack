@@ -83,6 +83,8 @@ crop hides this. Refine with `deviceInfoSystem.getTrackingCameraForId(...).proje
 - Stretch goal: pinch-drag a corner to resize it, and map the frame's size to the crop fraction.
 - On pinch: `capture()` with a per-shot crop, then show the result on a quad with **Use** / **Retake**.
 - The output is used both by the instant triplanar preview (texture) and by the provider (base64).
+- **Crop tight to the pattern.** In the Meshy tests, a tight crop of the pattern carried it onto the shape, and the
+  same photo uncropped only passed on its colours. A small default crop with the pattern filling the frame works best.
 
 ## Hand-offs to generation
 - **Shape (Liam):** fire `onComplete(views)` **as soon as the 4th view is taken**. AppController calls
