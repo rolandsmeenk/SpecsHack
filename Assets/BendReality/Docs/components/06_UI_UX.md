@@ -18,7 +18,12 @@ Icons: `Packages/Icons.lspkg`. Use the `specs-build-ui` skill when building pane
 | SkinCropFrame | `Prefabs/SkinCropFrame` | CaptureSkin | square frame, "Frame the surface you want, pinch to grab it", then preview + Use/Retake |
 | ProgressUI | `Prefabs/ProgressRing` | Uploading, Generating | ring 0–100 %, phase label (Shape / Skin), mini preview of the 2 inputs, Cancel |
 | WallHUD | (in `WallGhost`) | FindWall, Placing | distance readout "3.4 m", pulse ring synced to haptics, "Pinch to hang it" |
-| DebugPanel | `Prefabs/DebugPanel` | long-pinch anywhere | BLE status, provider, task IDs, last error, **Demo mode** toggle, `debugDistanceCm` |
+| Preview stage controls | `BR_DebugPanel` | Lens Studio Preview | Stage buttons, immediate stage status and demo controls |
+| Diagnostics | Lens Studio Logger | Editor or connected Specs session | BLE activity, scan events, generation task IDs and errors |
+
+Use the stage buttons to choose what runs. Read the Logger independently during or after a test.
+An agent checking the existing output can use **RunAndCollectLogsTool** in **tail** mode, which leaves
+the current Preview state in place.
 
 ## Copy (first draft)
 | Stage | Line |

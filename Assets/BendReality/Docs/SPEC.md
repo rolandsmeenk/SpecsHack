@@ -85,7 +85,9 @@ Reality's shapes and surfaces, remixed.
 - F7.1 Built with UIKit + Interaction Kit (both installed). World-space panels, about 50–60 cm from the head,
   following lazily.
 - F7.2 Every stage has one clear instruction line, a progress cue and a back/cancel action.
-- F7.3 Debug panel (hidden behind a long-pinch): BLE status, provider, task IDs, last error, Demo mode toggle.
+- F7.3 The Preview stage panel provides buttons for running individual stages and their immediate status.
+  Diagnostic details such as BLE activity, generation task IDs and errors go to the Lens Studio Logger.
+  Reading diagnostics does not run or advance a stage.
 
 ## 5. Non-functional
 - 60 fps target during capture and placement. Total GLB at most about 10 MB.
