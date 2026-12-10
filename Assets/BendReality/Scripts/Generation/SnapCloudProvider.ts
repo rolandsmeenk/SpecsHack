@@ -6,6 +6,7 @@
  *   startShape(views)        → POST {action:"shape", images:[4 data URIs]}         → generationId
  *   startSkin(id, skin)      → POST {action:"skin", generationId, image}           (queued until the shape is ready)
  *   poll(id, Shape | Skin)   → POST {action:"status", generationId}                → that phase's state + GLB URL
+ *   startReskin(skin, from?) → POST {action:"reskin", image, fromGenerationId?}    → new generationId (skin only)
  * The GLB URLs point to our public `models` bucket: stable, and they don't expire (unlike Meshy's).
  */
 import {
@@ -70,9 +71,31 @@ export class SnapCloudProvider implements IGenerationProvider {
 
   /** Sends the skin photo. Snap Cloud starts the retexture as soon as the shape is ready. Returns the same id. */
   async startSkin(generationId: string, skin: SkinCapture): Promise<string> {
-    // PNG, not JPEG: Meshy's retexture rejects the Lens's JPEGs as "invalid input" (see ImageEncoder).
-    let image: string
+    const {image, kb} = await this.encodeSkin(skin)
+    const view = (await this.call({action: "skin", generationId, image})) as StatusView
+    this.log(`[SnapCloud] Skin sent (${kb} KB): ${view?.skin?.state ?? "?"}`)
+    return generationId
+  }
+
+  /**
+   * Skin only, for testing: retextures a shape already in Snap Cloud (fromGenerationId's, or the latest stored one)
+   * without generating a new shape. 10 credits. Returns a new generation id: poll it with GenerationPhase.Skin.
+   */
+  async startReskin(skin: SkinCapture, fromGenerationId?: string): Promise<string> {
+    const {image, kb} = await this.encodeSkin(skin)
+    const body: Record<string, unknown> = {action: "reskin", image}
+    if (fromGenerationId) body.fromGenerationId = fromGenerationId
+    const view = (await this.call(body)) as StatusView & {reskinOf?: string}
+    const id = view && typeof view.generationId === "string" ? view.generationId : ""
+    if (!id) throw new Error(`Snap Cloud returned no generationId: ${snippet(view)}`)
+    this.log(`[SnapCloud] Reskin ${id} of ${view.reskinOf ?? "?"}'s shape, skin sent (${kb} KB): ${view.skin?.state ?? "?"}`)
+    return id
+  }
+
+  /** PNG, not JPEG: Meshy's retexture rejects the Lens's JPEGs as "invalid input" (see ImageEncoder). */
+  private async encodeSkin(skin: SkinCapture): Promise<{image: string; kb: number}> {
     let b64: string
+    let image: string
     if (skin.texture) {
       b64 = await encodeTextureToPngBase64(skin.texture)
       image = "data:image/png;base64," + b64
@@ -83,9 +106,7 @@ export class SnapCloudProvider implements IGenerationProvider {
     } else {
       throw new Error("Skin photo is missing")
     }
-    const view = (await this.call({action: "skin", generationId, image})) as StatusView
-    this.log(`[SnapCloud] Skin sent (${Math.round((b64.length * 3) / 4 / 1024)} KB): ${view?.skin?.state ?? "?"}`)
-    return generationId
+    return {image, kb: Math.round((b64.length * 3) / 4 / 1024)}
   }
 
   async poll(generationId: string, phase: GenerationPhase): Promise<GenerationJob> {

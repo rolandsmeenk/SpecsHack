@@ -1,6 +1,7 @@
 /**
  * MeshyUploadTest — end-to-end photos → 3D test (logic only; the UI is TripoTestPanelUI on the same object).
- * Press Run on the panel: sends the 4 test photos, waits for the model, downloads the GLB and shows it above the panel.
+ * Press Shape + skin on the panel: sends the 4 test photos, waits for the model, downloads the GLB and shows it above
+ * the panel. Skin only (Snap Cloud) retextures the last shape with `skinPhoto` instead: 10 credits, no new shape.
  *
  * Default: **Snap Cloud** (`useSnapCloud`). Photos go to our `meshy` edge function, which holds the Meshy key, and
  * the GLB comes back from our `models` bucket. If `skinPhoto` is set, it's sent straight after the shape starts:
@@ -89,6 +90,10 @@ export class MeshyUploadTest extends BaseScriptComponent {
   skinPhoto: Texture
 
   @input
+  @hint("Skin only button: generation id whose shape to reskin. Empty = the last shape made this session, else the latest shape in Snap Cloud")
+  reskinGenerationId: string = ""
+
+  @input
   @hint("Base PBR material used when instantiating the downloaded GLB")
   gltfMaterial: Material
 
@@ -108,6 +113,8 @@ export class MeshyUploadTest extends BaseScriptComponent {
   private running = false
   /** A finished task whose download failed: the next Run press retries the download only. */
   private pendingDownloadTaskId = ""
+  /** Snap Cloud generation whose shape was shown last: what Skin only reskins by default. */
+  private lastShapeGenerationId = ""
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => this.start())
@@ -121,9 +128,13 @@ export class MeshyUploadTest extends BaseScriptComponent {
       return
     }
     this.panel.setTitle(this.useSnapCloud ? "Photos → 3D via Snap Cloud" : "Meshy multi-image → 3D test (direct)")
-    this.panel.setRunLabel("Run Meshy test")
+    this.panel.setRunLabel("Shape + skin")
     this.panel.onRunPressed.add(() => {
       void this.run()
+    })
+    this.panel.setSkinLabel("Skin only")
+    this.panel.onSkinPressed.add(() => {
+      void this.runSkinOnly()
     })
     this.panel.setPhotos(this.photosLine())
     this.setStatus(this.readyMessage())
@@ -144,7 +155,7 @@ export class MeshyUploadTest extends BaseScriptComponent {
       return "Add the Meshy API key in the Inspector (or turn on Use Meshy test key)"
     }
     if (this.reuseTaskTarget()) {
-      return "Press Run Meshy test to download the finished Meshy task (no credits)"
+      return "Press Shape + skin to download the finished Meshy task (no credits)"
     }
     if (!this.frontPhoto) {
       return "Assign the front photo in the Inspector"
@@ -153,7 +164,8 @@ export class MeshyUploadTest extends BaseScriptComponent {
     let mode: string
     if (this.useSnapCloud) mode = this.skinPhoto ? " + skin, via Snap Cloud" : " via Snap Cloud (shape only)"
     else mode = this.useMeshyTestKey ? " (direct, test mode: sample model)" : " (direct to Meshy)"
-    return `${photos} photo${photos === 1 ? "" : "s"} ready${mode}. Press Run Meshy test`
+    const skinOnly = this.useSnapCloud && this.skinPhoto ? " Skin only reskins the last shape" : ""
+    return `${photos} photo${photos === 1 ? "" : "s"} ready${mode}. Press Shape + skin.${skinOnly}`
   }
 
   private setStatus(message: string): void {
@@ -259,6 +271,7 @@ export class MeshyUploadTest extends BaseScriptComponent {
       this.pendingDownloadTaskId = ""
       const shapeSeconds = Math.round(getTime() - startedAt)
       print(`${TAG} Shape shown after ${shapeSeconds}s`)
+      if (this.useSnapCloud) this.lastShapeGenerationId = taskId
 
       if (skinSent) {
         // The shape is on screen; a failed skin leaves it there rather than failing the whole run.
@@ -293,6 +306,56 @@ export class MeshyUploadTest extends BaseScriptComponent {
         this.setStatus("Failed: " + text.substring(0, 90))
         print(`${TAG} Failed: ${text}`)
       }
+      return false
+    } finally {
+      this.running = false
+      this.panel?.setBusy(false)
+    }
+  }
+
+  /**
+   * Skin only (Snap Cloud): retexture a shape that's already stored with skinPhoto, skipping the shape generation.
+   * 10 credits and ~15–20 s instead of 30 credits. Shape: reskinGenerationId, else the last one shown this session,
+   * else the latest in Snap Cloud.
+   */
+  private async runSkinOnly(): Promise<boolean> {
+    if (this.running) {
+      print(`${TAG} Already running`)
+      return false
+    }
+    if (!this.useSnapCloud || !this.skinPhoto) {
+      const message = !this.useSnapCloud ? "Skin only needs Use Snap Cloud" : "Assign Skin Photo in the Inspector first"
+      this.setStatus(message)
+      print(`${TAG} Skin only not started: ${message}`)
+      return false
+    }
+    const fromInspector = this.reskinGenerationId ? this.reskinGenerationId.trim() : ""
+    const from = fromInspector.length > 0 ? fromInspector : this.lastShapeGenerationId
+
+    this.running = true
+    this.panel?.setBusy(true)
+    const startedAt = getTime()
+    try {
+      const provider = new SnapCloudProvider(this.internetModule, (m) => print(m))
+      this.setStatus("Sending the skin photo…")
+      const generationId = await provider.startReskin({texture: this.skinPhoto}, from.length > 0 ? from : undefined)
+      print(`${TAG} Skin only: generation ${generationId}, shape from ${from.length > 0 ? from : "the latest stored shape"}`)
+
+      const job = await this.pollUntilDone(provider, generationId, startedAt, GenerationPhase.Skin)
+      if (job.status !== GenerationStatus.Succeeded || !job.glbUrl) {
+        throw new Error(job.error ?? `Skin ended with ${job.status} and no model URL`)
+      }
+      print(`${TAG} Skin ready after ${Math.round(getTime() - startedAt)}s: ${stripQuery(job.glbUrl)}`)
+      await this.downloadWithRetry(provider, generationId, job.glbUrl, GenerationPhase.Skin)
+
+      const total = Math.round(getTime() - startedAt)
+      this.setStatus(`Skin only done in ${total}s`)
+      print(`${TAG} Skin only done in ${total}s`)
+      return true
+    } catch (error) {
+      const text = error instanceof Error ? error.message : String(error)
+      this.setStatus("Skin only failed: " + text.substring(0, 80))
+      print(`${TAG} Skin only failed: ${text}`)
       return false
     } finally {
       this.running = false

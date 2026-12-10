@@ -7,6 +7,9 @@
  *   {action:"skin",   generationId, image}             → stores the skin; the retexture starts when the shape is ready
  *   {action:"status", generationId}                    → checks Meshy once, copies finished GLBs into the `models`
  *                                                         bucket, starts a waiting retexture. Returns the view below
+ *   {action:"reskin", image, fromGenerationId?}        → skin only: a new generation that reuses a stored shape
+ *                                                         (that generation's, or the latest) and retextures it.
+ *                                                         Returns the view plus reskinOf. 10 credits, no shape
  * Images are data URIs (data:image/jpeg;base64,…) or bare base64 JPEG.
  *
  * The function never waits for Meshy (2 s CPU / 150 s wall-clock limits): the Lens polls `status` every ~3 s.
@@ -90,8 +93,10 @@ Deno.serve(async (req) => {
         return reply(await submitSkin(body))
       case "status":
         return reply(await status(body))
+      case "reskin":
+        return reply(await reskin(body))
       default:
-        throw new HttpError(400, `Unknown action ${JSON.stringify(body.action)}: use shape, skin or status`)
+        throw new HttpError(400, `Unknown action ${JSON.stringify(body.action)}: use shape, skin, status or reskin`)
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
@@ -116,17 +121,7 @@ async function startShape(body: Record<string, unknown>) {
   }
   const photos = images.map((image, i) => parseImage(image, `images[${i}]`))
 
-  // Reserve first (lock + count + insert in one transaction), so parallel requests can't overshoot the caps.
-  const {data: reserved, error: reserveError} = await db.rpc("reserve_generation", {
-    max_per_hour: MAX_GENERATIONS_PER_HOUR,
-    max_per_day: MAX_GENERATIONS_PER_DAY,
-  })
-  if (reserveError) throw new Error(`Could not reserve a generation: ${reserveError.message}`)
-  if (!reserved) {
-    throw new HttpError(429,
-      `Limit reached (${MAX_GENERATIONS_PER_HOUR} generations an hour, ${MAX_GENERATIONS_PER_DAY} a day). Try again later`)
-  }
-  const row = await load(reserved)
+  const row = await reserveGeneration()
   const id = row.id
 
   let shapeTaskId: string
@@ -158,16 +153,31 @@ async function submitSkin(body: Record<string, unknown>) {
   if (row.status === "failed" && !row.shape_glb_path) throw new HttpError(409, `Generation failed: ${row.error}`)
   if (row.skin_task_id) return view(row)
 
-  const photo = parseImage(body.image, "image")
-  const path = `${row.id}/skin.${photo.ext}`
-  const {error: uploadError} = await db.storage.from("captures")
-    .upload(path, photo.bytes, {contentType: photo.mime, upsert: true})
-  if (uploadError) throw new Error(`Could not save the skin photo: ${uploadError.message}`)
-
-  row = await patch(row, {skin_image_path: path, timings: {...row.timings, skin_received: Date.now()}})
-  console.log(`[meshy] ${row.id}: skin received (${row.status})`)
-  if (row.status === "shape_ready") row = await startSkinIfReady(row)
+  row = await storeSkin(row, parseImage(body.image, "image"))
   return view(row)
+}
+
+/** Skin only: a new generation with a stored shape (no shape credits), then the usual skin step. */
+async function reskin(body: Record<string, unknown>) {
+  const photo = parseImage(body.image, "image")
+  const source = body.fromGenerationId ? await load(body.fromGenerationId) : await latestShape()
+  if (!source.shape_glb_path || !source.shape_task_id) {
+    throw new HttpError(409, `Generation ${source.id} has no stored shape to reskin`)
+  }
+
+  const row = await reserveGeneration()
+  const ready = await finish(row, "shape_starting", {
+    status: "shape_ready",
+    progress: 100,
+    // The Meshy shape task (input_task_id, kept 3 days) and our copy of its GLB (the model_url fallback).
+    shape_task_id: source.shape_task_id,
+    shape_glb_path: source.shape_glb_path,
+    shape_glb_bytes: source.shape_glb_bytes,
+    timings: {...row.timings, shape_ready: Date.now()},
+  })
+  if (!ready) throw new Error(`Generation ${row.id} changed while being set up as a reskin`)
+  console.log(`[meshy] ${row.id}: reskin of ${source.id}'s shape`)
+  return {...view(await storeSkin(ready, photo)), reskinOf: source.id}
 }
 
 async function status(body: Record<string, unknown>) {
@@ -194,6 +204,32 @@ async function status(body: Record<string, unknown>) {
 // ---------------------------------------------------------------------------
 // Steps
 // ---------------------------------------------------------------------------
+
+/** A new row in shape_starting. Lock + count + insert in one transaction, so parallel calls can't beat the caps. */
+async function reserveGeneration(): Promise<Generation> {
+  const {data: reserved, error} = await db.rpc("reserve_generation", {
+    max_per_hour: MAX_GENERATIONS_PER_HOUR,
+    max_per_day: MAX_GENERATIONS_PER_DAY,
+  })
+  if (error) throw new Error(`Could not reserve a generation: ${error.message}`)
+  if (!reserved) {
+    throw new HttpError(429,
+      `Limit reached (${MAX_GENERATIONS_PER_HOUR} generations an hour, ${MAX_GENERATIONS_PER_DAY} a day). Try again later`)
+  }
+  return await load(reserved)
+}
+
+/** Save the skin photo, then start the retexture straight away if the shape is ready (otherwise status will). */
+async function storeSkin(row: Generation, photo: Photo): Promise<Generation> {
+  const path = `${row.id}/skin.${photo.ext}`
+  const {error: uploadError} = await db.storage.from("captures")
+    .upload(path, photo.bytes, {contentType: photo.mime, upsert: true})
+  if (uploadError) throw new Error(`Could not save the skin photo: ${uploadError.message}`)
+
+  row = await patch(row, {skin_image_path: path, timings: {...row.timings, skin_received: Date.now()}})
+  console.log(`[meshy] ${row.id}: skin received (${row.status})`)
+  return row.status === "shape_ready" ? await startSkinIfReady(row) : row
+}
 
 /** shape_ready + skin photo → claim → start the retexture (10 credits). */
 async function startSkinIfReady(row: Generation): Promise<Generation> {
@@ -311,6 +347,15 @@ async function load(generationId: unknown): Promise<Generation> {
   const {data, error} = await db.from("generations").select("*").eq("id", generationId).maybeSingle()
   if (error) throw new Error(`Could not read generation: ${error.message}`)
   if (!data) throw new HttpError(404, `No generation ${generationId}`)
+  return data as Generation
+}
+
+/** The most recent generation with a shape GLB in our bucket. */
+async function latestShape(): Promise<Generation> {
+  const {data, error} = await db.from("generations").select("*").not("shape_glb_path", "is", null)
+    .order("created_at", {ascending: false}).limit(1).maybeSingle()
+  if (error) throw new Error(`Could not find the latest shape: ${error.message}`)
+  if (!data) throw new HttpError(404, "No stored shape to reskin yet: run a full generation first")
   return data as Generation
 }
 

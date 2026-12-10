@@ -6,9 +6,11 @@
  *   3. status : polls every 3 s until done or failed, printing each change
  *   4. downloads both GLBs from the public `models` bucket and checks them (GLB magic, size)
  * Costs about 30 Meshy credits (shape 20 + skin 10).
+ * --reskin [--from <generationId>]: skin only instead (the Lens's Skin only button). Retextures that generation's
+ * stored shape, or the latest one, with the skin image. About 10 credits.
  *
  * Usage (from the repo root):
- *   SNAPCLOUD_ANON_KEY=… node tools/meshy-bench/e2e-snapcloud.mjs [skinImage] [outDir]
+ *   SNAPCLOUD_ANON_KEY=… node tools/meshy-bench/e2e-snapcloud.mjs [--reskin [--from <id>]] [skinImage] [outDir]
  * The anon key is public (it ships in the Lens): `supabase --profile snap projects api-keys --project-ref <ref>`.
  */
 import {readFileSync, writeFileSync, mkdirSync} from "node:fs"
@@ -19,8 +21,11 @@ const KEY = process.env.SNAPCLOUD_ANON_KEY
 if (!KEY) throw new Error("Set SNAPCLOUD_ANON_KEY")
 
 const PHOTOS = "Assets/BendReality/Textures/TestPhotos"
-const skinPath = process.argv[2] ?? join(PHOTOS, "brick.png")
-const outDir = process.argv[3] ?? "/tmp/meshy-e2e"
+const args = process.argv.slice(2)
+const RESKIN = args[0] === "--reskin" ? args.shift() !== undefined : false
+const FROM = RESKIN && args[0] === "--from" ? (args.shift(), args.shift()) : undefined
+const skinPath = args[0] ?? join(PHOTOS, "brick.png")
+const outDir = args[1] ?? "/tmp/meshy-e2e"
 mkdirSync(outDir, {recursive: true})
 
 const dataUri = (path) => {
@@ -43,15 +48,22 @@ async function call(body) {
 const t0 = Date.now()
 const secs = () => ((Date.now() - t0) / 1000).toFixed(1).padStart(5) + " s"
 
-const images = ["front", "left", "back", "right"].map((v) => dataUri(join(PHOTOS, `dog_${v}.jpg`)))
-const body = JSON.stringify({action: "shape", images})
-console.log(`${secs()}  shape: sending ${images.length} photos (${(body.length / 1048576).toFixed(2)} MB request)`)
-const shape = await call({action: "shape", images})
-const id = shape.json.generationId
-console.log(`${secs()}  shape: generation ${id} (${shape.ms} ms)`)
+let id
+if (RESKIN) {
+  const reskin = await call({action: "reskin", image: dataUri(skinPath), ...(FROM ? {fromGenerationId: FROM} : {})})
+  id = reskin.json.generationId
+  console.log(`${secs()}  reskin: generation ${id}, shape of ${reskin.json.reskinOf}, sent ${skinPath} → skin ${reskin.json.skin.state} (${reskin.ms} ms)`)
+} else {
+  const images = ["front", "left", "back", "right"].map((v) => dataUri(join(PHOTOS, `dog_${v}.jpg`)))
+  const body = JSON.stringify({action: "shape", images})
+  console.log(`${secs()}  shape: sending ${images.length} photos (${(body.length / 1048576).toFixed(2)} MB request)`)
+  const shape = await call({action: "shape", images})
+  id = shape.json.generationId
+  console.log(`${secs()}  shape: generation ${id} (${shape.ms} ms)`)
 
-const skin = await call({action: "skin", generationId: id, image: dataUri(skinPath)})
-console.log(`${secs()}  skin : sent ${skinPath} → skin ${skin.json.skin.state} (${skin.ms} ms)`)
+  const skin = await call({action: "skin", generationId: id, image: dataUri(skinPath)})
+  console.log(`${secs()}  skin : sent ${skinPath} → skin ${skin.json.skin.state} (${skin.ms} ms)`)
+}
 
 let last = ""
 let view
