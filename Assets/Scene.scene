@@ -6435,7 +6435,6 @@
   Enabled: true
   ScriptAsset: !<reference> 565385c6-23b7-4193-bc4b-35a469ee0888
   ScriptInputsDefault:
-    meshyApiKey: true
     useMeshyTestKey: true
     apiVersion: true
     aiModel: true
@@ -6447,7 +6446,7 @@
     {}
   ScriptInputs:
     "":
-      meshyApiKey: ""
+      meshyApiKey: msy_IAGWikfWMCxovXNn33AFRwvh5kPqn4Z09bTV
       useMeshyTestKey: false
       apiVersion: v1
       aiModel: ""

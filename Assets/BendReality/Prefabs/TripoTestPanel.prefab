@@ -56,12 +56,36 @@
   Enabled: true
   ScriptAsset: !<reference> 565385c6-23b7-4193-bc4b-35a469ee0888
   ScriptInputsDefault:
-    {}
+    meshyApiKey: true
+    useMeshyTestKey: true
+    apiVersion: true
+    aiModel: true
+    texture: true
+    targetPolycount: true
+    frontPhoto: true
+    leftPhoto: true
+    backPhoto: true
+    rightPhoto: true
+    gltfMaterial: true
+    modelSizeCm: true
+    spin: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
     "":
-      {}
+      meshyApiKey: ""
+      useMeshyTestKey: false
+      apiVersion: v1
+      aiModel: ""
+      texture: true
+      targetPolycount: !<float> 0.000000
+      frontPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      leftPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      backPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      rightPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      gltfMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      modelSizeCm: !<float> 30.000000
+      spin: true
   ScriptTypes:
     "":
       {}
