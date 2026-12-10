@@ -9,7 +9,8 @@ Owner: **Harry** · Branch: `harry/meshy-snapcloud` · Spec: F3
 ## Where we are
 - ✅ `MeshyUploadTest` (on the `BR_TripoTestPanel` panel) creates a Meshy multi-image task from the Lens with a real
   key, and polling works.
-- ⛔ Loading the finished GLB with `RemoteMediaModule` fails. The file was about 25 MB.
+- 🟨 The finished GLB (about 24 MB) loads on Specs with `RemoteMediaModule`, but only after a few retries
+  (`MeshyUploadTest.downloadWithRetry`). It works, but it's slow and fragile on hackathon wifi.
 - ⛔ The real Meshy key is saved in `Assets/Scene.scene` (the `meshyApiKey` Inspector field), and the repo is
   public. **Rotate the key**, clear the field, and from now on keep the key only in Snap Cloud.
 - Tripo: 403, insufficient balance. Dropped. `TripoProvider` and `TripoUploadTest` stay in the repo but aren't used.
@@ -138,6 +139,9 @@ RLS is on. Users can select their own rows. All writes go through the function (
   ```
 
 ## File size: the 25 MB problem
+A 24 MB GLB **does** load on Specs, after a few retries. So this is about speed and reliability (download time on
+hackathon wifi, memory, frame rate), not about whether it loads at all.
+
 **Budget:** shape GLB ≤ 2 MB, final GLB ≤ 10 MB (SPEC §5), ≤ 30k triangles. Snap Cloud's hard cap is 50 MB per file.
 
 The size comes from two places: **textures** (Meshy's smallest option is 2K; PBR adds metallic, roughness and normal
@@ -157,8 +161,8 @@ file size.
 
 ## Build order (Harry)
 Task IDs match [TASKS.md](../TASKS.md#3-generation-download-snap-cloud-harry).
-1. **G0** Find out why RemoteMedia failed. Load a small public GLB (a few hundred KB), then the Meshy GLB,
-   and compare. This tells us whether it's the size, the signed URL, or something else.
+1. **G0** ✅ The 24 MB GLB loads on Specs after retries. Write down its download time and retry count as the
+   baseline, so G7 can show how much a smaller file helps.
 2. **T1** Put the contract additions (`ModelResult`, the `GenerationService` API) on `main`, install `SupabaseClient`, and add an AppController skeleton.
 3. **SC1–SC3** Migration (buckets, table, RLS), then the `meshy` function and its secret. Test them with curl before the Lens.
 4. **G5 + G3** `SnapCloudProvider` + `GenerationService` (two-stage, queued skin, polling, timeout).

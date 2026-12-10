@@ -11,13 +11,10 @@ photo skin as an instant preview), then the **AI skin** model.
 URLs come from our `models` bucket (`models/<generationId>/shape.glb`, then `skin.glb`). They're public and stable,
 unlike Meshy's signed URLs, which expire.
 
-## First: why did the download fail? (G0)
-The Meshy GLB (about 25 MB) failed in `RemoteMediaModule`. Before building on it:
-1. Load a small public GLB (a few hundred KB) from a plain HTTPS URL in Preview, then on device.
-2. Load the Meshy GLB again, and log what `probeFile` in `MeshyUploadTest` reports (HTTP status, size, `glTF` magic).
-3. If the small one works and the big one doesn't, the size is the problem. Follow the levers in
-   [02 §File size](02_Generation.md#file-size-the-25-mb-problem). If neither works, check the internet setup
-   (Device Type Override = Specs, Extended Permissions).
+## Download status (G0)
+A 24 MB Meshy GLB loads on Specs with `RemoteMediaModule`, but only after a few retries. Keep the retry logic from
+`MeshyUploadTest.downloadWithRetry` (check the file, retry with a fresh URL), and log the size and time of every
+download. Smaller files ([02 §File size](02_Generation.md#file-size-the-25-mb-problem)) should make retries rare.
 
 ## Key APIs (checked against `Support/StudioLib.d.ts`)
 ```ts

@@ -63,7 +63,8 @@ The exact hand-offs (types, methods, events) are in [INTEGRATION.md](INTEGRATION
 - ✅ Meshy creates a shape from 4 photos when called from the Lens (`MeshyUploadTest` on the test panel).
 - ✅ The AtomS3R buzzes on a BLE write from Specs (compass firmware in `AtomS3Hack/`).
 - 🟨 Guided 4-view capture (`GuidedObjectScan`) is being reworked.
-- ⛔ Downloading the Meshy GLB into the Lens fails (the file was about 25 MB). This is Harry's first task.
+- 🟨 The Meshy GLB (about 24 MB) downloads and shows on Specs, but only after a few retries. Making it smaller
+  and faster is Harry's first task.
 - ⛔ Tripo is out of credits, so we use Meshy only.
 
 ## Read next

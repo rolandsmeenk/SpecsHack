@@ -55,8 +55,8 @@ How branches and merging work: [INTEGRATION.md](INTEGRATION.md). The big picture
 Plan: [components/02_Generation.md](components/02_Generation.md), [components/03_ModelDownload.md](components/03_ModelDownload.md).
 | # | Task | Owner | Status | Notes |
 |---|---|---|---|---|
-| G0 | Find out why the RemoteMedia GLB download failed (small public GLB vs the 25 MB Meshy GLB) | Harry | ⬜ | **first**; tells us whether it's the size |
-| G1 | Spike S2: Meshy shape round trip from the Lens | Harry | ✅ | the task is created and polled; the download fails (G0) |
+| G0 | Meshy GLB downloads and shows on Specs | Harry | ✅ | about 24 MB, works after a few retries. Baseline for G7 |
+| G1 | Spike S2: Meshy shape round trip from the Lens | Harry | ✅ | photos → Meshy → GLB on Specs works end to end (24 MB, slow) |
 | G2 | `HttpJson.ts` + `MeshyProvider.ts` (direct, v1) | Claude | ✅ | retexture (`startSkin`) not yet tested live |
 | SC0 | Rotate the Meshy key; clear `meshyApiKey` from `Scene.scene` | Harry | ⬜ | **now**: the repo is public |
 | SC1 | Snap Cloud project "Bend Reality" (`iqtwxwfkyocynohxbewr`) | Harry | ✅ | us-east-1; `supabase --profile snap` |
@@ -67,7 +67,7 @@ Plan: [components/02_Generation.md](components/02_Generation.md), [components/03
 | G3 | `GenerationService.ts`: two-stage, queued skin, polling, timeout | Harry | ⬜ | |
 | D1 | `ModelLoader.ts` (RemoteMedia GLB from the Snap Cloud URL) | Harry | ⬜ | |
 | D2 | `ModelNormalizer.ts` (bounds, centre, 35 cm) → `ModelResult` | Harry | ⬜ | move the code out of `MeshyUploadTest.fitModel` |
-| G7 | File size: measure, then apply the Meshy levers; glTF Transform fallback for demo GLBs | Harry | ⬜ | budget: shape ≤ 2 MB, final ≤ 10 MB |
+| G7 | File size: measure, then apply the Meshy levers; glTF Transform fallback for demo GLBs | Harry | ⬜ | **next**. Budget: shape ≤ 2 MB, final ≤ 10 MB (24 MB works, but slowly) |
 | G4 | Demo provider + `Models/DemoHybrid.glb` (bundled and in Snap Cloud) | Harry | ⬜ | demo insurance |
 | D3 | `TriplanarSkinPreview` material: the photo skin on the shape model | Harry | ⬜ | stretch; fallback if retexture fails |
 | G6 | `MeshyUploadTest` test panel | Claude | ✅ | keep for testing. `TripoUploadTest` is disabled (no balance) |
