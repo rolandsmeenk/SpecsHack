@@ -5391,30 +5391,25 @@
   Enabled: true
   ScriptAsset: !<reference> 31e56130-725a-48fa-9f75-78b09e6c51b6
   ScriptInputsDefault:
-    apiKey: true
     baseUrl: true
     modelVersion: true
     texture: true
     faceLimit: true
-    frontPhoto: true
-    leftPhoto: true
-    backPhoto: true
-    rightPhoto: true
     modelSizeCm: true
     spin: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
     "":
-      apiKey: ""
+      apiKey: tsk_Z8Y-zJaQVXVlnRt_p3AIrcD1ese7w58-6Tzy2A4dl4O
       baseUrl: "https://openapi.tripo3d.ai/v3"
       modelVersion: v3.1-20260211
       texture: true
       faceLimit: !<float> 0.000000
-      frontPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
-      leftPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
-      backPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
-      rightPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      frontPhoto: !<reference.Texture> 1184607f-4b6f-44ad-b5a3-aae390e40154
+      leftPhoto: !<reference.Texture> cded56a2-c164-413d-9be5-9e798585358c
+      backPhoto: !<reference.Texture> 15967fc5-89ca-4375-8584-80f6c32d0732
+      rightPhoto: !<reference.Texture> 11207e28-3c22-4877-806d-51451d6c730f
       gltfMaterial: !<reference.Material> 75e645ff-b713-4df8-9957-9ceb78363c15
       modelSizeCm: !<float> 30.000000
       spin: true

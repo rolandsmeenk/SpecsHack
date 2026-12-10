@@ -7,6 +7,7 @@
 #include <limits>
 
 namespace {
+constexpr char kFirmwareVersion[] = "v1.0.0";
 constexpr char kDeviceName[] = "AtomS3R Compass";
 constexpr char kServiceUuid[] = "09f23cbd-8ebe-4784-bb6b-ef88bca10341";
 constexpr char kTriggerUuid[] = "09f23cbd-8ebe-4784-bb6b-ef88bca10342";
@@ -146,6 +147,12 @@ void updateMotor(uint32_t now) {
   }
 }
 
+void presentDial() {
+  dial.setTextColor(TFT_WHITE);
+  dial.drawString(kFirmwareVersion, 64, 119);
+  dial.pushSprite(0, 0);
+}
+
 void showMessage(const char* line1, const char* line2 = "",
                  const char* line3 = "") {
   dial.fillScreen(TFT_BLACK);
@@ -153,7 +160,7 @@ void showMessage(const char* line1, const char* line2 = "",
   dial.drawString(line1, 64, 46);
   dial.drawString(line2, 64, 64);
   dial.drawString(line3, 64, 82);
-  dial.pushSprite(0, 0);
+  presentDial();
 }
 
 void drawNeedle(float northAngle) {
@@ -175,7 +182,7 @@ void drawNeedle(float northAngle) {
   dial.fillTriangle(tipX, tipY, 64 + sideX, 64 + sideY,
                     64 - sideX, 64 - sideY, northColor);
   dial.fillCircle(64, 64, 3, TFT_WHITE);
-  dial.pushSprite(0, 0);
+  presentDial();
 }
 
 void handleCalibrationButton() {
