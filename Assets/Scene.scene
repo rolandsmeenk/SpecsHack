@@ -6445,7 +6445,7 @@
     {}
   ScriptInputs:
     "":
-      meshyApiKey: msy_IAGWikfWMCxovXNn33AFRwvh5kPqn4Z09bTV
+      meshyApiKey: ""
       useMeshyTestKey: false
       apiVersion: v1
       aiModel: ""
