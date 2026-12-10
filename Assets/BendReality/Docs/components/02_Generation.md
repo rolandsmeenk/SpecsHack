@@ -72,9 +72,12 @@ CANCELED`), `progress` 0–100, `model_urls.glb`, `thumbnail_url`, `texture_urls
 **3. Skin:** `POST /openapi/v1/retexture` → `{ "result": "<taskId>" }` · 10 credits
 ```json
 { "input_task_id": "<shapeTaskId>",
-  "multiview_image_urls": ["<signed URL of captures/<id>/skin.jpg>"],
+  "multiview_image_urls": ["data:image/png;base64,<skin photo>"],
   "ai_model": "meshy-n1", "target_formats": ["glb"] }
 ```
+- ⚠️ **Send the skin as PNG.** Retexture fails JPEGs made by the Lens (`Base64.encodeTextureAsync`, tested from
+  Preview) with `invalid_input` after ~4 s, and stripping their metadata doesn't help. The same image as PNG works.
+  A failed task costs 0 credits. Shape photos as Lens JPEGs are fine.
 - ✅ **Use `meshy-n1` with the skin photo as a reference image (`multiview_image_urls`).** That's the only setting
   in our tests where the photo's *pattern* wraps the shape. With `image_style_url`, the default model only took the
   photo's colour palette. meshy-n1 produces base colour only; it doesn't allow `enable_pbr`.
@@ -112,7 +115,7 @@ us-east-1 (Snap Cloud rejected the EU regions), org "Lureo by Imvizar". Harry ha
 **Storage**
 | Bucket | Access | Paths |
 |---|---|---|
-| `captures` | private. Only the function uses it: a record of what was sent (Meshy gets the photos inline as data URIs) | `captures/<generationId>/{front,left,back,right,skin}.jpg` |
+| `captures` | private. Only the function uses it: a record of what was sent (Meshy gets the photos inline as data URIs) | `captures/<generationId>/{front,left,back,right}.jpg`, `skin.png` |
 | `models` | **public read** (created public; a public URL alone doesn't make a bucket public). Only the function writes | `models/<generationId>/{shape,skin}.glb`, `thumb.png` |
 
 **Table `generations`**: one row per hybrid. Task ids, storage paths, GLB sizes, `progress`, `error`, `timings`.
@@ -145,7 +148,7 @@ calls need the project's public anon key; without it they get 401.
   public anon key from `Scripts/Generation/SnapCloudConfig.ts`. Add `SupabaseClient` only if we later need auth or
   realtime.
 - The test panel (`MeshyUploadTest` on `BR_TripoTestPanel`) uses it by default (`useSnapCloud`). Set `skinPhoto`
-  to test the skin as well. `MeshyProvider.ts` (direct to Meshy) stays for quick tests with the free test key.
+  to test the skin as well. The skin is sent as PNG (see the ⚠️ under step 3). `MeshyProvider.ts` (direct to Meshy) stays for quick tests with the free test key.
 - `GenerationService.ts` exposes this public surface (everyone codes against it):
   ```ts
   startShape(views: CapturedView[]): void   // right after the 4th view

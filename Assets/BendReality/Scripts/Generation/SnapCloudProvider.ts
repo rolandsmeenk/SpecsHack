@@ -17,7 +17,7 @@ import {
   SkinCapture,
   VIEW_ORDER,
 } from "../Core/BendRealityTypes"
-import {encodeTextureToJpegBase64} from "../Capture/ImageEncoder"
+import {encodeTextureToJpegBase64, encodeTextureToPngBase64} from "../Capture/ImageEncoder"
 import {requestJson, snippet} from "./HttpJson"
 import {SNAP_CLOUD} from "./SnapCloudConfig"
 
@@ -70,13 +70,20 @@ export class SnapCloudProvider implements IGenerationProvider {
 
   /** Sends the skin photo. Snap Cloud starts the retexture as soon as the shape is ready. Returns the same id. */
   async startSkin(generationId: string, skin: SkinCapture): Promise<string> {
-    const b64 = skin.base64Jpeg ?? (await encodeTextureToJpegBase64(skin.texture))
-    skin.base64Jpeg = b64
-    const view = (await this.call({
-      action: "skin",
-      generationId,
-      image: "data:image/jpeg;base64," + b64,
-    })) as StatusView
+    // PNG, not JPEG: Meshy's retexture rejects the Lens's JPEGs as "invalid input" (see ImageEncoder).
+    let image: string
+    let b64: string
+    if (skin.texture) {
+      b64 = await encodeTextureToPngBase64(skin.texture)
+      image = "data:image/png;base64," + b64
+    } else if (skin.base64Jpeg) {
+      b64 = skin.base64Jpeg
+      image = "data:image/jpeg;base64," + b64
+      this.log("[SnapCloud] Skin has no texture, sending its JPEG: Meshy may reject it")
+    } else {
+      throw new Error("Skin photo is missing")
+    }
+    const view = (await this.call({action: "skin", generationId, image})) as StatusView
     this.log(`[SnapCloud] Skin sent (${Math.round((b64.length * 3) / 4 / 1024)} KB): ${view?.skin?.state ?? "?"}`)
     return generationId
   }

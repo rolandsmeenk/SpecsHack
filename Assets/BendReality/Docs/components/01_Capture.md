@@ -5,13 +5,13 @@ Folders: `Scripts/Capture/` (shape views: **Liam**, branch `liam/shape-capture`)
 
 ## Goal
 Get 1–4 clean, object-centred square photos of the **shape object** and one cropped square photo of the
-**skin object**, each as a `Texture` plus base64 JPEG.
+**skin object**. Shape views: a `Texture` plus base64 JPEG. Skin: the cropped `Texture` (sent as PNG).
 
 ## Files
 | File | Responsibility |
 |---|---|
 | `CameraStillCapture.ts` | Owns the one `CameraModule.CaptureSession`: start early, `capture(crop)` → `Texture`, re-creates the session after `Disconnected`. Editor mock: cycles through `@input testPhotos: Texture[]` |
-| `ImageEncoder.ts` | `Base64.encodeTextureAsync(tex, ok, fail, CompressionQuality.HighQuality, EncodingType.Jpg)` wrapped in a Promise |
+| `ImageEncoder.ts` | `Base64.encodeTextureAsync` wrapped in a Promise: JPEG for the shape views, PNG for the skin |
 | `ShapeCaptureGuide.ts` | Anchor + ring + 4 markers, bearing tracking, auto capture, retake. **Built as `GuidedObjectScan.ts`** (Liam) |
 | `SkinCapture/SkinCapture.ts` | Crop frame UI, capture with a per-shot crop, confirm or retake (Julia) |
 
@@ -92,6 +92,8 @@ crop hides this. Refine with `deviceInfoSystem.getTrackingCameraForId(...).proje
   Fill in `base64Jpeg` on every view. Order: front, left, back, right.
 - **Skin (Julia):** fire `onComplete(skin)` when the user presses **Use**. AppController calls
   `GenerationService.submitSkin(skin)`. Generation is already running at that point, so the skin step never waits for it.
+  **`skin.texture` must be the cropped square**: it is encoded as PNG and sent, and `base64Jpeg` is ignored. Meshy's
+  retexture rejects the Lens's JPEGs as "invalid input".
 - Both hand-offs log one tagged line (`[BR] views → generation (4)`, `[BR] skin → generation`). See
   [INTEGRATION §3](../INTEGRATION.md#3-the-plug-points).
 - Only one capture session can run per Lens. Liam's session and Julia's must not both be started: hand the camera over
@@ -105,4 +107,5 @@ crop hides this. Refine with `deviceInfoSystem.getTrackingCameraForId(...).proje
 ## Done when
 - [ ] On device, 4 views are captured by walking around the object, and the thumbnails look centred.
 - [ ] The skin crop matches what was inside the frame.
-- [ ] Each base64 JPEG is under about 400 KB (lower `stillOutputPx` if not).
+- [ ] Each shape view's base64 JPEG is under about 400 KB (lower `stillOutputPx` if not). The skin PNG is larger
+  (about 1 MB at 740×494), which is fine.
