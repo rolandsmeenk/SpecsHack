@@ -93,10 +93,10 @@ export class GuidedObjectScan extends BaseScriptComponent {
     const root = this.sceneObject
     this.followPanel(this.pose())
 
-    const layout = this.layout(child("Scan layout", root), 36, 19, FlexDirection.Column)
-    const guide = this.slot(layout.sceneObject, "Pipe guide", 36, 7)
+    const layout = this.layout(child("Scan layout", root), 36, 12, FlexDirection.Column)
     this.viewfinder = new GuidedScanViewfinder(root, this.pipeMaterial, accent)
-    this.pipe = makePipe(guide, this.pipeMaterial)
+    this.pipe = makePipe(this.viewfinder.object, this.pipeMaterial)
+    this.pipe.getTransform().setLocalScale(vec3.one().uniformScale(0.056))
     this.setYaw(0)
     this.progress = this.text(this.slot(layout.sceneObject, "View progress", 36, 2), 46, accent)
     this.status = this.text(this.slot(layout.sceneObject, "Scan instructions", 36, 3.5), 42, ink)
@@ -109,15 +109,13 @@ export class GuidedObjectScan extends BaseScriptComponent {
   }
 
   private followPanel(pose: Pose): void {
-    const flat = this.horizontal(pose.forward)
-    if (flat.length < 0.01) return
-    const forward = flat.normalize()
-    const right = forward.cross(vec3.up())
-    const showPhotoReview = this.state === "review" || this.state === "sending" || this.state === "done"
-    const sideOffset = showPhotoReview ? 0 : -12
-    const target = pose.position.add(forward.uniformScale(80))
-      .add(right.uniformScale(sideOffset)).add(new vec3(0, -13, 0))
-    const facing = quat.lookAt(this.horizontal(pose.position.sub(target)).normalize(), vec3.up())
+    const right = pose.forward.cross(vec3.up())
+    if (right.length < 0.01) return
+    const up = right.normalize().cross(pose.forward)
+    const review = this.state === "review" || this.state === "sending" || this.state === "done"
+    const target = pose.position.add(pose.forward.uniformScale(80))
+      .sub(up.uniformScale(review ? 8 : 21))
+    const facing = quat.lookAt(pose.position.sub(target).normalize(), up)
     const transform = this.sceneObject.getTransform()
     const blend = this.panelPlaced ? 1 - Math.exp(-5 * getDeltaTime()) : 1
     const position = transform.getWorldPosition()
@@ -192,7 +190,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
     this.yaw = this.targetYaw = 0
     this.setYaw(0)
     this.progress.text = "Scan an object"
-    this.status.text = "Choose how to show all four sides"
+    this.status.text = "Choose how to capture four sides"
     this.controls("Walk around", "Turn object")
   }
 
@@ -261,7 +259,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
   private armTurn(): void {
     const pose = this.pose()
     this.target = this.mode === "turn" ? pose.position.add(pose.forward.uniformScale(65)) : undefined
-    this.arm("Centre the " + VIEW_ORDER[this.current] + " and hold still")
+    this.arm("Frame the " + VIEW_ORDER[this.current] + " in the cube and hold still")
   }
 
   private arm(message: string): void {
@@ -275,13 +273,13 @@ export class GuidedObjectScan extends BaseScriptComponent {
   private tick(): void {
     const now = getTime()
     const pose = this.pose()
-    this.updateViewfinder(pose)
     this.followPanel(pose)
     if (this.yaw !== this.targetYaw) {
       const t = Math.min(1, (now - this.turnStart) / STEP_SECONDS)
       this.yaw = t === 1 ? this.targetYaw : this.fromYaw + (this.targetYaw - this.fromYaw) * t * t * (3 - 2 * t)
       this.setYaw(this.yaw)
     }
+    this.updateViewfinder(pose)
     if (this.state !== "armed" || now < this.nextAttempt || this.yaw !== this.targetYaw) return
     if (!this.editor && !this.aligned(pose)) {
       this.sample = undefined
@@ -297,7 +295,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
   }
 
   private updateViewfinder(pose: Pose): void {
-    if (this.state !== "anchor" && this.state !== "armed" && this.state !== "capturing" && this.state !== "waiting") {
+    if (this.state === "review" || this.state === "sending" || this.state === "done") {
       this.viewfinder.hide()
       return
     }
@@ -307,7 +305,13 @@ export class GuidedObjectScan extends BaseScriptComponent {
       this.viewfinder.hide()
       return
     }
-    this.viewfinder.show(target, pose.position)
+    const turning = this.yaw !== this.targetYaw
+    const arc = turning
+      ? Math.sin(Math.PI * (this.yaw - this.fromYaw) / (this.targetYaw - this.fromYaw))
+        * Math.sign(this.targetYaw - this.fromYaw)
+      : 0
+    this.pipe.enabled = this.state === "choose" || this.state === "waiting" || turning
+    this.viewfinder.show(target, pose.position, arc)
   }
 
   private aligned(pose: Pose): boolean {
@@ -330,7 +334,6 @@ export class GuidedObjectScan extends BaseScriptComponent {
       if (this.disposed) return
       this.photos[this.current] = photo
       print("[GuidedScan] Captured " + view)
-      this.rotate((this.current + 1) * Math.PI / 2)
       if (this.current === VIEW_ORDER.length - 1) {
         this.state = "review"
         this.stopCamera()
@@ -341,12 +344,13 @@ export class GuidedObjectScan extends BaseScriptComponent {
         return
       }
       this.current++
+      this.rotate(this.current * Math.PI / 2)
       this.showView()
       if (this.mode === "walk") {
-        this.arm("Walk to the " + VIEW_ORDER[this.current] + " and centre the object")
+        this.arm("Walk to the " + VIEW_ORDER[this.current] + ". Frame it and hold still.")
       } else {
         this.state = "waiting"
-        this.status.text = "Turn the object to show its " + VIEW_ORDER[this.current]
+        this.status.text = "Turn the object to show its " + VIEW_ORDER[this.current] + "."
         this.controls("I'm ready", "Cancel")
         if (this.demo) this.after(0.65, () => this.armTurn())
       }

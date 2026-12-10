@@ -26,7 +26,7 @@ export class GuidedScanViewfinder {
     }
   }
 
-  show(center: vec3, viewer: vec3): void {
+  show(center: vec3, viewer: vec3, turnArc: number): void {
     const offset = viewer.sub(center)
     const distance = offset.length
     if (distance < 15) {
@@ -35,11 +35,12 @@ export class GuidedScanViewfinder {
     }
     const facing = offset.uniformScale(1 / distance)
     const up = Math.abs(facing.dot(vec3.up())) > 0.95 ? new vec3(0, 0, 1) : vec3.up()
-    const tilt = quat.fromEulerAngles(-0.08, 0.13, 0)
+    // The cube banks into each quarter-turn while keeping its near edges readable.
+    const tilt = quat.fromEulerAngles(-0.08 - 0.12 * Math.abs(turnArc), 0.13 + 0.35 * turnArc, 0)
     const transform = this.object.getTransform()
     transform.setWorldPosition(center)
     transform.setWorldRotation(quat.lookAt(facing, up).multiply(tilt))
-    transform.setWorldScale(vec3.one().uniformScale(Math.max(12, Math.min(78, distance * 0.32))))
+    transform.setWorldScale(vec3.one().uniformScale(Math.max(8, Math.min(60, distance * 0.24))))
     this.object.enabled = true
   }
 
