@@ -29,6 +29,8 @@
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
+    framing: false
+    generator: false
     guideModel: false
     pipeMaterial: false
     previewDemo: false
@@ -43,8 +45,10 @@
     []
   DefaultScriptInputs:
     - pipeMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
-      tripo: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      generator: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      tripo: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
       previewDemo: false
+      framing: 1.200000
       guideModel: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
   ScriptTypes:
     -
@@ -54,4 +58,5 @@
     - '// @input AssignableType_1 generator {"hint":"Where Generate sends the photos: the Photos → 3D test panel (MeshyUploadTest, Snap Cloud). The model shows on that panel wearing its Skin Photo. Empty = the first enabled one in the scene"}'
     - "// @input AssignableType_2 tripo {\"hint\":\"Old Tripo uploader: used only when there's no MeshyUploadTest\"}"
     - // @input bool previewDemo
+    - "// @input float framing = 1.2 {\"hint\":\"Room around the guide cube in each photo: 1 = the cube's outline. Photos are aimed at the cube through the right camera's calibration, not cut from its centre\"}"
     - // @input Asset.ObjectPrefab guideModel

@@ -37,8 +37,13 @@ Reality's shapes and surfaces, remixed.
   1024×1024 output, started early to pre-warm.
 - F1.3 Guided: show the target markers around the object and auto-capture inside ±20° of each bearing.
   A manual pinch capture is also available.
-- F1.4 Each view is a centred square crop (70% of the image height), done by the camera's `crop`, so the
-  API gets less background.
+- F1.4 Each view is a square crop, done by the camera's per-shot `crop`, so the API gets less background.
+  It is **aimed**, not centred: the colour camera sits on the right of Specs and looks a little away from the
+  eyes, so a centred crop puts a centred object off to the left (by more the closer it is). Each shot projects
+  the guide cube into the camera through its calibration (`DeviceCamera`), at the object's depth (WorldQuery
+  depth rays), and crops the cube plus `framing` (1.2×). `Capture/RightCameraAim.ts`.
+- F1.6 Walk mode's cube fits the object: it stands on the surface under it and the user resizes it with a
+  knob on its top corner (pinch and drag). Whatever is in the cube is in the photo.
 - F1.5 Let the user retake any single view.
 
 ### F2 Capture: skin

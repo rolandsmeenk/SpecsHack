@@ -10,14 +10,17 @@ import WorldCameraFinder from "InteractionKit.lspkg/Providers/CameraProvider/Wor
 import {CapturedView, VIEW_ORDER, ViewName} from "../Core/BendRealityTypes"
 import {MeshyUploadTest} from "../Generation/MeshyUploadTest"
 import {TripoUploadTest} from "../Generation/TripoUploadTest"
+import {CubeSizeHandle, MAX_CUBE_SIZE, MIN_CUBE_SIZE} from "./CubeSizeHandle"
 import {makePipe} from "./GuidedScanPipe"
 import {GuidedScanViewfinder} from "./GuidedScanViewfinder"
+import {cubeCorners, measureDepth, RightCameraAim, sphereOutline, toRect} from "./RightCameraAim"
 
 type Mode = "walk" | "turn"
 type State = "choose" | "anchor" | "positioning" | "waiting" | "armed" | "capturing" | "review" | "confirmed" | "sending" | "done"
 type Pose = {position: vec3; forward: vec3}
 type Control = {object: SceneObject; button: Button; label: ReturnType<typeof addContentToElement>}
-type WalkAnchor = {center: vec3; front: vec3; rotation: quat; size: number}
+/** The walk cube: it stands on `base` (the surface under the object's middle) and grows up from it. */
+type WalkAnchor = {base: vec3; center: vec3; front: vec3; rotation: quat; size: number}
 type WalkPosition = "left" | "right" | "centre" | "close" | "ready"
 /**
  * Where Generate sends the four photos: MeshyUploadTest (Snap Cloud) or TripoUploadTest. `sample` says they're
@@ -46,6 +49,8 @@ const COUNTDOWN_SECONDS = 3
 const VIEWFINDER_DISTANCE = 65
 const FACE_WINDOW = Math.cos(18 * Math.PI / 180)
 const FRAME_WINDOW = Math.cos(12 * Math.PI / 180)
+/** A cube's corner distance from its centre, per unit of side. */
+const HALF_DIAGONAL = Math.sqrt(3) / 2
 // Deck dark ink, muted ink and brand lime.
 const ink = new vec4(242 / 255, 242 / 255, 239 / 255, 1)
 const inkMuted = new vec4(163 / 255, 163 / 255, 158 / 255, 1)
@@ -70,12 +75,18 @@ export class GuidedObjectScan extends BaseScriptComponent {
   previewDemo: boolean = false
 
   @input
+  @hint("Room around the guide cube in each photo: 1 = the cube's outline. Photos are aimed at the cube through the right camera's calibration, not cut from its centre")
+  framing: number = 1.2
+
+  @input
   @allowUndefined
   guideModel?: ObjectPrefab
 
   private camera = WorldCameraFinder.getInstance
   private session?: CameraModule.CaptureSession
+  private aim?: RightCameraAim
   private ray?: HitTestSession
+  private depth?: HitTestSession
   private state: State = "choose"
   private mode: Mode = "turn"
   private photos: CapturedView[] = []
@@ -101,6 +112,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
   private countdown!: Text
   private model!: SceneObject
   private viewfinder!: GuidedScanViewfinder
+  private sizeHandle!: CubeSizeHandle
   private panelLayout!: FlexLayout
   private gallery!: SceneObject
   private galleryImages: Image[] = []
@@ -116,6 +128,8 @@ export class GuidedObjectScan extends BaseScriptComponent {
       this.disposed = true
       this.stopCamera()
       this.stopRay()
+      this.stopDepth()
+      this.sizeHandle?.destroy()
     })
   }
 
@@ -146,6 +160,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
     const layout = this.layout(panel, PANEL_WIDTH, SCAN_HEIGHT, FlexDirection.Column)
     this.panelLayout = layout
     this.viewfinder = new GuidedScanViewfinder(root, this.pipeMaterial, accent)
+    this.sizeHandle = new CubeSizeHandle(root.layer, this.pipeMaterial, accent)
     this.model = child("Guide model", this.viewfinder.object)
     this.model.enabled = false
     const guidePrefab = this.guideModel ?? requireAsset("../../Models/Pipe.glb") as ObjectPrefab
@@ -330,6 +345,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
   private choose(): void {
     this.stopCamera()
     this.stopRay()
+    this.stopDepth()
     this.state = "choose"
     this.demo = false
     this.photos = []
@@ -392,7 +408,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
       return
     }
     this.state = "anchor"
-    this.status.text = "Keep the front centred while Specs locates the object"
+    this.status.text = "Aim at the middle of the object while Specs locates it"
     this.controls("", "Cancel")
     try {
       const worldQuery = require("LensStudio:WorldQueryModule") as WorldQueryModule
@@ -408,13 +424,21 @@ export class GuidedObjectScan extends BaseScriptComponent {
             this.after(0.3, () => search(attempt + 1))
             return
           }
-          this.stopRay()
           if (!hit) {
+            this.stopRay()
             this.choose()
             this.status.text = "Could not locate the object. Aim at its centre and try again."
             return
           }
-          this.placeWalkAnchor(aim, hit.position)
+          // Straight down just in front of the object: the floor or tabletop it stands on.
+          const toward = this.horizontal(aim.position.sub(hit.position))
+          const above = toward.length > 1 ? hit.position.add(toward.normalize().uniformScale(15)) : hit.position
+          ray.hitTest(above, above.sub(vec3.up().uniformScale(250)), (floor) => {
+            if (this.disposed || this.ray !== ray) return
+            this.stopRay()
+            const support = floor && floor.position.y < hit.position.y - 1 ? floor.position.y : undefined
+            this.placeWalkAnchor(aim, hit.position, support)
+          })
         })
       }
       this.after(0.35, () => search(0))
@@ -425,8 +449,12 @@ export class GuidedObjectScan extends BaseScriptComponent {
     }
   }
 
-  private placeWalkAnchor(aim: Pose, center: vec3): void {
-    const offset = aim.position.sub(center)
+  /**
+   * `hit` is where the wearer aimed (the middle of the object's front); `support` the height of the surface
+   * under it, when depth found one. The cube stands on that surface and the handle resizes it from there.
+   */
+  private placeWalkAnchor(aim: Pose, hit: vec3, support?: number): void {
+    const offset = aim.position.sub(hit)
     const horizontal = this.horizontal(offset)
     if (offset.length < 15 || horizontal.length < 8) {
       this.choose()
@@ -434,15 +462,26 @@ export class GuidedObjectScan extends BaseScriptComponent {
       return
     }
     const front = horizontal.normalize()
-    const size = GuidedScanViewfinder.sizeAtDistance(offset.length)
-    this.walkAnchor = {
-      // A live depth ray hits the front surface. Place that surface on the front of the cube.
-      center: this.editor ? center : center.sub(front.uniformScale(size / 2)),
-      front,
-      rotation: quat.lookAt(front, vec3.up()),
-      size,
-    }
+    const height = support === undefined ? 0 : hit.y - support
+    // The wearer aims at the middle, so the object is about twice the aim's height above its surface.
+    const size = height > 1
+      ? Math.max(MIN_CUBE_SIZE, Math.min(MAX_CUBE_SIZE, 2 * height))
+      : GuidedScanViewfinder.sizeAtDistance(offset.length)
+    // A live depth ray hits the front surface; the object's middle is behind it.
+    const middle = this.editor ? hit : hit.sub(front.uniformScale(Math.min(size / 2, 25)))
+    const base = new vec3(middle.x, height > 1 ? support! : middle.y - size / 2, middle.z)
+    this.walkAnchor = {base, center: base, front, rotation: quat.lookAt(front, vec3.up()), size}
+    this.resizeWalk(size)
+    print("[GuidedScan] Walk cube " + Math.round(size) + " cm"
+      + (height > 1 ? ", standing on a surface " + Math.round(height) + " cm below the aim" : ", no surface found under the object"))
     this.waitForWalk(true)
+  }
+
+  private resizeWalk(size: number): void {
+    const anchor = this.walkAnchor
+    if (!anchor) return
+    anchor.size = size
+    anchor.center = anchor.base.add(vec3.up().uniformScale(size / 2))
   }
 
   private waitForWalk(reveal = false): void {
@@ -466,7 +505,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
     if (this.state === "positioning" && getTime() < this.nextAttempt) return
 
     const instruction = position === "ready"
-      ? this.state === "armed" ? "Hold still." : "Tap Capture when ready."
+      ? this.state === "armed" ? "Hold still." : "Drag the cube's corner to fit, then tap Capture."
       : position === "centre" ? "Centre the object in the cube."
         : position === "close" ? "Step back to frame the object."
           : "Walk " + position + " to the highlighted side."
@@ -486,6 +525,8 @@ export class GuidedObjectScan extends BaseScriptComponent {
 
   private armTurn(): void {
     this.guideRevealUntil = 0
+    // Depth warms up during the countdown; the shot reads it to aim the crop.
+    this.startDepth()
     this.arm("Frame the " + VIEW_ORDER[this.current] + " in the cube and hold still")
   }
 
@@ -507,6 +548,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
       const eased = t * t * t * (t * (6 * t - 15) + 10)
       this.yaw = t === 1 ? this.targetYaw : this.fromYaw + (this.targetYaw - this.fromYaw) * eased
     }
+    this.followSizeHandle(pose)
     const walkPosition = this.mode === "walk" && (this.state === "positioning" || this.state === "armed")
       ? this.walkPosition(pose) : undefined
     if (walkPosition) this.updateWalkPrompt(walkPosition)
@@ -517,6 +559,17 @@ export class GuidedObjectScan extends BaseScriptComponent {
       this.countdown.text = String(countdown)
     }
     this.updateViewfinder(pose)
+  }
+
+  /** The walk cube's resize knob: shown while positioning, before the countdown. */
+  private followSizeHandle(pose: Pose): void {
+    const anchor = this.mode === "walk" && this.state === "positioning" ? this.walkAnchor : undefined
+    if (!anchor) {
+      this.sizeHandle.hide()
+      return
+    }
+    const size = this.sizeHandle.follow(anchor.base, anchor.rotation, anchor.size, pose.position)
+    if (size !== undefined) this.resizeWalk(size)
   }
 
   private secondsBeforeCapture(pose: Pose, now: number, walkPosition?: WalkPosition): number {
@@ -598,7 +651,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
     this.controls("", "")
     const view = VIEW_ORDER[this.current]
     try {
-      const photo = this.editor ? this.fixture(view) : await this.still(view)
+      const photo = this.editor ? await this.previewShot(view) : await this.still(view)
       if (this.disposed) return
       this.photos[this.current] = photo
       print("[GuidedScan] Captured " + view)
@@ -632,6 +685,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
     this.state = "review"
     this.demo = false
     this.stopCamera()
+    this.stopDepth()
     this.progress.text = "Review four photos"
     this.status.text = "Check every side before confirming."
     this.showGallery(true)
@@ -719,7 +773,9 @@ export class GuidedObjectScan extends BaseScriptComponent {
 
   private async still(view: ViewName): Promise<CapturedView> {
     if (!this.session) this.openCamera()
-    const frame = await this.session!.capture()
+    const overrides = await this.aimShot(view)
+    if (!this.session) throw new Error("Camera disconnected while aiming")
+    const frame = await this.session.capture(overrides)
     const bytes = frame.imageData
     if (!bytes || bytes[0] !== 0xff || bytes[1] !== 0xd8 || !frame.texture) {
       throw new Error("Camera did not return a JPEG")
@@ -744,8 +800,10 @@ export class GuidedObjectScan extends BaseScriptComponent {
     const side = Math.floor(Math.min(stream.width, stream.height, 768) / 2) * 2
     config.outputWidth = side
     config.outputHeight = side
-    const crop = 0.84 * Math.min(stream.width, stream.height)
-    config.crop = Rect.create(-crop / stream.width, crop / stream.width, -crop / stream.height, crop / stream.height)
+    this.aim = RightCameraAim.forStream(stream)
+    print("[GuidedScan] Camera " + this.aim.describe())
+    // Each shot overrides this with a crop aimed at the cube; this one is the fallback.
+    config.crop = toRect(this.aim.measuredCrop())
     const session = module.createCaptureSession()
     const started = session.start(config)
     if (started !== CameraModule.Result.Success) throw new Error("Camera start returned " + started)
@@ -765,6 +823,76 @@ export class GuidedObjectScan extends BaseScriptComponent {
     const ray = this.ray
     this.ray = undefined
     ray?.stop()
+  }
+
+  private startDepth(): HitTestSession | undefined {
+    if (this.depth || this.editor) return this.depth
+    try {
+      const worldQuery = require("LensStudio:WorldQueryModule") as WorldQueryModule
+      const depth = worldQuery.createHitTestSession()
+      depth.start()
+      this.depth = depth
+    } catch (error) {
+      print("[GuidedScan] Depth unavailable, crops assume the cube's distance: " + String(error))
+    }
+    return this.depth
+  }
+
+  private stopDepth(): void {
+    const depth = this.depth
+    this.depth = undefined
+    depth?.stop()
+  }
+
+  /**
+   * A per-shot crop centred on what the wearer framed, seen from the right camera. Undefined keeps the
+   * session's fallback crop. Reads the head pose last, right before the shutter.
+   */
+  private async aimShot(view: ViewName): Promise<CameraModule.StreamConfigOverrides | undefined> {
+    const target = await this.aimTarget()
+    if (this.disposed) return undefined
+    const aimed = this.aim?.aim(target.points, this.camera().getTransform(), Math.max(1, this.framing))
+    print("[GuidedScan] Crop " + view + ": " + target.source + ", "
+      + (aimed ? aimed.summary : "can't aim, using the measured offset"))
+    if (!aimed || this.editor) return undefined
+    const overrides = new CameraModule.StreamConfigOverrides()
+    overrides.crop = toRect(aimed.crop)
+    return overrides
+  }
+
+  /** What the photo must contain: the walk cube's corners, or the turn cube's outline at the measured depth. */
+  private async aimTarget(): Promise<{points: vec3[]; source: string}> {
+    const anchor = this.mode === "walk" ? this.walkAnchor : undefined
+    if (anchor) {
+      return {
+        points: cubeCorners(anchor.center, anchor.rotation, anchor.size),
+        source: Math.round(anchor.size) + " cm walk cube",
+      }
+    }
+    const pose = this.pose()
+    const cube = GuidedScanViewfinder.sizeAtDistance(VIEWFINDER_DISTANCE)
+    const session = this.startDepth()
+    const depth = session && await measureDepth(session, pose.position, pose.forward,
+      cube / 4 / VIEWFINDER_DISTANCE, (seconds, callback) => this.after(seconds, callback))
+    const distance = depth?.distance ?? VIEWFINDER_DISTANCE
+    return {
+      // The cube covers the same angle at any depth: the wearer fits the object to it by eye.
+      points: sphereOutline(pose.position.add(pose.forward.uniformScale(distance)),
+        cube * distance / VIEWFINDER_DISTANCE * HALF_DIAGONAL, this.camera().getTransform().getWorldRotation()),
+      source: depth
+        ? "depth " + Math.round(distance) + " cm (" + depth.hits + "/" + depth.rays + " rays)"
+        : "no depth, assuming the cube's " + VIEWFINDER_DISTANCE + " cm",
+    }
+  }
+
+  /** Preview has no still camera: logs the aim it would use (if Preview has a calibration), then the sample photo. */
+  private async previewShot(view: ViewName): Promise<CapturedView> {
+    if (!this.aim) {
+      this.aim = RightCameraAim.forPreview()
+      if (this.aim) print("[GuidedScan] Camera " + this.aim.describe())
+    }
+    await this.aimShot(view)
+    return this.fixture(view)
   }
 
   private fixture(view: ViewName): CapturedView {
