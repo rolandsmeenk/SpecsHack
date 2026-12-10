@@ -1,0 +1,61 @@
+# 05 Vertical wall detection + wall placement
+
+Folder: `Assets/BendReality/Scripts/Wall/` · Owner: ____ · Spec: F6
+
+## Goal
+While in `FindWall`, measure the distance to the vertical surface the user is facing, drive the haptic
+pulse rate, lock at ≤ 2 m, then mount the model on the wall.
+
+## Key APIs
+```ts
+const WorldQueryModule = require("LensStudio:WorldQueryModule")
+const opts = HitTestSessionOptions.create()
+opts.filter = true
+const session = WorldQueryModule.createHitTestSessionWithOptions(opts)
+session.start()                       // REQUIRED, or no results
+session.hitTest(rayStart, rayEnd, (r: WorldQueryHitTestResult | null) => {
+  // r.position: vec3, r.normal: vec3; r is null when there's no hit or the ray is outside the camera FOV
+})
+session.stop()                        // when leaving FindWall/Placing
+```
+Results update at about 5 Hz and come from the depth map, so the range is limited. Expect reliable hits
+within about 3–4 m and gaps beyond that (measure in spike S3).
+
+## WallFinder.ts
+- Each update (throttled to 5 Hz): head = camera world transform. Cast 3 rays from the head, length
+  `maxRayCm` (600): forward, and forward yawed ±`sideRayDeg` (15°). Camera forward is **−Z** of the
+  camera transform (`transform.back` in Lens terms).
+- Hit is **vertical** when `Math.abs(normal.normalize().y) < TUNING.wall.verticalNormalMaxY` (0.25).
+- Use the nearest vertical hit. Filter its distance with the median of the last 3 samples.
+- Fire `onWallSample(WallSample)`.
+- Lock: `distance ≤ lockDistanceCm (200)` → `onLockChanged(true)`. Unlock at `> unlockDistanceCm (230)`.
+- No vertical hit for 1.5 s → `WallSample{hit:false}`, so AppController sends a slow "searching" pulse
+  (`Proximity` at 1500 ms) or Stop.
+
+Pulse mapping (in `BendRealityTypes.ts`): `proximityIntervalMs(d)` gives 1000 ms at ≥ 600 cm, falling
+linearly to 120 ms at 200 cm. AppController → `HapticsLink.send({command: Proximity, intervalMs, strength})`.
+
+### Range fallback
+If World Query rarely returns hits beyond 3 m, use one of these:
+1. Start the pulses from the first vertical hit instead (rarely a problem indoors).
+2. Use `DeviceTracking` world mesh hit tests (`hitTestWorldMesh`), if available on the device build, for longer range.
+
+## WallPlacer.ts
+- In `Placing`: run a hit test from the IK targeting ray (the user points at the wall), or head-forward if
+  there's no hand.
+- Show the `WallGhost` prefab (outline of the model's footprint plus a translucent model) at the hit.
+- Orientation: the model faces out of the wall. `rot = quat.lookAt(normal, vec3.up())`; if the wall normal is
+  nearly vertical, it isn't a wall, so reject it.
+- Position: `hit.position + normal * (halfDepthCm + wallGapCm)`, where half-depth comes from ModelNormalizer.
+- Pinch → `place()`: reparent the model to a world-space `BR_WallAnchor`, play the reveal effect, stop the
+  session, and send `Stop` haptics.
+
+## Editor / Preview
+World Query gives partial results in Preview with a simulated room. Add a `debugDistanceCm` slider input
+that overrides the sample, so the haptics and UI can be tested without walking.
+
+## Done when
+- [ ] On device: facing a wall from 5 m gives samples with `isVertical = true`, and the distance drops while walking.
+- [ ] The floor and tables never count as walls.
+- [ ] It locks at about 2 m with no flicker (hysteresis works).
+- [ ] The placed model sits flush, upright, and faces the user.

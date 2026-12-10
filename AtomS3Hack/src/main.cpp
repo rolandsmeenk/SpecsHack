@@ -21,6 +21,7 @@ constexpr uint32_t kSensorTimeoutMs = 1000;
 constexpr float kEnterNorth = 8.0f;
 constexpr float kLeaveNorth = 15.0f;
 constexpr float kMinCalibrationRadius = 5.0f;
+constexpr size_t kMagOffsetStart = 3 * m5::IMU_Class::sensor_index_mag;
 
 enum class MotorState { Idle, Vibrating, Settling };
 MotorState motorState = MotorState::Idle;
@@ -105,10 +106,11 @@ void startBluetooth() {
   BLEDevice::startAdvertising();
 }
 
-void startPulse(uint32_t now) {
+void startPulse(uint32_t now, const char* source) {
   pulseStart = now;
   motorState = MotorState::Vibrating;
   ledcWrite(kMotorChannel, 512);  // 50% duty with 10-bit PWM.
+  Serial.printf("Vibration pulse (%s)\n", source);
 }
 
 void updateMotor(uint32_t now) {
@@ -211,6 +213,11 @@ void sampleCompass(uint32_t now) {
 
   const float x = (data.mag.x - calibration.centerX) / calibration.radiusX;
   const float y = (data.mag.y - calibration.centerY) / calibration.radiusY;
+  if (hypotf(x, y) < 0.3f) {
+    hasFilteredField = false;
+    showMessage("Weak compass signal");
+    return;
+  }
   if (!hasFilteredField) {
     filteredX = x;
     filteredY = y;
@@ -227,7 +234,7 @@ void sampleCompass(uint32_t now) {
   }
   if (!northLatched && error <= kEnterNorth) {
     northLatched = true;
-    startPulse(now);
+    startPulse(now, "compass");
   }
   drawNeedle(northAngle);
 }
@@ -241,6 +248,11 @@ void setup() {
   auto config = M5.config();
   config.fallback_board = m5::board_t::board_M5AtomS3R;
   M5.begin(config);
+
+  // Keep the readings in the same frame as the calibration stored across boots.
+  for (size_t axis = 0; axis < 3; ++axis) {
+    M5.Imu.setOffsetData(kMagOffsetStart + axis, 0);
+  }
 
   ledcSetup(kMotorChannel, 10000, 10);
   ledcWrite(kMotorChannel, 0);
@@ -272,7 +284,7 @@ void loop() {
   updateMotor(now);
 
   if (blePulseRequested.exchange(false) && motorState == MotorState::Idle) {
-    startPulse(now);
+    startPulse(now, "BLE");
   }
   if (M5.BtnA.wasPressed()) {
     handleCalibrationButton();
