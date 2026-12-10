@@ -1,0 +1,28 @@
+{
+  "v": 1,
+  "rev": 2,
+  "ideas": [],
+  "talk": [
+    {
+      "id": "4eb598ce",
+      "ts": 1796903445322,
+      "role": "system",
+      "by": null,
+      "text": "Roland Smeenk plans now."
+    }
+  ],
+  "manager": {
+    "peerId": "779946458de1",
+    "name": "Roland Smeenk",
+    "color": "#9EF01A"
+  },
+  "status": "ideas",
+  "tasks": [],
+  "notes": [],
+  "source": null,
+  "draftedAt": 0,
+  "sentAt": 0,
+  "ratings": null,
+  "guide": null,
+  "ask": null
+}
