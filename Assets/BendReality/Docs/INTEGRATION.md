@@ -96,7 +96,8 @@ merge can "succeed" and still leave a broken scene (references that point nowher
 - **`.meta` files:** commit every `.meta` with its file. Never delete or regenerate someone else's `.meta`, because the
   UUID inside is what scenes and prefabs point at. A missing `.meta` means "Missing reference" for everyone else.
 - **After every merge:** open the project and check the Logger for missing assets or missing scripts before you push.
-- **Packages:** install packages on `main` only, once, and announce it. Harry installs `SupabaseClient` (Snap Cloud).
+- **Packages:** install packages on `main` only, once, and announce it. (Snap Cloud needs no package: the Lens calls
+  our function with plain `fetch`.)
   If two people install the same package on two branches, it gets two different IDs and the merge conflicts.
 - **CLAD Collab** has been committing straight to `main`. Now that we're on branches, don't keep a Collab session
   syncing files into your working copy while you're on your branch, or other people's edits will end up in your

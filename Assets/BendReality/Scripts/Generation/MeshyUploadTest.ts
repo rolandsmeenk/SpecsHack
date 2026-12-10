@@ -1,20 +1,28 @@
 /**
- * MeshyUploadTest — end-to-end Meshy multi-image → 3D test (logic only; the UI is TripoTestPanelUI on the same object).
- * Press "Run Meshy test" on the panel: sends the test photos to Meshy as data URIs, polls the task,
- * then downloads the GLB and shows it above the panel.
+ * MeshyUploadTest — end-to-end photos → 3D test (logic only; the UI is TripoTestPanelUI on the same object).
+ * Press Run on the panel: sends the 4 test photos, waits for the model, downloads the GLB and shows it above the panel.
+ *
+ * Default: **Snap Cloud** (`useSnapCloud`). Photos go to our `meshy` edge function, which holds the Meshy key, and
+ * the GLB comes back from our `models` bucket. If `skinPhoto` is set, it's sent straight after the shape starts:
+ * the untextured shape shows first, then the skinned model replaces it.
+ * Off: calls Meshy directly. Only use that with "Use Meshy test key" (free sample model). A real key pasted into
+ * `meshyApiKey` is saved in Scene.scene, and this repo is public, so never commit it.
  *
  * Nothing runs on Lens start, so preview refreshes never spend Meshy credits.
- * Paste the Meshy API key (msy_…) into `meshyApiKey` in the Inspector. It is saved in the scene,
- * so never push this project to a public repo with the key in it.
- * "Use Meshy test key" runs against Meshy's free public test mode, which returns a sample model
- * (not your photos): use it to check the pipeline without spending credits.
- *
  * Same public surface as TripoUploadTest (hasUploadCredentials, submitCapturedViews), so the guided
  * scan can hand its photos to this component instead.
  */
-import {CapturedView, GenerationJob, GenerationPhase, GenerationStatus, TUNING} from "../Core/BendRealityTypes"
+import {
+  CapturedView,
+  GenerationJob,
+  GenerationPhase,
+  GenerationStatus,
+  IGenerationProvider,
+  TUNING,
+} from "../Core/BendRealityTypes"
 import {TripoTestPanelUI} from "../UI/TripoTestPanelUI"
 import {MESHY_TEST_MODE_KEY, MeshyProvider} from "./MeshyProvider"
+import {SnapCloudProvider} from "./SnapCloudProvider"
 
 const TAG = "[MeshyTest]"
 
@@ -27,31 +35,35 @@ function stripQuery(url: string): string {
 @component
 export class MeshyUploadTest extends BaseScriptComponent {
   @input
-  @hint("Meshy API key (starts with msy_). Saved in the scene, so keep the repo private")
+  @hint("Generate through our Snap Cloud function (holds the Meshy key; settings are server-side). Off = call Meshy directly with the fields below (tests only)")
+  useSnapCloud: boolean = true
+
+  @input
+  @hint("Direct mode only. Meshy API key (msy_…). Saved in Scene.scene and the repo is PUBLIC: never commit a real key")
   meshyApiKey: string = ""
 
   @input
-  @hint("Use Meshy's free public test key instead: returns a sample model, not your photos")
+  @hint("Direct mode only. Meshy's free public test key: returns a sample model, not your photos")
   useMeshyTestKey: boolean = false
 
   @input
-  @hint("Meshy API version: v1 or v2")
+  @hint("Direct mode only. Meshy API version: v1 or v2")
   apiVersion: string = "v1"
 
   @input
-  @hint("Meshy model, e.g. meshy-6 or latest. Leave empty for Meshy's default")
+  @hint("Direct mode only. Meshy model, e.g. meshy-6 or latest. Leave empty for Meshy's default")
   aiModel: string = ""
 
   @input
-  @hint("Ask Meshy for a textured model (off = geometry only)")
+  @hint("Direct mode only. Ask Meshy for a textured model (off = geometry only)")
   texture: boolean = true
 
   @input
-  @hint("Target polycount (remeshes the model, keeps the GLB small enough for Specs). 0 = Meshy default (much larger file)")
+  @hint("Direct mode only. Target polycount (remeshes the model). 0 = Meshy default (much larger file)")
   targetPolycount: number = 30000
 
   @input
-  @hint("Finished Meshy task id to download instead of generating (no credits). Leave empty to generate a new model")
+  @hint("Direct mode only. Finished Meshy task id to download instead of generating (no credits)")
   reuseTaskId: string = ""
 
   @input
@@ -70,6 +82,11 @@ export class MeshyUploadTest extends BaseScriptComponent {
   @input
   @allowUndefined
   rightPhoto: Texture
+
+  @input
+  @hint("Snap Cloud only. Skin photo (e.g. Textures/TestPhotos/brick.png): retextures the shape once it's ready. Leave empty for shape only")
+  @allowUndefined
+  skinPhoto: Texture
 
   @input
   @hint("Base PBR material used when instantiating the downloaded GLB")
@@ -103,7 +120,7 @@ export class MeshyUploadTest extends BaseScriptComponent {
       print(`${TAG} No TripoTestPanelUI on this object; add the TripoTestPanel prefab`)
       return
     }
-    this.panel.setTitle("Meshy multi-image → 3D test")
+    this.panel.setTitle(this.useSnapCloud ? "Photos → 3D via Snap Cloud" : "Meshy multi-image → 3D test (direct)")
     this.panel.setRunLabel("Run Meshy test")
     this.panel.onRunPressed.add(() => {
       void this.run()
@@ -133,7 +150,9 @@ export class MeshyUploadTest extends BaseScriptComponent {
       return "Assign the front photo in the Inspector"
     }
     const photos = this.collectViews().length
-    const mode = this.useMeshyTestKey ? " (test mode: sample model)" : ""
+    let mode: string
+    if (this.useSnapCloud) mode = this.skinPhoto ? " + skin, via Snap Cloud" : " via Snap Cloud (shape only)"
+    else mode = this.useMeshyTestKey ? " (direct, test mode: sample model)" : " (direct to Meshy)"
     return `${photos} photo${photos === 1 ? "" : "s"} ready${mode}. Press Run Meshy test`
   }
 
@@ -141,9 +160,12 @@ export class MeshyUploadTest extends BaseScriptComponent {
     if (this.panel) this.panel.setStatus(message)
   }
 
-  /** Task to download instead of generating: the Inspector id, else a task whose download failed. */
+  /**
+   * Task to download instead of generating: the Inspector id (direct mode only, as it's a Meshy task id), else a
+   * task or generation whose download failed.
+   */
   private reuseTaskTarget(): string {
-    const fromInspector = this.reuseTaskId ? this.reuseTaskId.trim() : ""
+    const fromInspector = !this.useSnapCloud && this.reuseTaskId ? this.reuseTaskId.trim() : ""
     return fromInspector.length > 0 ? fromInspector : this.pendingDownloadTaskId
   }
 
@@ -156,8 +178,9 @@ export class MeshyUploadTest extends BaseScriptComponent {
   // Test run
   // ---------------------------------------------------------------------------
 
-  /** True when a Meshy key (or the test-mode key) is set. */
+  /** True in Snap Cloud mode (the key lives there), or when a Meshy key (or the test-mode key) is set. */
   public hasUploadCredentials(): boolean {
+    if (this.useSnapCloud) return true
     const key = this.activeKey()
     return key.length > 0 && !key.startsWith("[")
   }
@@ -189,31 +212,40 @@ export class MeshyUploadTest extends BaseScriptComponent {
     const startedAt = getTime()
     let finishedTaskId = ""
     try {
-      const provider = new MeshyProvider(
-        this.internetModule,
-        {
-          apiKey: this.activeKey(),
-          apiVersion: this.apiVersion,
-          aiModel: this.aiModel,
-          texture: this.texture,
-          targetPolycount: this.targetPolycount,
-        },
-        (m) => print(m)
-      )
+      const provider: IGenerationProvider = this.useSnapCloud
+        ? new SnapCloudProvider(this.internetModule, (m) => print(m))
+        : new MeshyProvider(
+            this.internetModule,
+            {
+              apiKey: this.activeKey(),
+              apiVersion: this.apiVersion,
+              aiModel: this.aiModel,
+              texture: this.texture,
+              targetPolycount: this.targetPolycount,
+            },
+            (m) => print(m)
+          )
 
       let taskId: string
+      let skinSent = false
       if (reuse) {
         taskId = reuse
-        this.setStatus("Fetching the finished Meshy task…")
-        print(`${TAG} Re-using task ${taskId} (download only, no credits)`)
+        this.setStatus("Fetching the finished model…")
+        print(`${TAG} Re-using ${taskId} (download only, no credits)`)
       } else {
         const views = capturedViews ?? this.collectViews()
-        this.setStatus(`Sending ${views.length} photos to Meshy…`)
+        this.setStatus(`Sending ${views.length} photos to ${this.useSnapCloud ? "Snap Cloud" : "Meshy"}…`)
         taskId = await provider.startShape(views)
-        print(`${TAG} Task created: ${taskId}`)
+        print(`${TAG} ${this.useSnapCloud ? "Generation" : "Task"} created: ${taskId}`)
+        if (this.useSnapCloud && this.skinPhoto) {
+          // Sent now, while the shape generates: Snap Cloud starts the retexture the moment the shape is ready.
+          this.setStatus("Sending the skin photo…")
+          await provider.startSkin(taskId, {texture: this.skinPhoto})
+          skinSent = true
+        }
       }
 
-      const job = await this.pollUntilDone(provider, taskId, startedAt)
+      const job = await this.pollUntilDone(provider, taskId, startedAt, GenerationPhase.Shape)
       if (job.status !== GenerationStatus.Succeeded || !job.glbUrl) {
         throw new Error(job.error ?? `Task ended with ${job.status} and no model URL`)
       }
@@ -223,10 +255,31 @@ export class MeshyUploadTest extends BaseScriptComponent {
       print(`${TAG} Model ready after ${genSeconds}s: ${stripQuery(job.glbUrl)}`)
       if (job.thumbnailUrl) print(`${TAG} Preview image: ${stripQuery(job.thumbnailUrl)}`)
 
-      await this.downloadWithRetry(provider, taskId, job.glbUrl)
+      await this.downloadWithRetry(provider, taskId, job.glbUrl, GenerationPhase.Shape)
       this.pendingDownloadTaskId = ""
+      const shapeSeconds = Math.round(getTime() - startedAt)
+      print(`${TAG} Shape shown after ${shapeSeconds}s`)
+
+      if (skinSent) {
+        // The shape is on screen; a failed skin leaves it there rather than failing the whole run.
+        try {
+          this.setStatus(`Shape shown (${shapeSeconds}s). Applying the skin…`)
+          const skinJob = await this.pollUntilDone(provider, taskId, startedAt, GenerationPhase.Skin)
+          if (skinJob.status !== GenerationStatus.Succeeded || !skinJob.glbUrl) {
+            throw new Error(skinJob.error ?? `Skin ended with ${skinJob.status} and no model URL`)
+          }
+          print(`${TAG} Skin ready after ${Math.round(getTime() - startedAt)}s: ${stripQuery(skinJob.glbUrl)}`)
+          await this.downloadWithRetry(provider, taskId, skinJob.glbUrl, GenerationPhase.Skin)
+        } catch (skinError) {
+          const text = skinError instanceof Error ? skinError.message : String(skinError)
+          this.setStatus(`Shape shown; skin failed: ${text.substring(0, 70)}`)
+          print(`${TAG} Skin failed (shape still shown): ${text}`)
+          return true
+        }
+      }
+
       const total = Math.round(getTime() - startedAt)
-      this.setStatus(`Done in ${total}s`)
+      this.setStatus(skinSent ? `Done in ${total}s (shape at ${shapeSeconds}s)` : `Done in ${total}s`)
       print(`${TAG} Done in ${total}s`)
       return true
     } catch (error) {
@@ -247,7 +300,12 @@ export class MeshyUploadTest extends BaseScriptComponent {
     }
   }
 
-  private async pollUntilDone(provider: MeshyProvider, taskId: string, startedAt: number): Promise<GenerationJob> {
+  private async pollUntilDone(
+    provider: IGenerationProvider,
+    taskId: string,
+    startedAt: number,
+    phase: GenerationPhase
+  ): Promise<GenerationJob> {
     const timeoutSeconds = 10 * 60
     let delayMs: number = TUNING.generation.pollMs
     let lastLogged = ""
@@ -255,19 +313,23 @@ export class MeshyUploadTest extends BaseScriptComponent {
       await this.wait(delayMs)
       let job: GenerationJob
       try {
-        job = await provider.poll(taskId, GenerationPhase.Shape)
+        job = await provider.poll(taskId, phase)
       } catch (error) {
         // A failed poll is retried; only the timeout ends the run.
         print(`${TAG} Poll error (retrying): ${String(error)}`)
         delayMs = TUNING.generation.pollMaxMs
         continue
       }
-      const line = `${job.status} ${job.progress}%`
+      const line = `${phase} ${job.status} ${job.progress}%`
       if (line !== lastLogged) {
         print(`${TAG} ${line}`)
         lastLogged = line
       }
-      this.setStatus(job.status === GenerationStatus.Pending ? "Queued at Meshy…" : `Generating… ${job.progress}%`)
+      if (phase === GenerationPhase.Skin) {
+        this.setStatus(job.status === GenerationStatus.Pending ? "Skin waiting for the shape…" : `Applying the skin… ${job.progress}%`)
+      } else {
+        this.setStatus(job.status === GenerationStatus.Pending ? "Queued at Meshy…" : `Generating the shape… ${job.progress}%`)
+      }
       if (
         job.status === GenerationStatus.Succeeded ||
         job.status === GenerationStatus.Failed ||
@@ -280,10 +342,18 @@ export class MeshyUploadTest extends BaseScriptComponent {
     throw new Error(`Timed out after ${timeoutSeconds}s (task ${taskId})`)
   }
 
-  /** Check the file, load it, and on failure retry once with a freshly signed URL from Meshy. */
-  private async downloadWithRetry(provider: MeshyProvider, taskId: string, firstUrl: string): Promise<void> {
+  /**
+   * Check the file, load it, and on failure retry with a fresh URL from the provider. Downloads on Specs sometimes
+   * need a few attempts. Loading replaces the previous model, so the skinned GLB swaps in for the shape.
+   */
+  private async downloadWithRetry(
+    provider: IGenerationProvider,
+    taskId: string,
+    firstUrl: string,
+    phase: GenerationPhase
+  ): Promise<void> {
     let url = firstUrl
-    const attempts = 2
+    const attempts = 3
     for (let attempt = 1; attempt <= attempts; attempt++) {
       const info = await this.probeFile(url)
       print(`${TAG} Model file (attempt ${attempt}): ${info}`)
@@ -297,7 +367,7 @@ export class MeshyUploadTest extends BaseScriptComponent {
         if (attempt === attempts) throw new Error(`${text} [${info}]`)
         await this.wait(1000)
         try {
-          const fresh = await provider.poll(taskId, GenerationPhase.Shape)
+          const fresh = await provider.poll(taskId, phase)
           if (fresh.glbUrl) url = fresh.glbUrl
         } catch (pollError) {
           print(`${TAG} Could not refresh the model URL: ${String(pollError)}`)

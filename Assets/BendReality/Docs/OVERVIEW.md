@@ -66,6 +66,8 @@ The exact hand-offs (types, methods, events) are in [INTEGRATION.md](INTEGRATION
 - ✅ GLB size fixed by settings: the shape is 0.73 MB (was 24 MB) and the skinned model 4.26 MB, with about 40 s of
   generation in total (benchmarked from a laptop; not yet on Specs).
 - ✅ The Meshy key lives only in Snap Cloud. The old one was revoked after it leaked in this public repo.
+- ✅ The Snap Cloud pipeline works end to end from a laptop: 4 photos → shape → brick skin → both GLBs in our
+  bucket in about 65 s. Next: the same from Specs (test panel, `useSnapCloud`).
 - ⛔ Tripo is out of credits, so we use Meshy only.
 
 ## Read next

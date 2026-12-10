@@ -1,0 +1,365 @@
+/**
+ * `meshy` edge function: the only thing that talks to Meshy. The Lens calls it; it holds the API key.
+ * Docs: Assets/BendReality/Docs/components/02_Generation.md
+ *
+ * POST JSON, one of:
+ *   {action:"shape",  images:[front,left,back,right]}  → starts the shape (no texture). Returns {generationId}
+ *   {action:"skin",   generationId, image}             → stores the skin; the retexture starts when the shape is ready
+ *   {action:"status", generationId}                    → checks Meshy once, copies finished GLBs into the `models`
+ *                                                         bucket, starts a waiting retexture. Returns the view below
+ * Images are data URIs (data:image/jpeg;base64,…) or bare base64 JPEG.
+ *
+ * The function never waits for Meshy (2 s CPU / 150 s wall-clock limits): the Lens polls `status` every ~3 s.
+ * Every step that costs credits or copies a file is claimed with a conditional UPDATE on `status`, so
+ * overlapping polls can't do it twice.
+ */
+import {createClient} from "jsr:@supabase/supabase-js@2"
+import {decodeBase64, encodeBase64} from "jsr:@std/encoding@1/base64"
+import {createShapeTask, createSkinTask, getTask, MeshyError, MeshyTask, MeshyTaskKind} from "./meshy.ts"
+
+const MESHY_API_KEY = Deno.env.get("MESHY_API_KEY") ?? ""
+const MAX_GENERATIONS_PER_HOUR = Number(Deno.env.get("MAX_GENERATIONS_PER_HOUR") ?? "30")
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024
+/** A claim older than this is treated as abandoned (the function died mid-step) and can be retried. */
+const STALE_CLAIM_MS = 90_000
+const VIEWS = ["front", "left", "back", "right"]
+
+const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+  auth: {persistSession: false, autoRefreshToken: false},
+})
+
+type Status =
+  | "shape_running" | "shape_copying" | "shape_ready"
+  | "skin_starting" | "skin_running" | "skin_copying" | "done" | "failed"
+
+interface Generation {
+  id: string
+  created_at: string
+  updated_at: string
+  status: Status
+  progress: number
+  shape_task_id: string | null
+  skin_task_id: string | null
+  skin_image_path: string | null
+  shape_glb_path: string | null
+  skin_glb_path: string | null
+  shape_glb_bytes: number | null
+  skin_glb_bytes: number | null
+  error: string | null
+  timings: Record<string, number>
+}
+
+class HttpError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message)
+  }
+}
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", {headers: CORS})
+  if (req.method !== "POST") return reply({error: "POST only"}, 405)
+
+  let body: Record<string, unknown>
+  try {
+    body = await req.json()
+  } catch {
+    return reply({error: "Body must be JSON"}, 400)
+  }
+
+  try {
+    if (!MESHY_API_KEY) throw new HttpError(500, "MESHY_API_KEY secret is not set")
+    switch (body.action) {
+      case "shape":
+        return reply(await startShape(body))
+      case "skin":
+        return reply(await submitSkin(body))
+      case "status":
+        return reply(await status(body))
+      default:
+        throw new HttpError(400, `Unknown action ${JSON.stringify(body.action)}: use shape, skin or status`)
+    }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    const code = error instanceof HttpError
+      ? error.status
+      : error instanceof MeshyError
+      ? (error.status === 429 ? 429 : 502)
+      : 500
+    console.error(`[meshy] ${String(body.action)} failed (${code}): ${message}`)
+    return reply({error: message}, code)
+  }
+})
+
+// ---------------------------------------------------------------------------
+// Actions
+// ---------------------------------------------------------------------------
+
+async function startShape(body: Record<string, unknown>) {
+  const images = body.images
+  if (!Array.isArray(images) || images.length < 1 || images.length > 4) {
+    throw new HttpError(400, "images must be an array of 1–4 photos (front, left, back, right)")
+  }
+  const photos = images.map((image, i) => parseImage(image, `images[${i}]`))
+
+  const hourAgo = new Date(Date.now() - 3600_000).toISOString()
+  const {count, error: countError} = await db.from("generations").select("id", {count: "exact", head: true})
+    .gte("created_at", hourAgo)
+  if (countError) throw new Error(`Rate-limit check failed: ${countError.message}`)
+  if ((count ?? 0) >= MAX_GENERATIONS_PER_HOUR) {
+    throw new HttpError(429, `Limit of ${MAX_GENERATIONS_PER_HOUR} generations an hour reached. Try again later`)
+  }
+
+  const shapeTaskId = await createShapeTask(MESHY_API_KEY, photos.map((p) => p.dataUri))
+  const {data, error} = await db.from("generations")
+    .insert({status: "shape_running", shape_task_id: shapeTaskId, timings: {created: Date.now()}})
+    .select("id").single()
+  if (error) throw new Error(`Could not record the generation (Meshy task ${shapeTaskId}): ${error.message}`)
+  const id = data.id as string
+
+  // History only: a failed photo upload doesn't stop the generation.
+  await Promise.all(photos.map(async (photo, i) => {
+    const path = `${id}/${VIEWS[i] ?? `view${i}`}.${photo.ext}`
+    const {error: uploadError} = await db.storage.from("captures")
+      .upload(path, photo.bytes, {contentType: photo.mime, upsert: true})
+    if (uploadError) console.warn(`[meshy] ${id}: could not save ${path}: ${uploadError.message}`)
+  }))
+
+  console.log(`[meshy] ${id}: shape task ${shapeTaskId} started with ${photos.length} photos`)
+  return {generationId: id}
+}
+
+async function submitSkin(body: Record<string, unknown>) {
+  let row = await load(body.generationId)
+  if (row.status === "failed" && !row.shape_glb_path) throw new HttpError(409, `Generation failed: ${row.error}`)
+  if (row.skin_task_id) return view(row)
+
+  const photo = parseImage(body.image, "image")
+  const path = `${row.id}/skin.${photo.ext}`
+  const {error: uploadError} = await db.storage.from("captures")
+    .upload(path, photo.bytes, {contentType: photo.mime, upsert: true})
+  if (uploadError) throw new Error(`Could not save the skin photo: ${uploadError.message}`)
+
+  row = await patch(row, {skin_image_path: path, timings: {...row.timings, skin_received: Date.now()}})
+  console.log(`[meshy] ${row.id}: skin received (${row.status})`)
+  if (row.status === "shape_ready") row = await startSkinIfReady(row)
+  return view(row)
+}
+
+async function status(body: Record<string, unknown>) {
+  let row = await load(body.generationId)
+  row = await releaseStaleClaim(row)
+
+  if (row.status === "shape_running" || row.status === "skin_running") {
+    const kind: MeshyTaskKind = row.status === "shape_running" ? "shape" : "skin"
+    const taskId = kind === "shape" ? row.shape_task_id! : row.skin_task_id!
+    const task = await getTask(MESHY_API_KEY, kind, taskId)
+    if (task.status === "SUCCEEDED") {
+      row = await copyModel(row, kind, task)
+    } else if (task.status === "FAILED" || task.status === "CANCELED") {
+      row = await patch(row, {status: "failed", error: `Meshy ${kind}: ${task.error ?? task.status}`})
+    } else if (task.progress !== row.progress) {
+      row = await patch(row, {progress: task.progress})
+    }
+  }
+  if (row.status === "shape_ready") row = await startSkinIfReady(row)
+  return view(row)
+}
+
+// ---------------------------------------------------------------------------
+// Steps
+// ---------------------------------------------------------------------------
+
+/** shape_ready + skin photo → claim → start the retexture (10 credits). */
+async function startSkinIfReady(row: Generation): Promise<Generation> {
+  if (row.status !== "shape_ready" || !row.skin_image_path) return row
+  const claimed = await claim(row, "shape_ready", "skin_starting")
+  if (!claimed) return await load(row.id)
+  row = claimed
+  try {
+    const {data: blob, error} = await db.storage.from("captures").download(row.skin_image_path!)
+    if (error || !blob) throw new Error(`Could not read the skin photo: ${error?.message ?? "empty"}`)
+    const bytes = new Uint8Array(await blob.arrayBuffer())
+    const mime = row.skin_image_path!.endsWith(".png") ? "image/png" : "image/jpeg"
+    const {taskId, via} = await createSkinTask(MESHY_API_KEY, {
+      shapeTaskId: row.shape_task_id!,
+      shapeModelUrl: publicUrl(row.shape_glb_path!),
+      styleImageUrl: `data:${mime};base64,${encodeBase64(bytes)}`,
+    })
+    console.log(`[meshy] ${row.id}: skin task ${taskId} started (via ${via})`)
+    return await patch(row, {
+      status: "skin_running",
+      skin_task_id: taskId,
+      progress: 0,
+      timings: {...row.timings, skin_started: Date.now()},
+    })
+  } catch (error) {
+    // Don't retry automatically: a retexture costs credits. The shape stays available.
+    const message = error instanceof Error ? error.message : String(error)
+    return await patch(row, {status: "failed", error: `Skin: ${message}`})
+  }
+}
+
+/** *_running + SUCCEEDED → claim → copy the GLB from Meshy into models/<id>/<kind>.glb. */
+async function copyModel(row: Generation, kind: MeshyTaskKind, task: MeshyTask): Promise<Generation> {
+  const from: Status = kind === "shape" ? "shape_running" : "skin_running"
+  const claimed = await claim(row, from, kind === "shape" ? "shape_copying" : "skin_copying")
+  if (!claimed) return await load(row.id)
+  row = claimed
+  try {
+    const bytes = await downloadGlb(task, kind)
+    const path = `${row.id}/${kind}.glb`
+    const {error} = await db.storage.from("models")
+      .upload(path, bytes, {contentType: "model/gltf-binary", upsert: true})
+    if (error) throw new Error(`Upload to models/${path} failed: ${error.message}`)
+    console.log(`[meshy] ${row.id}: ${kind} GLB stored, ${(bytes.length / 1048576).toFixed(2)} MB`)
+    const done: Partial<Generation> = kind === "shape"
+      ? {status: "shape_ready", shape_glb_path: path, shape_glb_bytes: bytes.length}
+      : {status: "done", skin_glb_path: path, skin_glb_bytes: bytes.length}
+    return await patch(row, {
+      ...done,
+      progress: 100,
+      error: null,
+      timings: {...row.timings, [`${kind}_ready`]: Date.now()},
+    })
+  } catch (error) {
+    // Hand it back so the next poll tries the copy again (Meshy keeps the file for days).
+    const message = error instanceof Error ? error.message : String(error)
+    console.warn(`[meshy] ${row.id}: ${kind} copy failed, will retry: ${message}`)
+    return await patch(row, {status: from, error: `Copy ${kind}: ${message}`})
+  }
+}
+
+/** Meshy downloads sometimes drop mid-stream: retry, refreshing the signed URL between attempts. */
+async function downloadGlb(task: MeshyTask, kind: MeshyTaskKind): Promise<Uint8Array> {
+  let url = task.glbUrl
+  let lastError = "no GLB URL"
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    if (url) {
+      try {
+        const response = await fetch(url)
+        if (!response.ok) throw new Error(`HTTP ${response.status}`)
+        const bytes = new Uint8Array(await response.arrayBuffer())
+        const magic = String.fromCharCode(...bytes.subarray(0, 4))
+        if (magic !== "glTF") throw new Error(`not a GLB (starts with ${JSON.stringify(magic)}, ${bytes.length} bytes)`)
+        return bytes
+      } catch (error) {
+        lastError = error instanceof Error ? error.message : String(error)
+      }
+    }
+    if (attempt < 3) url = (await getTask(MESHY_API_KEY, kind, task.id)).glbUrl
+  }
+  throw new Error(`GLB download failed after 3 attempts: ${lastError}`)
+}
+
+/** A claim whose function died (e.g. timed out mid-copy) is handed back after STALE_CLAIM_MS. */
+async function releaseStaleClaim(row: Generation): Promise<Generation> {
+  const back: Partial<Record<Status, Status>> = {
+    shape_copying: "shape_running",
+    skin_copying: "skin_running",
+    skin_starting: "shape_ready",
+  }
+  const to = back[row.status]
+  if (!to || Date.now() - Date.parse(row.updated_at) < STALE_CLAIM_MS) return row
+  console.warn(`[meshy] ${row.id}: releasing stale ${row.status} → ${to}`)
+  return (await claim(row, row.status, to)) ?? await load(row.id)
+}
+
+// ---------------------------------------------------------------------------
+// Data
+// ---------------------------------------------------------------------------
+
+async function load(generationId: unknown): Promise<Generation> {
+  if (typeof generationId !== "string" || !/^[0-9a-f-]{36}$/i.test(generationId)) {
+    throw new HttpError(400, "generationId must be the id returned by the shape action")
+  }
+  const {data, error} = await db.from("generations").select("*").eq("id", generationId).maybeSingle()
+  if (error) throw new Error(`Could not read generation: ${error.message}`)
+  if (!data) throw new HttpError(404, `No generation ${generationId}`)
+  return data as Generation
+}
+
+async function patch(row: Generation, changes: Partial<Generation>): Promise<Generation> {
+  const {data, error} = await db.from("generations").update(changes).eq("id", row.id).select("*").single()
+  if (error) throw new Error(`Could not update generation: ${error.message}`)
+  return data as Generation
+}
+
+/** Move status from → to only if it is still `from`. Returns the updated row, or null if someone else won. */
+async function claim(row: Generation, from: Status, to: Status): Promise<Generation | null> {
+  const {data, error} = await db.from("generations").update({status: to})
+    .eq("id", row.id).eq("status", from).select("*")
+  if (error) throw new Error(`Could not claim ${from} → ${to}: ${error.message}`)
+  return data && data.length === 1 ? (data[0] as Generation) : null
+}
+
+function publicUrl(path: string): string {
+  return db.storage.from("models").getPublicUrl(path).data.publicUrl
+}
+
+/** What the Lens sees. A phase counts as ready only once its GLB is in our bucket. */
+function view(row: Generation) {
+  const shapeReady = !!row.shape_glb_path
+  const skinReady = !!row.skin_glb_path
+  const failed = row.status === "failed"
+  const skinState = skinReady
+    ? "ready"
+    : row.skin_task_id
+    ? (failed ? "failed" : "running")
+    : row.skin_image_path
+    ? (failed ? "failed" : "queued")
+    : "none"
+  return {
+    generationId: row.id,
+    status: row.status,
+    shape: {
+      state: shapeReady ? "ready" : failed ? "failed" : "running",
+      progress: shapeReady ? 100 : row.status === "shape_copying" ? 99 : row.progress,
+      url: shapeReady ? publicUrl(row.shape_glb_path!) : undefined,
+      bytes: row.shape_glb_bytes ?? undefined,
+    },
+    skin: {
+      state: skinState,
+      progress: skinReady ? 100 : row.status === "skin_copying" ? 99 : row.status === "skin_running" ? row.progress : 0,
+      url: skinReady ? publicUrl(row.skin_glb_path!) : undefined,
+      bytes: row.skin_glb_bytes ?? undefined,
+    },
+    error: row.error ?? undefined,
+    timings: row.timings,
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+interface Photo {
+  dataUri: string
+  bytes: Uint8Array
+  mime: string
+  ext: string
+}
+
+function parseImage(value: unknown, field: string): Photo {
+  if (typeof value !== "string" || value.length < 100) throw new HttpError(400, `${field} must be a base64 image`)
+  const match = /^data:(image\/(?:jpeg|jpg|png|webp));base64,/i.exec(value)
+  const mime = match ? match[1].toLowerCase().replace("jpg", "jpeg") : "image/jpeg"
+  const base64 = match ? value.substring(match[0].length) : value
+  let bytes: Uint8Array
+  try {
+    bytes = decodeBase64(base64)
+  } catch {
+    throw new HttpError(400, `${field} is not valid base64`)
+  }
+  if (bytes.length > MAX_IMAGE_BYTES) throw new HttpError(413, `${field} is over ${MAX_IMAGE_BYTES / 1048576} MB`)
+  const ext = mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpg"
+  return {dataUri: `data:${mime};base64,${base64}`, bytes, mime, ext}
+}
+
+function reply(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {status, headers: {...CORS, "Content-Type": "application/json"}})
+}

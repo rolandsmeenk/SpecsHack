@@ -30,7 +30,7 @@ How branches and merging work: [INTEGRATION.md](INTEGRATION.md). The big picture
 | C2 | `AppController.ts` state machine + `onStageChanged` + `[BR]` hand-off logs | Harry | ⬜ | the only writer of `AppStage` |
 | C3 | Scene root `BendReality` + one prefab slot per feature (ARCHITECTURE §5) | Harry | ⬜ | after C2 |
 | C4 | Project settings: Experimental APIs / Extended Permissions on | | ⬜ | needed for S1; change it on `main` |
-| C5 | Install the `SupabaseClient` package on `main` | Harry | ⬜ | announce it; nobody else installs it |
+| C5 | ~~Install the `SupabaseClient` package~~ | Harry | – | not needed: the Lens calls the function with plain `fetch`. Only add it if we need auth or realtime later |
 | C6 | Merge guide + smoke test | Harry | ✅ | [INTEGRATION.md](INTEGRATION.md) |
 
 ## 1 Shape capture (Liam)
@@ -58,12 +58,13 @@ Plan: [components/02_Generation.md](components/02_Generation.md), [components/03
 | G0 | Meshy GLB downloads and shows on Specs | Harry | ✅ | about 24 MB, works after a few retries. Baseline for G7 |
 | G1 | Spike S2: Meshy shape round trip from the Lens | Harry | ✅ | photos → Meshy → GLB on Specs works end to end (24 MB, slow) |
 | G2 | `HttpJson.ts` + `MeshyProvider.ts` (direct, v1) | Claude | ✅ | retexture (`startSkin`) not yet tested live |
-| SC0 | Rotate the Meshy key; clear `meshyApiKey` from `Scene.scene` | Harry | ⬜ | **now**: the repo is public |
+| SC0 | Rotate the Meshy key; clear `meshyApiKey` from `Scene.scene` | Harry | ✅ | old key revoked; the new one is only a Snap Cloud secret |
 | SC1 | Snap Cloud project "Bend Reality" (`iqtwxwfkyocynohxbewr`) | Harry | ✅ | us-east-1; `supabase --profile snap` |
-| SC2 | Migration: `captures` (private) + `models` (public) buckets, `generations` table, RLS | Harry | ⬜ | `supabase/migrations/` |
-| SC3 | Edge function `meshy` (`shape` / `skin` / `status`, copies GLBs into storage), `MESHY_API_KEY` secret | Harry | ⬜ | test with curl first |
-| SC4 | Credentials asset + anonymous sign-in in the Lens | Harry | ⬜ | after C5 |
-| G5 | `SnapCloudProvider.ts` (`IGenerationProvider` via the function) | Harry | ⬜ | |
+| SC2 | Migration: `captures` (private) + `models` (public) buckets, `generations` table, RLS | Harry | ✅ | `supabase/migrations/` |
+| SC3 | Edge function `meshy` (`shape` / `skin` / `status`, copies GLBs into storage), `MESHY_API_KEY` secret | Harry | ✅ | deployed; end-to-end test `tools/meshy-bench/e2e-snapcloud.mjs` passes (about 65 s) |
+| SC4 | Lens → function config: `SnapCloudConfig.ts` (URL + public anon key) | Harry | ✅ | |
+| G5 | `SnapCloudProvider.ts` (`IGenerationProvider` via the function) | Harry | ✅ | the test panel (`MeshyUploadTest`) uses it by default (`useSnapCloud`) |
+| G8 | On Specs: panel Run → Snap Cloud → model, then with `skinPhoto` = brick | Harry | ⬜ | **next** |
 | G3 | `GenerationService.ts`: two-stage, queued skin, polling, timeout | Harry | ⬜ | |
 | D1 | `ModelLoader.ts` (RemoteMedia GLB from the Snap Cloud URL) | Harry | ⬜ | |
 | D2 | `ModelNormalizer.ts` (bounds, centre, 35 cm) → `ModelResult` | Harry | ⬜ | move the code out of `MeshyUploadTest.fitModel` |

@@ -91,6 +91,12 @@ shape **21 s**, 0.73 MB · skin **16 s**, 4.26 MB · about 40 s of generation pe
 download dropped mid-stream and worked on retry, so both the function and the Lens retry downloads. The settings are
 in code in `supabase/functions/meshy/meshy.ts`.
 
+**End to end through Snap Cloud** (laptop, `tools/meshy-bench/e2e-snapcloud.mjs`: 4 dog photos, and `brick.png`
+sent while the shape was generating). The `shape` call takes about 18 s (it uploads 2.8 MB to Meshy). The shape GLB was in our
+bucket 27 s after that, the queued skin started by itself 2 s later, and the final GLB arrived 48 s after the
+shape call: about 65 s in all, 0.73 MB + 3.99 MB. The brick came out as brick-red with a rough, brick-like surface
+all over, but not neat rows of bricks. A tighter crop with fewer, bigger bricks may carry more of the layout.
+
 Credits per hybrid: 20 (shape) + 10 (skin) = **30**. Meshy's free test key
 (`msy_dummy_api_key_for_test_mode_12345678`) returns sample results and costs nothing, so use it to test the pipeline.
 
@@ -114,7 +120,8 @@ us-east-1 (Snap Cloud rejected the EU regions), org "Lureo by Imvizar". Harry ha
 `shape_glb_path`, `skin_glb_path`, `shape_glb_bytes`, `skin_glb_bytes`, `error`, `timings jsonb`.
 RLS is on. Users can select their own rows. All writes go through the function (service role).
 
-**Edge function `meshy`** (Deno). It reads `MESHY_API_KEY` from its secrets and requires a signed-in user.
+**Edge function `meshy`** (Deno, deployed). It reads `MESHY_API_KEY` from its secrets. JWT verification is on, so
+calls need the project's public anon key; without it they get 401.
 | Action | Input | Does | Returns |
 |---|---|---|---|
 | `shape` | `images: base64[]` (front, left, back, right) | Saves the photos, inserts a row, calls multi-image-to-3d | `{generationId, taskId}` |
@@ -125,17 +132,17 @@ RLS is on. Users can select their own rows. All writes go through the function (
   So the function never waits for Meshy. The Lens polls `status` every 3 s.
 - Request size: 4 photos × ~300 KB base64 ≈ 1.2 MB. The body limit isn't documented. If we get a 413, the
   Lens uploads the photos to `captures/` with `SupabaseClient` storage first and sends the paths instead.
-- Abuse guard: the anon key ends up in a public repo, so the function caps generations per user (e.g. 10 an hour).
-  Pause the project after the event.
+- Abuse guard: the anon key is in this public repo, so the function caps generations at 30 an hour in total
+  (set the `MAX_GENERATIONS_PER_HOUR` secret to change it). Pause the project after the event.
 - Limits to remember: **50 MB per file**, 1 GB of storage in total, 500k function calls, 2 projects per account (we now
   use both).
 
 ## Lens side
-- Package **`SupabaseClient`**: install it on `main` (see [INTEGRATION §5](../INTEGRATION.md#5-lens-studio-files-the-hard-part)). The
-  credentials asset goes in `Assets/BendReality/SnapCloud/`. It holds only the public anon key. Sign in anonymously
-  (turn Anonymous on in the Snap Cloud dashboard), and check `error` before `data` on every call.
-- `SnapCloudProvider.ts` implements `IGenerationProvider` by calling the function. Keep `MeshyProvider.ts`
-  (direct to Meshy) for quick tests with the free test key.
+- **No package needed.** `SnapCloudProvider.ts` ✅ calls the function with `InternetModule.fetch` and the project's
+  public anon key from `Scripts/Generation/SnapCloudConfig.ts`. Add `SupabaseClient` only if we later need auth or
+  realtime.
+- The test panel (`MeshyUploadTest` on `BR_TripoTestPanel`) uses it by default (`useSnapCloud`). Set `skinPhoto`
+  to test the skin as well. `MeshyProvider.ts` (direct to Meshy) stays for quick tests with the free test key.
 - `GenerationService.ts` exposes this public surface (everyone codes against it):
   ```ts
   startShape(views: CapturedView[]): void   // right after the 4th view
