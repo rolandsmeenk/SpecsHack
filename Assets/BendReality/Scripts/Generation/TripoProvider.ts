@@ -166,8 +166,7 @@ export class TripoProvider implements IGenerationProvider {
       json = null
     }
 
-    const apiCode = json && typeof json.code === "number" ? json.code : 0
-    if (response.status < 200 || response.status >= 300 || apiCode !== 0) {
+    if (response.status < 200 || response.status >= 300) {
       throw new Error(`${method} ${path} → HTTP ${response.status}: ${text.substring(0, MAX_LOG_BODY)}`)
     }
     if (json === null) {

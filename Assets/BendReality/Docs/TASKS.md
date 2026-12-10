@@ -25,7 +25,7 @@ Keep tasks small (≤ 2 h). Update this file as you go; it syncs to everyone.
 |---|---|---|---|---|
 | P1 | `CameraStillCapture.ts` (CaptureSession, crop, mock) | | ⬜ | |
 | P2 | `ImageEncoder.ts` (base64 JPEG) | | ⬜ | |
-| P3 | Test photos: 4 shape + 1 skin into `Textures/TestPhotos/` | | ⬜ | from a phone, square |
+| P3 | Test photos: 4 shape + 1 skin into `Textures/TestPhotos/` | Harry | 🟨 | dog_front/left/back/right.jpg (shape); skin photo still needed |
 | P4 | `CaptureRing` + `ViewMarker` prefabs | | ⬜ | |
 | P5 | `ShapeCaptureGuide.ts` (anchor, bearings, auto capture) | | ⬜ | |
 | P6 | `SkinCapture.ts` + `SkinCropFrame` prefab | | ⬜ | |
@@ -38,7 +38,7 @@ Keep tasks small (≤ 2 h). Update this file as you go; it syncs to everyone.
 | G3 | `GenerationService.ts` (pipeline, polling, timeout) | | ⬜ | |
 | G4 | `DemoProvider.ts` + `Models/DemoHybrid.glb` | | ⬜ | demo insurance |
 | G5 | Decide the key handling (A/B/C) and build the proxy if B | | ⬜ | |
-| G6 | `TripoProvider.ts` (only if Meshy blocks us) | | ⬜ | |
+| G6 | `TripoProvider.ts` + `TripoUploadTest.ts` (scene: `BendReality/BR_TripoUploadTest`) | Claude | 🟨 | compiles and runs in Preview; first live call needs the API key + 4 dog photos |
 
 ## Download (03)
 | # | Task | Owner | Status | Notes |

@@ -1,0 +1,86 @@
+- !<AssetImportMetadata/f9eba7e9-a80e-4f3a-ac56-4cddff1fb57b>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 31e56130-725a-48fa-9f75-78b09e6c51b6
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 31e56130-725a-48fa-9f75-78b09e6c51b6
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> e96cfed1-b5de-49ee-acbf-2ef4400e5643
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/e96cfed1-b5de-49ee-acbf-2ef4400e5643>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 91d786f7-4c98-46c7-83b9-f47b20c1b3ad
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    apiKey: false
+    backPhoto: false
+    baseUrl: false
+    distanceCm: false
+    faceLimit: false
+    frontPhoto: false
+    gltfMaterial: false
+    leftPhoto: false
+    modelSizeCm: false
+    modelVersion: false
+    rightPhoto: false
+    sideOffsetCm: false
+    spin: false
+    texture: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - apiKey: ""
+      baseUrl: "https://openapi.tripo3d.ai/v3"
+      modelVersion: v3.1-20260211
+      texture: true
+      faceLimit: !<float> 0.000000
+      frontPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      leftPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      backPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      rightPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      gltfMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      distanceCm: !<float> 80.000000
+      sideOffsetCm: !<float> 40.000000
+      modelSizeCm: !<float> 30.000000
+      spin: true
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input string apiKey {"hint":"Tripo API key (starts with tsk_). Paste it here; it is saved in the scene, so keep the repo private"}'
+    - '// @input string baseUrl = "https://openapi.tripo3d.ai/v3" {"hint":"Tripo API v3 base URL"}'
+    - "// @input string modelVersion = \"v3.1-20260211\" {\"hint\":\"Tripo model version. Leave empty to use Tripo's default\"}"
+    - '// @input bool texture = true {"hint":"Ask Tripo for a textured model (off = geometry only)"}'
+    - '// @input float faceLimit {"hint":"Face limit for the model. 0 = Tripo default"}'
+    - '// @input Asset.Texture frontPhoto {"hint":"Front view (required)"}'
+    - // @input Asset.Texture leftPhoto
+    - // @input Asset.Texture backPhoto
+    - // @input Asset.Texture rightPhoto
+    - '// @input Asset.Material gltfMaterial {"hint":"Base PBR material used when instantiating the downloaded GLB"}'
+    - '// @input float distanceCm = 80 {"hint":"Distance of the test panel in front of the user (cm)"}'
+    - '// @input float sideOffsetCm = 40 {"hint":"Sideways offset of the test panel (cm, + = right) so it clears the IK Examples guide panel"}'
+    - '// @input float modelSizeCm = 30 {"hint":"Longest side of the downloaded model (cm)"}'
+    - '// @input bool spin = true {"hint":"Slowly turn the downloaded model"}'
