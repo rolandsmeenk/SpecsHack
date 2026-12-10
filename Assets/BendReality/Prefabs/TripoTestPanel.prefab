@@ -9,7 +9,6 @@
   PrefabRemaps:
     - 00309838-ed85-4651-9a05-fef0030309c1: 00309838-ed85-4651-65fa-010ffcfcf63e
     - 12223ed1-b681-43be-a4c3-cbe340b176c0: 12223ed1-b681-43be-5b3c-341cbf4e893f
-    - 1e7265aa-7692-4aba-a426-947150ce3667: 0522c963-c76f-4095-8604-2a55791fba93
     - 25506a5c-2673-480f-8e41-106977b74db5: 25506a5c-2673-480f-71be-ef968848b24a
     - 35183a84-056a-43f0-abdb-675da3effee6: 35183a84-056a-43f0-5424-98a25c100119
     - 49243691-84c8-41cd-8334-43c02ef65cd9: 49243691-84c8-41cd-7ccb-bc3fd109a326
@@ -57,31 +56,12 @@
   Enabled: true
   ScriptAsset: !<reference> 565385c6-23b7-4193-bc4b-35a469ee0888
   ScriptInputsDefault:
-    meshyApiKey: true
-    useMeshyTestKey: true
-    apiVersion: true
-    aiModel: true
-    texture: true
-    targetPolycount: true
-    modelSizeCm: true
-    spin: true
+    {}
   ScriptTypesDefault:
     {}
   ScriptInputs:
     "":
-      meshyApiKey: ""
-      useMeshyTestKey: false
-      apiVersion: v1
-      aiModel: ""
-      texture: true
-      targetPolycount: !<float> 0.000000
-      frontPhoto: !<reference.Texture> 1184607f-4b6f-44ad-b5a3-aae390e40154
-      leftPhoto: !<reference.Texture> cded56a2-c164-413d-9be5-9e798585358c
-      backPhoto: !<reference.Texture> 11207e28-3c22-4877-806d-51451d6c730f
-      rightPhoto: !<reference.Texture> 15967fc5-89ca-4375-8584-80f6c32d0732
-      gltfMaterial: !<reference.Material> 75e645ff-b713-4df8-9957-9ceb78363c15
-      modelSizeCm: !<float> 30.000000
-      spin: true
+      {}
   ScriptTypes:
     "":
       {}
