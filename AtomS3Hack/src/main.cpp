@@ -11,7 +11,7 @@
 #include <freertos/queue.h>
 
 namespace {
-constexpr char kFirmwareVersion[] = "v1.0.14";
+constexpr char kFirmwareVersion[] = "v1.0.15";
 constexpr char kDeviceName[] = "AtomS3R Compass";
 constexpr char kServiceUuid[] = "09f23cbd-8ebe-4784-bb6b-ef88bca10341";
 constexpr char kTriggerUuid[] = "09f23cbd-8ebe-4784-bb6b-ef88bca10342";
@@ -59,9 +59,21 @@ struct RumbleRequest {
   const char* source = nullptr;
 };
 
+struct HeartbeatCommand {
+  uint8_t intensity = 0;
+  uint16_t intervalMs = 800;
+  uint16_t leaseMs = 0;
+  uint32_t receivedAt = 0;
+};
+
 StaticQueue_t rumbleQueueState;
 alignas(RumbleRequest) uint8_t rumbleQueueStorage[sizeof(RumbleRequest)];
 QueueHandle_t rumbleQueue = nullptr;
+StaticQueue_t heartbeatQueueState;
+alignas(HeartbeatCommand) uint8_t heartbeatQueueStorage[sizeof(HeartbeatCommand)];
+QueueHandle_t heartbeatQueue = nullptr;
+HeartbeatCommand heartbeat;
+uint32_t heartbeatCycleStart = 0;
 std::atomic<bool> rumbleBusy{false};
 const RumblePattern* activePattern = nullptr;
 uint32_t rumbleStart = 0;
@@ -332,12 +344,53 @@ esp_err_t handleSpecsWifiPulse(httpd_req_t* request) {
   return queueWifiPulse(request, true);
 }
 
+bool unsignedQuery(const char* query, const char* key, int& value, bool optional = false) {
+  char text[6]{};
+  const esp_err_t result = httpd_query_key_value(query, key, text, sizeof(text));
+  if (result == ESP_ERR_NOT_FOUND) {
+    return optional;
+  }
+  if (result != ESP_OK || !text[0] || text[strspn(text, "0123456789")] != '\0') {
+    return false;
+  }
+  value = atoi(text);
+  return true;
+}
+
+esp_err_t handleHeartbeat(httpd_req_t* request) {
+  char query[96]{};
+  if (httpd_req_get_url_query_str(request, query, sizeof(query)) != ESP_OK) {
+    return httpd_resp_send_err(request, HTTPD_400_BAD_REQUEST, "Expected a heartbeat query");
+  }
+  HeartbeatCommand command;
+  int intensity = 0;
+  int intervalMs = command.intervalMs;
+  int leaseMs = 0;
+  if (!unsignedQuery(query, "intensity", intensity) || intensity > 100) {
+    return httpd_resp_send_err(request, HTTPD_400_BAD_REQUEST, "Intensity must be an integer from 0 to 100");
+  }
+  if (!unsignedQuery(query, "intervalMs", intervalMs, intensity == 0) || intervalMs < 300 || intervalMs > 4000) {
+    return httpd_resp_send_err(request, HTTPD_400_BAD_REQUEST, "intervalMs must be an integer from 300 to 4000");
+  }
+  if (!unsignedQuery(query, "leaseMs", leaseMs, true) || leaseMs > 10000) {
+    return httpd_resp_send_err(request, HTTPD_400_BAD_REQUEST, "leaseMs must be an integer from 0 to 10000");
+  }
+  command.intensity = static_cast<uint8_t>(intensity);
+  command.intervalMs = static_cast<uint16_t>(intervalMs);
+  command.leaseMs = static_cast<uint16_t>(leaseMs);
+  command.receivedAt = millis();
+  xQueueOverwrite(heartbeatQueue, &command);
+  httpd_resp_set_hdr(request, "Cache-Control", "no-store");
+  return httpd_resp_sendstr(request, "Heartbeat updated\n");
+}
+
 void startRumbleServer() {
   httpd_config_t config = HTTPD_DEFAULT_CONFIG();
   config.lru_purge_enable = true;
   const httpd_uri_t health = {"/health", HTTP_GET, handleHealth, nullptr};
   const httpd_uri_t rumble = {"/rumble", HTTP_POST, handleWifiPulse, nullptr};
   const httpd_uri_t specsRumble = {"/specs-rumble", HTTP_GET, handleSpecsWifiPulse, nullptr};
+  const httpd_uri_t specsHeartbeat = {"/specs-heartbeat", HTTP_GET, handleHeartbeat, nullptr};
   esp_err_t result = httpd_start(&rumbleServer, &config);
   if (result == ESP_OK) {
     result = httpd_register_uri_handler(rumbleServer, &health);
@@ -347,6 +400,9 @@ void startRumbleServer() {
   }
   if (result == ESP_OK) {
     result = httpd_register_uri_handler(rumbleServer, &specsRumble);
+  }
+  if (result == ESP_OK) {
+    result = httpd_register_uri_handler(rumbleServer, &specsHeartbeat);
   }
   if (result != ESP_OK) {
     if (rumbleServer) {
@@ -363,7 +419,7 @@ void printWifiStatus() {
   } else if (WiFi.status() != WL_CONNECTED) {
     Serial.printf("[Atom Wi-Fi] Waiting for a connection (Wi-Fi status %d).\n", WiFi.status());
   } else if (rumbleServer) {
-    Serial.printf("[Atom Wi-Fi] Rumble server ready at http://%s (GET /health, POST /rumble).\n",
+    Serial.printf("[Atom Wi-Fi] Rumble server ready at http://%s (GET /health, GET /specs-heartbeat, POST /rumble).\n",
                   WiFi.localIP().toString().c_str());
   } else {
     Serial.println("[Atom Wi-Fi] Connected, but the HTTP server is unavailable.");
@@ -501,9 +557,49 @@ void readSerialCommands() {
   }
 }
 
+void writeMotor(uint8_t intensity, uint8_t strength) {
+  ledcWrite(kMotorChannel, (kMaxMotorDuty * intensity * strength + 5000) / 10000);
+}
+
 void applyRumbleStep() {
-  const uint32_t strength = activePattern->steps[activeStep].strength;
-  ledcWrite(kMotorChannel, (kMaxMotorDuty * activeIntensity * strength + 5000) / 10000);
+  writeMotor(activeIntensity, activePattern->steps[activeStep].strength);
+}
+
+void updateHeartbeat() {
+  const bool wasActive = heartbeat.intensity > 0;
+  HeartbeatCommand command;
+  const bool received = xQueueReceive(heartbeatQueue, &command, 0) == pdTRUE;
+  const uint32_t now = millis();
+  if (received) {
+    heartbeat = command;
+    if (!wasActive) {
+      heartbeatCycleStart = now;
+    }
+  }
+  if (heartbeat.leaseMs > 0 && now - heartbeat.receivedAt >= heartbeat.leaseMs) {
+    heartbeat.intensity = 0;
+  }
+  if (activePattern) {
+    return;
+  }
+  if (!heartbeat.intensity) {
+    if (wasActive) {
+      writeMotor(0, 0);
+    }
+    return;
+  }
+  const uint32_t elapsed = now - heartbeatCycleStart;
+  const uint32_t phase = elapsed % heartbeat.intervalMs;
+  heartbeatCycleStart += elapsed - phase;
+  uint32_t endOfStep = 0;
+  for (const auto& step : kHeartbeatSteps) {
+    endOfStep += step.durationMs;
+    if (phase < endOfStep) {
+      writeMotor(heartbeat.intensity, step.strength);
+      return;
+    }
+  }
+  writeMotor(0, 0);
 }
 
 void startRumble(const RumbleRequest& request, uint32_t now) {
@@ -547,7 +643,7 @@ void drawScreen() {
   screen.fillScreen(TFT_BLACK);
   screen.setTextColor(TFT_WHITE);
   const char* idleText = pairingShown ? "BLE pairing ready" : "Tap to pair";
-  screen.drawString(activePattern ? "Rumbling" : idleText, 64, 64);
+  screen.drawString(heartbeat.intensity ? "Heartbeat" : activePattern ? "Rumbling" : idleText, 64, 64);
   if (pairingShown) {
     screen.drawString("Connect BLE", 64, 84);
   }
@@ -584,6 +680,7 @@ void setup() {
   ledcWrite(kMotorChannel, 0);
   ledcAttachPin(kMotorPin, kMotorChannel);
   rumbleQueue = xQueueCreateStatic(1, sizeof(RumbleRequest), rumbleQueueStorage, &rumbleQueueState);
+  heartbeatQueue = xQueueCreateStatic(1, sizeof(HeartbeatCommand), heartbeatQueueStorage, &heartbeatQueueState);
 
   screen.setColorDepth(16);
   screen.createSprite(128, 128);
@@ -598,6 +695,7 @@ void loop() {
   delay(5);
   M5.update();
   const bool wasRumbling = activePattern != nullptr;
+  const bool hadHeartbeat = heartbeat.intensity > 0;
   const bool hadBleBadge = bleBadgeVisible;
   updateMotor(millis());
   if (!activePattern) {
@@ -610,11 +708,13 @@ void loop() {
   if (xQueueReceive(rumbleQueue, &request, 0) == pdTRUE) {
     startRumble(request, now);
   }
+  updateHeartbeat();
   if (M5.BtnA.wasPressed()) {
     armPairRequest();
   }
   updateBleBadge(now);
-  if ((activePattern != nullptr) != wasRumbling || bleBadgeVisible != hadBleBadge ||
+  if ((activePattern != nullptr) != wasRumbling || (heartbeat.intensity > 0) != hadHeartbeat ||
+      bleBadgeVisible != hadBleBadge ||
       pairNextConnection.load() != pairingShown) {
     drawScreen();
   }

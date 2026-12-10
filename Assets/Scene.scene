@@ -10,7 +10,7 @@
     - !<own> b18a1d43-53a6-4ca8-a8c6-91a609ba1a3d
     - !<own> d8b0d2c3-2cf6-4cf9-8f6a-5e3f2ef50821
     - !<own> 22a324b2-255e-4423-b0e8-ef9168655d8e
-    - !<own> 75df09b2-7dea-4f0d-ae3e-e48b83d199f6
+    - !<own> 448b07f4-0180-47e5-804c-243ffc92ba53
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       - id: 1
@@ -4928,6 +4928,22 @@
   ScriptTypes:
     "":
       {}
+- !<SceneObject/448b07f4-0180-47e5-804c-243ffc92ba53>
+  PrefabRemaps:
+    []
+  Name: AiPreviewAgent Handler
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 542e600a-74c4-4136-8d8a-b8d7611df731
+    - !<own> bdba73d8-9681-48d2-b585-d4006933220a
 - !<Text/448d285d-bf45-496f-9678-7abef72bf910>
   PrefabRemaps:
     []
@@ -6392,6 +6408,8 @@
     apiVersion: true
     aiModel: true
     texture: true
+    skinPhoto: true
+    skinPreviewMaterial: true
     skinTiling: true
     aiSkinUpgrade: true
     reuseGenerationId: true
@@ -6414,8 +6432,8 @@
       leftPhoto: !<reference.Texture> cded56a2-c164-413d-9be5-9e798585358c
       backPhoto: !<reference.Texture> 11207e28-3c22-4877-806d-51451d6c730f
       rightPhoto: !<reference.Texture> 15967fc5-89ca-4375-8584-80f6c32d0732
-      skinPhoto: !<reference.Texture> 36e86eec-f8a0-4fe1-a639-488619d88962
-      skinPreviewMaterial: !<reference.Material> 98b89367-8724-4361-9b07-a0d6ed40a25e
+      skinPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      skinPreviewMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       skinTiling: !<float> 2.000000
       aiSkinUpgrade: false
       reuseGenerationId: ""
@@ -6531,6 +6549,22 @@
       _interactionPlanePadding: !<Vec2> {x: 0.000000, y: 0.000000}
       _targetingVisual: !<float> 1.000000
       _interactablePadding: !<Vec2> {x: 1.000000, y: 1.000000}
+  ScriptTypes:
+    "":
+      {}
+- !<ScriptComponent/542e600a-74c4-4136-8d8a-b8d7611df731>
+  PrefabRemaps:
+    []
+  Name: AgentInspectScript
+  Enabled: true
+  ScriptAsset: !<reference> 0b25079c-f5bf-4c6d-96c4-f43b89dfa213
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
   ScriptTypes:
     "":
       {}
@@ -9000,21 +9034,6 @@
   BlendNormals: false
   BlendShapes:
     {}
-- !<SceneObject/75df09b2-7dea-4f0d-ae3e-e48b83d199f6>
-  PrefabRemaps:
-    []
-  Name: AiPreviewAgent Handler
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> bffbff04-14ee-48f6-bd8d-10b5e948e4b2
 - !<SceneObject/75f8edd3-c83d-4d64-a512-e976b9f93b38>
   PrefabRemaps:
     []
@@ -14744,6 +14763,22 @@
     - !<own> 7f7e8a3f-4330-4576-b773-7924dd8d88d3
   Components:
     []
+- !<ScriptComponent/bdba73d8-9681-48d2-b585-d4006933220a>
+  PrefabRemaps:
+    []
+  Name: AgentInteractScript
+  Enabled: true
+  ScriptAsset: !<reference> 29091811-e792-46be-bfa4-28ddec5f11be
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<ScriptComponent/be96e007-91ed-4ef8-a265-6db08892cc10>
   PrefabRemaps:
     []
@@ -14928,22 +14963,6 @@
       _items: !<MappingBased.AssignableType_1[]>
         []
       _debug: false
-  ScriptTypes:
-    "":
-      {}
-- !<ScriptComponent/bffbff04-14ee-48f6-bd8d-10b5e948e4b2>
-  PrefabRemaps:
-    []
-  Name: AgentInspectScript
-  Enabled: true
-  ScriptAsset: !<reference> 0b25079c-f5bf-4c6d-96c4-f43b89dfa213
-  ScriptInputsDefault:
-    {}
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      {}
   ScriptTypes:
     "":
       {}
@@ -16279,12 +16298,24 @@
   Enabled: true
   ScriptAsset: !<reference> d6d78ede-ef56-43b5-930d-66d8d7d3d52b
   ScriptInputsDefault:
-    {}
+    useBleTest: true
+    preferBleWriteWithoutResponse: true
+    rumbleMode: true
+    previewDirectionCues: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
     "":
       bluetoothModule: !<reference.BluetoothCentralModule> c2964b02-2699-4090-bf2d-f60c3dccb469
+      atomWifiIp: 192.168.1.73
+      useBleTest: false
+      preferBleWriteWithoutResponse: false
+      rumbleIntensity: 82.879997
+      rumbleMode: pulse
+      previewDirectionCues: true
+      previewAtomRumble: true
+      previewTargetMesh: !<reference.RenderMesh> ee06c70a-ca3f-459c-8883-dcfcac1553d2
+      previewTargetMaterial: !<reference.Material> 57f5ab49-8702-45d2-a1b7-052455397bfa
   ScriptTypes:
     "":
       {}

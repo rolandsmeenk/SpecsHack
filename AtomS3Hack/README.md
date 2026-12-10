@@ -24,7 +24,7 @@ To test from Lens Studio on the computer, join the same network as the Atom. Sel
 
 ### Intensity and patterns
 
-With firmware v1.0.14 or later, set **Rumble Intensity** on **Specs BLE Test Sender** in the Inspector. It applies to all four test buttons and the north trigger. Each button selects its own pattern. **Rumble Mode** sets the pattern for the north trigger. Intensity is PWM duty from 0 to 100 percent. At 0, the motor stays quiet.
+With firmware v1.0.14 or later, set **Rumble Intensity (%)** on **Specs BLE Test Sender** in the Inspector. For a motor test, set it to `70`. A value of `1` sends 1% PWM duty, which may be too weak to move the motor. The setting applies to all four test buttons and the north trigger. Each button selects its own pattern. **Rumble Mode** sets the pattern for the north trigger. At 0, the motor stays quiet.
 
 | Mode | Pattern |
 | --- | --- |
@@ -34,6 +34,18 @@ With firmware v1.0.14 or later, set **Rumble Intensity** on **Specs BLE Test Sen
 | `heartbeat` | A strong first beat and a softer second beat |
 
 The Atom accepts optional `intensity` and `mode` query parameters on either rumble endpoint. For example, `GET /specs-rumble?pulse=1&intensity=70&mode=heartbeat`. The existing command without parameters still uses the default pulse. Other Lens scripts can call `requestRumble(70, "heartbeat")` on **SpecsBleTestSender** to send a one-off command.
+
+### Continuous heartbeat
+
+Firmware v1.0.15 adds `GET /specs-heartbeat`. Use the Atom's current IP shown by the serial `?` command.
+
+| Request | Effect |
+| --- | --- |
+| `GET /specs-heartbeat?intensity=45&intervalMs=1000` | Start a heartbeat every second at 45% intensity. |
+| `GET /specs-heartbeat?intensity=75&intervalMs=620` | Speed up the running heartbeat and make it stronger. |
+| `GET /specs-heartbeat?intensity=0` | Stop the continuous heartbeat. |
+
+`intensity` accepts 0–100. `intervalMs` accepts 300–4000 and measures the time between heartbeat pairs. An optional `leaseMs` turns the heartbeat off if updates stop for that long. The Lens uses a 2500 ms lease and sends a stop when the target leaves its cue range. Turn on **Preview Atom Rumble** in Lens Studio to send the same commands from Interactive Preview. Older firmware uses individual Wi-Fi heartbeat commands.
 
 ## BLE vibration trigger
 

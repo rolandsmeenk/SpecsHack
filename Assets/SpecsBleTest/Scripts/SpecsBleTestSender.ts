@@ -1,4 +1,6 @@
 import { createVibrationTestButtons } from "./VibrationTestButton";
+import { DirectionCueFinder } from "../../BendReality/Scripts/Haptics/DirectionCueFinder";
+import { WifiHeartbeat } from "./WifiHeartbeat";
 
 require("LensStudio:RawLocationModule");
 
@@ -46,14 +48,33 @@ export class SpecsBleTestSender extends BaseScriptComponent {
     preferBleWriteWithoutResponse: boolean = false;
 
     @input
-    @label("Rumble Intensity")
-    @hint("PWM strength from 0 to 100. At 0, the motor stays quiet.")
+    @label("Rumble Intensity (%)")
+    @hint("Enter a percentage from 0 to 100. Use 70 for a motor test. At 0, the motor stays quiet.")
+    @widget(new SliderWidget(0, 100))
     rumbleIntensity: number = 50;
 
     @input
     @label("Rumble Mode")
     @hint("Pattern for the north trigger: pulse, double, ramp, or heartbeat.")
     rumbleMode: string = "pulse";
+
+    @input
+    @label("Preview Direction Cues")
+    @hint("Show the draggable heartbeat target sphere in Interactive Preview.")
+    previewDirectionCues: boolean = true;
+
+    @input
+    @label("Preview Atom Rumble")
+    @hint("Send Preview direction cues to the Atom over Wi-Fi. Set Atom Wi-Fi IP and turn off Use BLE Test.")
+    previewAtomRumble: boolean = false;
+
+    @input
+    @allowUndefined
+    previewTargetMesh?: RenderMesh;
+
+    @input
+    @allowUndefined
+    previewTargetMaterial?: Material;
 
     private locationService?: LocationService;
     private headingRegistration?: EventRegistration;
@@ -63,6 +84,7 @@ export class SpecsBleTestSender extends BaseScriptComponent {
     private link?: PulseLink;
     private internetModule?: InternetModule;
     private wifiRumbleUrl?: string;
+    private wifiHeartbeat?: WifiHeartbeat;
     private readyForRumble = false;
     private running = false;
     private connecting = false;
@@ -73,8 +95,24 @@ export class SpecsBleTestSender extends BaseScriptComponent {
     private hasUsableHeading = false;
     private nextHeadingLogAt = 0;
     private northVisit: "outside" | "pending" | "sent" = "outside";
+    private directionCueFinder!: DirectionCueFinder;
+    private directionCuesOwnRumble = false;
 
     onAwake(): void {
+        const isPreview = global.deviceInfoSystem.isEditor();
+        this.directionCueFinder = new DirectionCueFinder(this.sceneObject, (intensity, intervalMs, beatDue) => {
+            if (isPreview && this.previewAtomRumble !== true) {
+                return false;
+            }
+            if (intensity === 0) {
+                this.wifiHeartbeat?.update(0, 0);
+                return false;
+            }
+            if (this.running && this.wifiHeartbeat?.update(intensity, intervalMs)) {
+                return true;
+            }
+            return beatDue && this.canRequestRumble() && this.queueRumble("direction heartbeat", intensity, "heartbeat", true);
+        });
         this.reconnectEvent = this.createEvent("DelayedCallbackEvent");
         this.reconnectEvent.bind(() => void this.connect());
         this.connectWarning = this.createEvent("DelayedCallbackEvent");
@@ -86,10 +124,12 @@ export class SpecsBleTestSender extends BaseScriptComponent {
             print("[North Haptics] No usable heading after 10 s. Check Location and Extended Permissions on Specs.");
         });
         this.createEvent("OnStartEvent").bind(() => this.start());
+        this.createEvent("LateUpdateEvent").bind(() => this.directionCueFinder.update(getTime()));
         this.createEvent("OnEnableEvent").bind(() => this.resume());
         this.createEvent("OnDisableEvent").bind(() => this.pause());
         this.createEvent("OnDestroyEvent").bind(() => {
             this.pause();
+            this.directionCueFinder.clearTarget();
             if (this.headingRegistration) {
                 this.locationService?.onNorthAlignedOrientationUpdate.remove(this.headingRegistration);
             }
@@ -98,6 +138,9 @@ export class SpecsBleTestSender extends BaseScriptComponent {
 
     private start(): void {
         const isPreview = global.deviceInfoSystem.isEditor();
+        if (isPreview && this.previewDirectionCues !== false) {
+            this.directionCueFinder.startPreviewDemo(this.previewTargetMesh, this.previewTargetMaterial);
+        }
         try {
             createVibrationTestButtons(this.sceneObject, rumbleModes, (mode) => this.testRumble(mode));
         } catch (error) {
@@ -128,6 +171,7 @@ export class SpecsBleTestSender extends BaseScriptComponent {
                 const atomUrl = `http://${wifiIp}`;
                 this.internetModule = require("LensStudio:InternetModule");
                 this.wifiRumbleUrl = `${atomUrl}/specs-rumble?pulse=1`;
+                this.wifiHeartbeat = new WifiHeartbeat(this.internetModule!, `${atomUrl}/specs-heartbeat`);
                 void this.checkWifiHealth(this.internetModule, `${atomUrl}/health`);
             } catch (error) {
                 print(`[North Haptics] Could not start Wi-Fi rumble: ${String(error)}.`);
@@ -138,7 +182,7 @@ export class SpecsBleTestSender extends BaseScriptComponent {
 
         if (isPreview) {
             print("[North Haptics] Preview Wi-Fi test ready. Click a rumble button to send a command.");
-        } else {
+        } else if (!this.directionCuesOwnRumble) {
             this.startHeadingUpdates();
         }
         this.readyForRumble = true;
@@ -163,7 +207,7 @@ export class SpecsBleTestSender extends BaseScriptComponent {
             this.running = true;
             this.hasUsableHeading = false;
             this.nextHeadingLogAt = 0;
-            if (this.headingRegistration) {
+            if (this.headingRegistration && !this.directionCuesOwnRumble) {
                 this.headingStartupTimeout.reset(headingStartupTimeoutSeconds);
             }
             if (!this.wifiRumbleUrl) {
@@ -173,6 +217,7 @@ export class SpecsBleTestSender extends BaseScriptComponent {
     }
 
     private pause(): void {
+        this.directionCueFinder.pause();
         if (!this.running) {
             return;
         }
@@ -300,7 +345,7 @@ export class SpecsBleTestSender extends BaseScriptComponent {
     }
 
     private onHeading(orientation: quat, accuracy: CompassTrackingData.Accuracy): void {
-        if (!this.running) {
+        if (!this.running || this.directionCuesOwnRumble) {
             return;
         }
         const now = getTime();
@@ -364,18 +409,38 @@ export class SpecsBleTestSender extends BaseScriptComponent {
         this.queueRumble(`${mode} test button`, undefined, mode);
     }
 
+    /** Begin discovery for a fixed world-space direction supplied by the experience controller. */
+    setDirectionCue(worldDirection: vec3): boolean {
+        if (!this.directionCueFinder.setTargetDirection(worldDirection)) {
+            return false;
+        }
+        this.directionCuesOwnRumble = true;
+        this.headingStartupTimeout.cancel();
+        return true;
+    }
+
+    /** Stop discovery after the wall reveal or when the search is cancelled. */
+    clearDirectionCue(): void {
+        this.directionCueFinder.clearTarget();
+    }
+
     /** Returns true when the Lens starts sending the command. */
     requestRumble(intensity: number, mode: string): boolean {
-        if (!this.running || (!this.wifiRumbleUrl && !this.link) || !this.canPulse(getTime())) {
+        if (!this.canRequestRumble()) {
             return false;
         }
         return this.queueRumble("external command", intensity, mode);
+    }
+
+    private canRequestRumble(): boolean {
+        return this.running && !!(this.wifiRumbleUrl || this.link) && this.canPulse(getTime());
     }
 
     private queueRumble(
         source: string,
         intensity: number = this.rumbleIntensity ?? defaultRumbleIntensity,
         pattern: string = this.rumbleMode ?? "pulse",
+        cooldownFromStart = false,
     ): boolean {
         if (!Number.isFinite(intensity) || intensity < 0 || intensity > 100) {
             print("[North Haptics] Rumble intensity must be between 0 and 100.");
@@ -386,7 +451,7 @@ export class SpecsBleTestSender extends BaseScriptComponent {
             print("[North Haptics] Rumble mode must be pulse, double, ramp, or heartbeat.");
             return false;
         }
-        void this.sendPulse(source, Math.round(intensity), mode);
+        void this.sendPulse(source, Math.round(intensity), mode, cooldownFromStart);
         return true;
     }
 
@@ -408,8 +473,9 @@ export class SpecsBleTestSender extends BaseScriptComponent {
         }
     }
 
-    private async sendPulse(source: string, intensity: number, mode: number): Promise<void> {
+    private async sendPulse(source: string, intensity: number, mode: number, cooldownFromStart: boolean): Promise<void> {
         this.writing = true;
+        const commandStartedAt = getTime();
         const useLegacyCommand = intensity === defaultRumbleIntensity && mode === 0;
         try {
             if (this.wifiRumbleUrl && this.internetModule) {
@@ -422,7 +488,7 @@ export class SpecsBleTestSender extends BaseScriptComponent {
                     const response = await this.internetModule.fetch(request);
                     const elapsedMs = Math.round((getTime() - startedAt) * 1000);
                     if (response.status === 202) {
-                        print(`[North Haptics] Atom queued the Wi-Fi rumble command in ${elapsedMs} ms.`);
+                        print(`[North Haptics] Atom queued the Wi-Fi rumble command (${rumbleModes[mode]} at ${intensity}%) in ${elapsedMs} ms.`);
                     } else {
                         const body = await response.text().catch(() => "");
                         print(`[North Haptics] Rumble request returned HTTP ${response.status} after ${elapsedMs} ms. ${body.trim().slice(0, 160)}`);
@@ -435,7 +501,8 @@ export class SpecsBleTestSender extends BaseScriptComponent {
                 await this.sendBlePulse(this.link, source, payload);
             }
         } finally {
-            this.nextPulseAt = getTime() + pulseCooldownSeconds;
+            // Direction cues have their own beat schedule. Network latency should not add to it.
+            this.nextPulseAt = (cooldownFromStart ? commandStartedAt : getTime()) + pulseCooldownSeconds;
             this.writing = false;
         }
     }
