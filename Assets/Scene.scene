@@ -6439,8 +6439,6 @@
     apiVersion: true
     aiModel: true
     texture: true
-    targetPolycount: true
-    reuseTaskId: true
     modelSizeCm: true
     spin: true
   ScriptTypesDefault:
@@ -6452,8 +6450,8 @@
       apiVersion: v1
       aiModel: ""
       texture: true
-      targetPolycount: !<float> 0.000000
-      reuseTaskId: ""
+      targetPolycount: !<float> 30000.000000
+      reuseTaskId: 01a26046-d5cc-75fc-866c-229798635264
       frontPhoto: !<reference.Texture> 1184607f-4b6f-44ad-b5a3-aae390e40154
       leftPhoto: !<reference.Texture> cded56a2-c164-413d-9be5-9e798585358c
       backPhoto: !<reference.Texture> 11207e28-3c22-4877-806d-51451d6c730f
