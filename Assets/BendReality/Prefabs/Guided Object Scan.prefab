@@ -1,0 +1,42 @@
+- !<ObjectPrefab/7497af1c-8a72-49ba-adf0-b5b1a0f43421>
+  PackagePath: ""
+  objects:
+    - !<own> 7e860952-52cf-44bc-8ec3-0183f93721c3
+  LazyLoading: false
+  RetainAssets: true
+  PreviewEnvironment: !<reference> 00000000-0000-0000-0000-000000000000
+- !<ScriptComponent/2f1145e8-5e06-46b1-8a3a-6a024a09c22b>
+  PrefabRemaps:
+    []
+  Name: GuidedObjectScan
+  Enabled: true
+  ScriptAsset: !<reference> f5bd1402-8599-415b-85e4-bf5e1d48e240
+  ScriptInputsDefault:
+    tripo: true
+    previewDemo: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      pipeMaterial: !<reference.Material> 96da39a0-c5ad-4680-b172-71a39915bbed
+      tripo: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      previewDemo: false
+  ScriptTypes:
+    "":
+      {}
+- !<SceneObject/7e860952-52cf-44bc-8ec3-0183f93721c3>
+  PrefabRemaps:
+    - 2f1145e8-5e06-46b1-8a3a-6a024a09c22b: 2f1145e8-5e06-46b1-75c5-95fdb5f63dd4
+    - 7e860952-52cf-44bc-8ec3-0183f93721c3: 7e860952-52cf-44bc-713c-fe7c06c8de3c
+  Name: Guided Object Scan
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 2f1145e8-5e06-46b1-8a3a-6a024a09c22b

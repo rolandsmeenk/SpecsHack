@@ -9,6 +9,8 @@
     - !<own> a3a0ec91-b892-403c-aacb-c87e70994b50
     - !<own> 2c269ccd-a4b3-43db-adcc-c6111f187d62
     - !<own> b18a1d43-53a6-4ca8-a8c6-91a609ba1a3d
+    - !<own> f48ab6fe-df57-4bab-9542-ec1a1182fc9f
+    - !<own> d8b0d2c3-2cf6-4cf9-8f6a-5e3f2ef50821
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       - id: 1
@@ -5551,6 +5553,25 @@
   ScriptTypes:
     "":
       {}
+- !<ScriptComponent/4cc6012c-2cbc-445d-86f5-7589655fde46>
+  PrefabRemaps:
+    []
+  Name: GuidedObjectScan
+  Enabled: true
+  ScriptAsset: !<reference> f5bd1402-8599-415b-85e4-bf5e1d48e240
+  ScriptInputsDefault:
+    tripo: true
+    previewDemo: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      pipeMaterial: !<reference.Material> 96da39a0-c5ad-4680-b172-71a39915bbed
+      tripo: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      previewDemo: false
+  ScriptTypes:
+    "":
+      {}
 - !<ScriptComponent/4d7ab904-6a72-4867-8720-c3e58e9a297d>
   PrefabRemaps:
     []
@@ -9796,6 +9817,25 @@
     CapitalizationOverride: None
   DepthTest: false
   TwoSided: false
+- !<ScriptComponent/8662a86d-506b-4c12-af00-c036f239b098>
+  PrefabRemaps:
+    []
+  Name: GuidedObjectScan
+  Enabled: true
+  ScriptAsset: !<reference> f5bd1402-8599-415b-85e4-bf5e1d48e240
+  ScriptInputsDefault:
+    tripo: true
+    previewDemo: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      pipeMaterial: !<reference.Material> 96da39a0-c5ad-4680-b172-71a39915bbed
+      tripo: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      previewDemo: false
+  ScriptTypes:
+    "":
+      {}
 - !<RenderMeshVisual/8724c35d-1029-413c-b2d0-74bce8e37b1a>
   PrefabRemaps:
     []
@@ -16402,6 +16442,22 @@
   ScriptTypes:
     "":
       {}
+- !<SceneObject/d8b0d2c3-2cf6-4cf9-8f6a-5e3f2ef50821>
+  PrefabRemaps:
+    - 4cc6012c-2cbc-445d-86f5-7589655fde46: 2f1145e8-5e06-46b1-75c5-95fdb5f63dd4
+    - d8b0d2c3-2cf6-4cf9-8f6a-5e3f2ef50821: 7e860952-52cf-44bc-713c-fe7c06c8de3c
+  Name: BR_GuidedScan
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 4cc6012c-2cbc-445d-86f5-7589655fde46
 - !<ColliderComponent/d8ef92fd-86c0-4608-9a69-87856d172376>
   PrefabRemaps:
     []
@@ -17722,6 +17778,22 @@
   Components:
     - !<own> d2a635d2-5128-4fd8-92ec-8c13c21488f1
     - !<own> 3947e5ab-2614-4d1f-8b9b-9fdad5a743c7
+- !<SceneObject/f48ab6fe-df57-4bab-9542-ec1a1182fc9f>
+  PrefabRemaps:
+    - 8662a86d-506b-4c12-af00-c036f239b098: 2f1145e8-5e06-46b1-75c5-95fdb5f63dd4
+    - f48ab6fe-df57-4bab-9542-ec1a1182fc9f: 7e860952-52cf-44bc-713c-fe7c06c8de3c
+  Name: Guided Object Scan Template
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 8662a86d-506b-4c12-af00-c036f239b098
 - !<ScriptComponent/f4931364-0dd0-42f9-8ff6-5ad6d8f92243>
   PrefabRemaps:
     []

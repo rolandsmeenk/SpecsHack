@@ -1,0 +1,53 @@
+- !<AssetImportMetadata/1502f2ea-0279-4b46-8177-bde04536a6cd>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> f5bd1402-8599-415b-85e4-bf5e1d48e240
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> f5bd1402-8599-415b-85e4-bf5e1d48e240
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 1c9e422c-b244-409f-84d1-15af961ce5ea
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/1c9e422c-b244-409f-84d1-15af961ce5ea>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 0580837b-d937-4812-83ef-cdb1283bc0f0
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    pipeMaterial: false
+    previewDemo: false
+    tripo: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - pipeMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      tripo: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      previewDemo: false
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - // @input Asset.Material pipeMaterial
+    - // @input AssignableType_1 tripo
+    - // @input bool previewDemo

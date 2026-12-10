@@ -134,16 +134,28 @@ export class TripoUploadTest extends BaseScriptComponent {
   // Test run
   // ---------------------------------------------------------------------------
 
-  private async run(): Promise<void> {
+  public hasUploadCredentials(): boolean {
+    const key = this.apiKey?.trim()
+    return !!key && !key.startsWith("[")
+  }
+
+  public async submitCapturedViews(views: CapturedView[]): Promise<boolean> {
+    if (views.length !== 4 || new Set(views.map(({view}) => view)).size !== 4) {
+      throw new Error("Four distinct views are required")
+    }
+    return this.run(views)
+  }
+
+  private async run(capturedViews?: CapturedView[]): Promise<boolean> {
     if (this.running) {
       print("[TripoTest] Already running")
-      return
+      return false
     }
     const message = this.readyMessage()
-    if (!this.apiKey || this.apiKey.trim().length === 0 || !this.frontPhoto) {
+    if (!this.hasUploadCredentials() || (!capturedViews && !this.frontPhoto)) {
       this.setStatus(message)
       print("[TripoTest] Not started: " + message)
-      return
+      return false
     }
 
     this.running = true
@@ -161,7 +173,7 @@ export class TripoUploadTest extends BaseScriptComponent {
         (m) => print(m)
       )
 
-      const views = this.collectViews()
+      const views = capturedViews ?? this.collectViews()
       this.setStatus(`Uploading ${views.length} photos…`)
       const taskId = await provider.startShape(views)
       print(`[TripoTest] Task created: ${taskId}`)
@@ -180,10 +192,12 @@ export class TripoUploadTest extends BaseScriptComponent {
       const total = Math.round(getTime() - startedAt)
       this.setStatus(`Done in ${total}s`)
       print(`[TripoTest] Done in ${total}s`)
+      return true
     } catch (error) {
       const text = error instanceof Error ? error.message : String(error)
       this.setStatus("Failed: " + text.substring(0, 80))
       print("[TripoTest] Failed: " + text)
+      return false
     } finally {
       this.running = false
     }
