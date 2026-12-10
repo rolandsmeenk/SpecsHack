@@ -41,7 +41,7 @@ How branches and merging work: [INTEGRATION.md](INTEGRATION.md). The big picture
 | P3 | Test photos: 4 shape photos in `Textures/TestPhotos/` | Harry | ✅ | `dog_front/left/back/right.jpg` |
 | P4 | Capture ring / view markers / viewfinder | Liam | 🟨 | `GuidedScanViewfinder.ts`, `GuidedScanPipe.ts` |
 | P5 | Guided 4-view flow + UX (`GuidedObjectScan.ts`) | Liam | 🟨 | redoing the capture instructions |
-| P7 | Hand-off: fire `onComplete(views)` → AppController → `startShape`, **as soon as the 4th photo is taken** | Liam | ⬜ | replaces the `tripo: TripoUploadTest` input; after T1 |
+| P7 | Hand-off: fire `onComplete(views)` → AppController → `startShape`, **as soon as the 4th photo is taken** | Liam | ⬜ | after T1. Until then G10 hands the photos to the test panel; P7 replaces the `generator` / `tripo` inputs |
 
 ## 2 Skin capture + crop (Julia)
 | # | Task | Owner | Status | Notes |
@@ -73,6 +73,7 @@ Plan: [components/02_Generation.md](components/02_Generation.md), [components/03
 | G4 | Demo provider + `Models/DemoHybrid.glb` (bundled and in Snap Cloud) | Harry | ⬜ | demo insurance |
 | D3 | `TriplanarSkinPreview` material: the photo skin on the shape model | Harry + Claude | ✅ | works in Preview: brick on a stored dog shape, level rows, same frame as the shape. `Download/SkinPreview.ts` + test panel: **Skin only** now applies the photo skin (free); the Meshy reskin is opt-in (`aiSkinUpgrade`, off). Still to try on Specs (the photo has no mipmaps, so it sparkles a little at a distance) |
 | G6 | `MeshyUploadTest` test panel | Claude | ✅ | keep for testing. `TripoUploadTest` is disabled (no balance) |
+| G10 | Guided scan → test panel (interim, before P7): **Generate** hands the 4 photos to `MeshyUploadTest` → Snap Cloud; the shape shows on the test panel wearing its Skin Photo (photo skin) | Harry + Claude | 🟨 | `GuidedObjectScan.generator` (empty = finds the panel). Preview's sample photos never spend credits: they show Reuse Generation Id's stored shape. Test panel moved 40 cm left so it doesn't cover the scan. Works in Preview, still rough: Harry (generation side) and Liam (scan side) polish it separately on `staging`. Not yet tried on Specs |
 
 ## 4 Wall detection + display (Sofya)
 | # | Task | Owner | Status | Notes |

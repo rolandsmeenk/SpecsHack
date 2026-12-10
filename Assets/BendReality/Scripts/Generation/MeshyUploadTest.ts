@@ -13,8 +13,8 @@
  * `meshyApiKey` is saved in Scene.scene, and this repo is public, so never commit it.
  *
  * Nothing runs on Lens start, so preview refreshes never spend Meshy credits.
- * Same public surface as TripoUploadTest (hasUploadCredentials, submitCapturedViews), so the guided
- * scan can hand its photos to this component instead.
+ * The guided scan (GuidedObjectScan → Generate) hands its four photos here through submitCapturedViews: the same run
+ * as Shape + skin, so the model shows on this panel wearing skinPhoto. Same surface as TripoUploadTest.
  */
 import {
   CapturedView,
@@ -239,12 +239,29 @@ export class MeshyUploadTest extends BaseScriptComponent {
     return key.length > 0 && !key.startsWith("[")
   }
 
-  /** Send 4 captured views (e.g. from GuidedObjectScan) instead of the Inspector photos. */
-  public async submitCapturedViews(views: CapturedView[]): Promise<boolean> {
+  /**
+   * The guided scan's hand-off: its 4 views instead of the Inspector photos. Runs like Shape + skin, so the shape
+   * shows here with the photo skin (skinPhoto), and the AI skin follows if aiSkinUpgrade is on.
+   * `sample`: Preview's bundled photos, not a real scan. They never spend credits: Reuse Generation Id's stored shape
+   * is shown instead, and nothing happens without one.
+   */
+  public async submitCapturedViews(views: CapturedView[], sample = false): Promise<boolean> {
     if (views.length !== 4 || new Set(views.map(({view}) => view)).size !== 4) {
       throw new Error("Four distinct views are required")
     }
-    return this.run(views)
+    if (!sample) {
+      print(`${TAG} Guided scan: 4 photos handed over`)
+      return this.run(views)
+    }
+    const stored = this.useSnapCloud && this.reuseGenerationId ? this.reuseGenerationId.trim() : ""
+    if (stored.length === 0) {
+      const message = "Scan from Preview (sample photos): set Reuse Generation Id to show a stored shape (no credits), or scan on Specs"
+      this.setStatus(message)
+      print(`${TAG} Guided scan not generated: ${message}`)
+      return false
+    }
+    print(`${TAG} Guided scan from Preview (sample photos): showing stored generation ${stored} instead (no credits)`)
+    return this.run()
   }
 
   private async run(capturedViews?: CapturedView[]): Promise<boolean> {
