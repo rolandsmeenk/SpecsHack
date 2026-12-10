@@ -5,6 +5,9 @@
     - !<own> 0005641c-028d-459a-0000-000000014b4d
     - !<own> d029bf48-19f5-41ef-add6-c6cc721f8ad4
     - !<own> 87c4cfa6-5013-4b1b-8f11-f1ae4cb801bf
+    - !<own> cab3e57c-2ee4-4512-a615-b6ce858c7eeb
+    - !<own> a3a0ec91-b892-403c-aacb-c87e70994b50
+    - !<own> 2c269ccd-a4b3-43db-adcc-c6111f187d62
     - !<own> b18a1d43-53a6-4ca8-a8c6-91a609ba1a3d
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
@@ -1430,6 +1433,24 @@
     - !<own> 21ea0569-8530-4655-a09c-0493e1035042
   Components:
     []
+- !<ScriptComponent/109978a8-5631-443b-8463-4f68b70d9291>
+  PrefabRemaps:
+    []
+  Name: CompassImageTracker
+  Enabled: true
+  ScriptAsset: !<reference> 74868a68-43fc-43f8-82c9-917af20087dd
+  ScriptInputsDefault:
+    debugLogs: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      markerTracking: !<reference.MarkerTrackingComponent> 2de3e969-3802-4fb4-b8a7-ac373e8349c5
+      trackedContent: !<reference.SceneObject> 2fe1440a-a510-41a5-810e-7edaf33989f4
+      debugLogs: true
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/10d51ef7-d64d-45a6-90da-546084760392>
   PrefabRemaps:
     []
@@ -3179,6 +3200,21 @@
   Components:
     - !<own> 7000c1f0-e705-4217-b0a1-d0f8ad742ffa
     - !<own> d47d1e33-2a2c-4eed-a468-ee16873aa787
+- !<SceneObject/2c269ccd-a4b3-43db-adcc-c6111f187d62>
+  PrefabRemaps:
+    []
+  Name: Specs BLE Test Sender
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> d152a82d-b079-416f-927a-1b57d2815564
 - !<MarkerTrackingComponent/2de3e969-3802-4fb4-b8a7-ac373e8349c5>
   PrefabRemaps:
     []
@@ -3336,7 +3372,7 @@
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
   Children:
-    []
+    - !<own> dbc992f6-44fd-4ac8-8896-4e6ef98e3987
   Components:
     []
 - !<ScriptComponent/2fe742b7-2da4-4fc2-a807-4c27baf6675c>
@@ -5228,6 +5264,22 @@
     []
   Components:
     - !<own> 8550c2c9-6be5-4936-ad07-f23312501958
+- !<ScriptComponent/49303230-cdf1-44fc-a45f-1e58c0f3c4f2>
+  PrefabRemaps:
+    []
+  Name: AgentInspectScript
+  Enabled: true
+  ScriptAsset: !<reference> 0b25079c-f5bf-4c6d-96c4-f43b89dfa213
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/49603135-9b47-46e9-9d10-8b76f7de786d>
   PrefabRemaps:
     []
@@ -8911,6 +8963,26 @@
     - !<own> e4b34e5b-391d-4e8f-a1ba-8abac8a7bdb8
   Components:
     []
+- !<RenderMeshVisual/7b1b03ea-3936-4f4b-ba48-49eac4779fbc>
+  PrefabRemaps:
+    []
+  Name: Render Mesh Visual
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 5ee50b7d-f3a3-4a8f-84e1-7680fb966008
+  Mesh: !<reference> 0d979f2e-28c6-4cef-a29e-7c43cce369e9
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
 - !<SceneObject/7b4246da-b466-450c-95fb-b48ac37ec62c>
   PrefabRemaps:
     []
@@ -9386,22 +9458,6 @@
     - !<own> 1b3ad672-20c9-43b5-b0d2-beb927c7fb21
     - !<own> 4d7ab904-6a72-4867-8720-c3e58e9a297d
     - !<own> 03a47159-db5f-450b-a787-1cfddd858dd5
-- !<ScriptComponent/8213f557-8e10-47fb-867e-44648d1ec33f>
-  PrefabRemaps:
-    []
-  Name: CompassImageTracker
-  Enabled: true
-  ScriptAsset: !<reference> 74868a68-43fc-43f8-82c9-917af20087dd
-  ScriptInputsDefault:
-    {}
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      {}
-  ScriptTypes:
-    "":
-      {}
 - !<SceneObject/82559481-a17c-4ba0-aa55-1f1ec10f5ab7>
   PrefabRemaps:
     []
@@ -11781,6 +11837,21 @@
   ScriptTypes:
     "":
       {}
+- !<SceneObject/a3a0ec91-b892-403c-aacb-c87e70994b50>
+  PrefabRemaps:
+    []
+  Name: CompassTrackerRoot
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 109978a8-5631-443b-8463-4f68b70d9291
 - !<ScriptComponent/a3cf318e-a46e-4605-8c91-8f6389c85d11>
   PrefabRemaps:
     []
@@ -13192,7 +13263,7 @@
 - !<SceneObject/b18a1d43-53a6-4ca8-a8c6-91a609ba1a3d>
   PrefabRemaps:
     []
-  Name: CompassTracker
+  Name: CompassMarkerTracking
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
@@ -13204,7 +13275,6 @@
     - !<own> 2fe1440a-a510-41a5-810e-7edaf33989f4
   Components:
     - !<own> 2de3e969-3802-4fb4-b8a7-ac373e8349c5
-    - !<own> 8213f557-8e10-47fb-867e-44648d1ec33f
 - !<ScriptComponent/b2e6975a-903c-473e-821c-85c8439fbf78>
   PrefabRemaps:
     []
@@ -15279,6 +15349,21 @@
     - !<own> e126da40-b904-46a4-934d-8efee9075214
   Components:
     []
+- !<SceneObject/cab3e57c-2ee4-4512-a615-b6ce858c7eeb>
+  PrefabRemaps:
+    []
+  Name: AiPreviewAgent Handler
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 49303230-cdf1-44fc-a45f-1e58c0f3c4f2
 - !<ScriptComponent/cc25c15b-801e-41d5-bf1a-347ee002a0ca>
   PrefabRemaps:
     []
@@ -15725,6 +15810,22 @@
       _shapeSystem3: Rectangle
       _styleSystem3: PrismGhost
       _opacity: !<float> 1.000000
+  ScriptTypes:
+    "":
+      {}
+- !<ScriptComponent/d152a82d-b079-416f-927a-1b57d2815564>
+  PrefabRemaps:
+    []
+  Name: SpecsBleTestSender
+  Enabled: true
+  ScriptAsset: !<reference> d6d78ede-ef56-43b5-930d-66d8d7d3d52b
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      bluetoothModule: !<reference.BluetoothCentralModule> c2964b02-2699-4090-bf2d-f60c3dccb469
   ScriptTypes:
     "":
       {}
@@ -16597,6 +16698,21 @@
     []
   Components:
     []
+- !<SceneObject/dbc992f6-44fd-4ac8-8896-4e6ef98e3987>
+  PrefabRemaps:
+    []
+  Name: CompassDebugPlane7cm
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.200000}
+    Rotation: {x: 90.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 7.000000, y: 1.000000, z: 7.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 7b1b03ea-3936-4f4b-ba48-49eac4779fbc
 - !<SceneObject/dc25c93b-e367-4d5e-85d6-5018a19f7aa1>
   PrefabRemaps:
     []

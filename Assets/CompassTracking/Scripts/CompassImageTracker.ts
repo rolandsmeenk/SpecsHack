@@ -16,8 +16,16 @@ export class CompassImageTracker extends BaseScriptComponent {
   @input
   debugLogs: boolean = true;
 
-  readonly onFound = new Event<void>();
-  readonly onLost = new Event<void>();
+  private foundListeners: Array<() => void> = [];
+  private lostListeners: Array<() => void> = [];
+
+  addOnFound(cb: () => void) {
+    this.foundListeners.push(cb);
+  }
+
+  addOnLost(cb: () => void) {
+    this.lostListeners.push(cb);
+  }
 
   private tracking = false;
 
@@ -30,14 +38,17 @@ export class CompassImageTracker extends BaseScriptComponent {
       print("[CompassImageTracker] markerTracking input missing");
       return;
     }
+    // Keep the tracker objects alive while untracked; we toggle content ourselves.
+    this.markerTracking.autoEnableWhenTracking = false;
+    this.markerTracking.getSceneObject().enabled = true;
     this.setTracked(false);
     this.markerTracking.onMarkerFound = () => {
       this.setTracked(true);
-      this.onFound.invoke();
+      this.foundListeners.forEach((cb) => cb());
     };
     this.markerTracking.onMarkerLost = () => {
       this.setTracked(false);
-      this.onLost.invoke();
+      this.lostListeners.forEach((cb) => cb());
     };
   }
 
@@ -53,6 +64,6 @@ export class CompassImageTracker extends BaseScriptComponent {
 
   /** World position of the compass centre (valid while tracking). */
   getWorldPosition(): vec3 {
-    return this.getSceneObject().getTransform().getWorldPosition();
+    return this.markerTracking.getSceneObject().getTransform().getWorldPosition();
   }
 }

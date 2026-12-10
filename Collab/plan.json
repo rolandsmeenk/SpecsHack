@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "rev": 2,
+  "rev": 7,
   "ideas": [],
   "talk": [
     {
@@ -9,6 +9,24 @@
       "role": "system",
       "by": null,
       "text": "Roland Smeenk plans now."
+    },
+    {
+      "id": "3aa7f8e3",
+      "ts": 1796906642448,
+      "role": "suggest",
+      "by": {
+        "peerId": "c860bcb09e2f",
+        "name": "Harry",
+        "color": "#EF4444"
+      },
+      "text": "We are at a hackathon for the new Specs by Snapchat  Theme is to bend reality  Our idea  take the geometry of one real world object and apply the texture of another eg  1. take photos of an object from several sides guided in the lens on the specs  2. these photos are uploaded via API to Meshy/Tripo etc  3. then take a photo of another object and crop it,  then this is uploaded to the api and its "
+    },
+    {
+      "id": "5bffe1f8",
+      "ts": 1796906785219,
+      "role": "system",
+      "by": null,
+      "text": "Harry asked Roland Smeenk's agent to rate the ideas: 1 rated."
     }
   ],
   "manager": {
@@ -22,7 +40,28 @@
   "source": null,
   "draftedAt": 0,
   "sentAt": 0,
-  "ratings": null,
+  "ratings": {
+    "id": "81a36257",
+    "ts": 1796906785213,
+    "by": {
+      "peerId": "c860bcb09e2f",
+      "name": "Harry",
+      "color": "#EF4444"
+    },
+    "note": "I read the cut-off last step as applying the second object’s texture to the first object’s 3D model.",
+    "items": [
+      {
+        "idea": "We are at a hackathon for the new Specs by Snapchat Theme is to bend reality Our idea take the geometry of one real world object and apply the texture of another eg 1. take photos of an object from several sides guided in the lens on the specs 2. these photos are uploaded via API to Meshy/Tripo etc 3. then take a photo of another object and crop it, then this is uploaded to the api and its",
+        "ideaId": "3aa7f8e3-0",
+        "uniqueness": "medium",
+        "why": "Building the shape from several photos adds a fresh step to the kind of real-world texture swap Furniture Studio already showed.",
+        "seen": false,
+        "like": "Furniture Studio, Asset Forge, Snap-3D",
+        "link": "https://github.com/anothervivek/Asset-Forge",
+        "sure": true
+      }
+    ]
+  },
   "guide": null,
   "ask": null
 }
