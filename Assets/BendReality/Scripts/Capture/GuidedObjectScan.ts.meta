@@ -29,6 +29,7 @@
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
+    guideModel: false
     pipeMaterial: false
     previewDemo: false
     tripo: false
@@ -44,6 +45,7 @@
     - pipeMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       tripo: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
       previewDemo: false
+      guideModel: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
   ScriptTypes:
     -
       {}
@@ -51,3 +53,4 @@
     - // @input Asset.Material pipeMaterial
     - // @input AssignableType_1 tripo
     - // @input bool previewDemo
+    - // @input Asset.ObjectPrefab guideModel

@@ -1,32 +1,45 @@
 import {createChildSceneObjectWithParentLayer as child} from "UIKit.lspkg/Scripts/Utility/SceneUtilities"
 
 const HALF = 0.5
-const LINE_HALF_WIDTH = 0.004
-const OPACITY = [0.86, 0.67, 0.53, 0.41, 0.30, 0.22, 0.15]
-const DEPTH_STEPS = OPACITY.length - 2
+const LINE_HALF_WIDTH = 0.0035
+const FAR_OPACITY = 0.2
+const NEAR_OPACITY = 0.82
 
 type Line = {start: vec3; end: vec3}
+type EdgeGroup = {midpoint: vec3; pass: Pass}
+type AnchoredView = {rotation: quat; size: number; side: number}
+const FACE_NORMALS = [vec3.forward(), new vec3(-1, 0, 0), new vec3(0, 0, -1), new vec3(1, 0, 0)]
 
-/** One wireframe, with depth bands batched into a handful of transparent meshes. */
+/** One rotating wireframe with view-relative depth cues. */
 export class GuidedScanViewfinder {
   readonly object: SceneObject
+  private readonly edges: EdgeGroup[] = []
+  private readonly tilt = quat.fromEulerAngles(-0.22, 0.24, 0)
+  private lastView?: vec3
+  private lastSide?: number
 
-  constructor(parent: SceneObject, material: Material, color: vec4) {
-    this.object = child("Depth-fading scan viewfinder", parent)
+  constructor(parent: SceneObject, material: Material, private readonly color: vec4) {
+    this.object = child("Rotating scan viewfinder", parent)
     this.object.enabled = false
 
-    for (let band = 0; band < OPACITY.length; band++) {
-      const near = HALF - band / DEPTH_STEPS
-      const lines = band === 0
-        ? this.face(HALF)
-        : band === OPACITY.length - 1
-          ? this.face(-HALF)
-          : this.recedingEdges(near + 1 / DEPTH_STEPS, near)
-      this.drawBand(band, lines, material, color)
+    const corners = [[-HALF, HALF], [HALF, HALF], [HALF, -HALF], [-HALF, -HALF]]
+    for (let index = 0; index < corners.length; index++) {
+      const [x, z] = corners[index]
+      const [nextX, nextZ] = corners[(index + 1) % corners.length]
+      this.drawEdges(
+        [{start: new vec3(x, -HALF, z), end: new vec3(x, HALF, z)}],
+        new vec3(x, 0, z), material)
+      this.drawEdges(
+        [-HALF, HALF].map((y) => ({start: new vec3(x, y, z), end: new vec3(nextX, y, nextZ)})),
+        new vec3((x + nextX) / 2, 0, (z + nextZ) / 2), material)
     }
   }
 
-  show(center: vec3, viewer: vec3, turnArc: number): void {
+  static sizeAtDistance(distance: number): number {
+    return Math.max(8, Math.min(60, distance * 0.21))
+  }
+
+  show(center: vec3, viewer: vec3, yaw: number, anchored?: AnchoredView): void {
     const offset = viewer.sub(center)
     const distance = offset.length
     if (distance < 15) {
@@ -35,41 +48,35 @@ export class GuidedScanViewfinder {
     }
     const facing = offset.uniformScale(1 / distance)
     const up = Math.abs(facing.dot(vec3.up())) > 0.95 ? new vec3(0, 0, 1) : vec3.up()
-    // The cube banks into each quarter-turn while keeping its near edges readable.
-    const tilt = quat.fromEulerAngles(-0.08 - 0.12 * Math.abs(turnArc), 0.13 + 0.35 * turnArc, 0)
+    const rotation = anchored?.rotation
+      ?? quat.lookAt(facing, up).multiply(this.tilt).multiply(quat.angleAxis(yaw, vec3.up()))
     const transform = this.object.getTransform()
     transform.setWorldPosition(center)
-    transform.setWorldRotation(quat.lookAt(facing, up).multiply(tilt))
-    transform.setWorldScale(vec3.one().uniformScale(Math.max(8, Math.min(60, distance * 0.21))))
+    transform.setWorldRotation(rotation)
+    transform.setWorldScale(vec3.one().uniformScale(anchored?.size ?? GuidedScanViewfinder.sizeAtDistance(distance)))
     this.object.enabled = true
+    const localView = rotation.invert().multiplyVec3(facing)
+    const side = anchored?.side
+    if (side === this.lastSide && this.lastView && localView.dot(this.lastView) > 0.99995) return
+
+    const target = side === undefined ? undefined : FACE_NORMALS[side]
+    for (const edge of this.edges) {
+      const depth = edge.midpoint.dot(localView)
+      const near = Math.max(0, Math.min(1, 0.5 + depth))
+      const opacity = FAR_OPACITY + (NEAR_OPACITY - FAR_OPACITY) * near * (0.65 + 0.35 * near)
+      const highlighted = target && edge.midpoint.dot(target) > 0.4
+      const alpha = !target ? opacity : highlighted ? Math.max(0.72, opacity) : opacity * 0.5
+      edge.pass.baseColor = new vec4(this.color.x, this.color.y, this.color.z, alpha)
+    }
+    this.lastView = localView
+    this.lastSide = side
   }
 
   hide(): void {
     this.object.enabled = false
   }
 
-  private face(z: number): Line[] {
-    const lowerLeft = new vec3(-HALF, -HALF, z)
-    const lowerRight = new vec3(HALF, -HALF, z)
-    const upperRight = new vec3(HALF, HALF, z)
-    const upperLeft = new vec3(-HALF, HALF, z)
-    return [
-      {start: lowerLeft, end: lowerRight},
-      {start: lowerRight, end: upperRight},
-      {start: upperRight, end: upperLeft},
-      {start: upperLeft, end: lowerLeft},
-    ]
-  }
-
-  private recedingEdges(near: number, far: number): Line[] {
-    const corners = [[-HALF, -HALF], [HALF, -HALF], [HALF, HALF], [-HALF, HALF]]
-    return corners.map(([x, y]) => ({
-      start: new vec3(x, y, near),
-      end: new vec3(x, y, far),
-    }))
-  }
-
-  private drawBand(band: number, lines: Line[], template: Material, color: vec4): void {
+  private drawEdges(lines: Line[], midpoint: vec3, template: Material): void {
     const mesh = new MeshBuilder([{name: "position", components: 3}, {name: "normal", components: 3}])
     mesh.topology = MeshTopology.Triangles
     mesh.indexType = MeshIndexType.UInt16
@@ -94,15 +101,15 @@ export class GuidedScanViewfinder {
     }
 
     mesh.updateMesh()
-    const visual = child("Viewfinder depth band " + (band + 1), this.object)
+    const visual = child("Wireframe edges " + (this.edges.length + 1), this.object)
       .createComponent("Component.RenderMeshVisual")
     visual.mesh = mesh.getMesh()
-    visual.setRenderOrder(24 - band)
+    visual.setRenderOrder(24)
     const material = template.clone()
     const pass = material.mainPass
-    pass.baseColor = new vec4(color.x, color.y, color.z, OPACITY[band])
     pass.blendMode = BlendMode.Normal
     pass.depthWrite = false
     visual.mainMaterial = material
+    this.edges.push({midpoint, pass})
   }
 }

@@ -14,6 +14,7 @@
   ScriptInputsDefault:
     tripo: true
     previewDemo: true
+    guideModel: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -21,6 +22,7 @@
       pipeMaterial: !<reference.Material> 96da39a0-c5ad-4680-b172-71a39915bbed
       tripo: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
       previewDemo: false
+      guideModel: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
   ScriptTypes:
     "":
       {}
