@@ -36,7 +36,7 @@ The exact hand-offs (types, methods, events) are in [INTEGRATION.md](INTEGRATION
 | 3 | Generation with Meshy, saving to Snap Cloud, download, file size | Harry | `harry/meshy-snapcloud` | `Scripts/Generation/`, `Scripts/Download/`, `/supabase/` | [02](components/02_Generation.md), [03](components/03_ModelDownload.md) |
 | 4 | Vertical wall detection + display of the model (any model for now) | Sofya | `sofya/portal` | `Scripts/Wall/` | [05](components/05_WallDetection.md) |
 | 5 | BLE link + haptics on the AtomS3R | Roland | `roland/ble-haptics` | `Scripts/Haptics/`, `/AtomS3Hack/` | [04](components/04_Haptics_AtomS3R.md) |
-| – | Glue: AppController, scene root, Demo mode, merging to `main` | Harry (proposed) | `main` | `Scripts/Core/` | [INTEGRATION](INTEGRATION.md) |
+| – | Glue: AppController, scene root, Demo mode, merging to `staging` and promoting to `main` | Harry (proposed) | `staging` | `Scripts/Core/` | [INTEGRATION](INTEGRATION.md) |
 
 ## What happens, step by step
 
@@ -63,8 +63,11 @@ The exact hand-offs (types, methods, events) are in [INTEGRATION.md](INTEGRATION
 - ✅ Meshy creates a shape from 4 photos when called from the Lens (`MeshyUploadTest` on the test panel).
 - ✅ The AtomS3R buzzes on a BLE write from Specs (compass firmware in `AtomS3Hack/`).
 - 🟨 Guided 4-view capture (`GuidedObjectScan`) is being reworked.
-- 🟨 The Meshy GLB (about 24 MB) downloads and shows on Specs, but only after a few retries. Making it smaller
-  and faster is Harry's first task.
+- ✅ GLB size fixed by settings: the shape is 0.73 MB (was 24 MB) and the skinned model 4.26 MB, with about 40 s of
+  generation in total (benchmarked from a laptop; not yet on Specs).
+- ✅ The Meshy key lives only in Snap Cloud. The old one was revoked after it leaked in this public repo.
+- ✅ The Snap Cloud pipeline works end to end from a laptop: 4 photos → shape → brick skin → both GLBs in our
+  bucket in about 65 s. Next: the same from Specs (test panel, `useSnapCloud`).
 - ⛔ Tripo is out of credits, so we use Meshy only.
 
 ## Read next

@@ -10,8 +10,9 @@
  *   │  ├─ Status   Text
  *   │  └─ RunButton  host for the UIKit Button
  *   └─ ModelSpot   where the downloaded GLB is placed (above the panel)
- * At runtime this script adds the Frame, Canvas, FlexLayout/FlexItems and the Button to those hosts.
- * Public surface: onRunPressed, setStatus, setPhotos, setBusy, modelSpot.
+ * At runtime this script adds the Frame, Canvas, FlexLayout/FlexItems and the Buttons. The Run button and a second
+ * "skin" button sit side by side on a runtime "Buttons" row (RunButton is moved into it), so the panel keeps its size.
+ * Public surface: onRunPressed, onSkinPressed, setStatus, setPhotos, setBusy, setRunLabel, setSkinLabel, modelSpot.
  */
 import {Button} from "UIKit.lspkg/Scripts/Components/Button/Button"
 import {ElementContent} from "UIKit.lspkg/Scripts/Components/Content/ElementContent"
@@ -24,8 +25,9 @@ import {CanvasController} from "UIKit.lspkg/Scripts/Utility/CanvasController"
 import WorldCameraFinderProvider from "InteractionKit.lspkg/Providers/CameraProvider/WorldCameraFinderProvider"
 import Event, {PublicApi} from "InteractionKit.lspkg/Utils/Event"
 
-const BUTTON_WIDTH = 20
+const BUTTON_WIDTH = 15
 const BUTTON_HEIGHT = 4.5
+const BUTTON_GAP = 1.5
 
 @component
 export class TripoTestPanelUI extends BaseScriptComponent {
@@ -71,17 +73,26 @@ export class TripoTestPanelUI extends BaseScriptComponent {
   sideOffsetCm: number = 42
 
   private readonly runPressedEvent = new Event<void>()
+  private readonly skinPressedEvent = new Event<void>()
   private button: Button | null = null
+  private skinButton: Button | null = null
   private built = false
   private cachedStatus = ""
   private cachedPhotos = ""
   private cachedBusy = false
   private runLabel = "Run test"
   private runContent: ElementContent | null = null
+  private skinLabel = "Skin only"
+  private skinContent: ElementContent | null = null
 
   /** Fires when the Run button is released. */
   public get onRunPressed(): PublicApi<void> {
     return this.runPressedEvent.publicApi()
+  }
+
+  /** Fires when the second (skin) button is released. */
+  public get onSkinPressed(): PublicApi<void> {
+    return this.skinPressedEvent.publicApi()
   }
 
   public setStatus(text: string): void {
@@ -94,10 +105,11 @@ export class TripoTestPanelUI extends BaseScriptComponent {
     if (this.photosText) this.photosText.text = text
   }
 
-  /** Greys out the Run button while a test is running. */
+  /** Greys out both buttons while a test is running. */
   public setBusy(busy: boolean): void {
     this.cachedBusy = busy
     if (this.button) this.button.inactive = busy
+    if (this.skinButton) this.skinButton.inactive = busy
   }
 
   public get modelParent(): SceneObject {
@@ -112,6 +124,12 @@ export class TripoTestPanelUI extends BaseScriptComponent {
   public setRunLabel(text: string): void {
     this.runLabel = text
     if (this.runContent) this.runContent.text = text
+  }
+
+  /** Second button label. Call before or after the build. */
+  public setSkinLabel(text: string): void {
+    this.skinLabel = text
+    if (this.skinContent) this.skinContent.text = text
   }
 
   onAwake(): void {
@@ -148,16 +166,24 @@ export class TripoTestPanelUI extends BaseScriptComponent {
     this.addItem(this.titleText.getSceneObject(), textWidth, 4)
     this.addItem(this.photosText.getSceneObject(), textWidth, 3)
     this.addItem(this.statusText.getSceneObject(), textWidth, 6)
-    this.addItem(this.runButtonHost, BUTTON_WIDTH, BUTTON_HEIGHT)
 
-    // Button: configure → initialize → content → events (UIKit lifecycle).
-    const button = this.runButtonHost.createComponent(Button.getTypeName()) as Button
-    button.setVariant({theme: "System3", shape: "Rectangle", style: "Primary"})
-    button.size = new vec3(BUTTON_WIDTH, BUTTON_HEIGHT, 1)
-    button.initialize()
-    this.runContent = addContentToElement(this.runButtonHost, {text: this.runLabel})
-    button.onTriggerUp.add(() => this.runPressedEvent.invoke())
-    this.button = button
+    // Buttons row (last in the column): Run on the left, Skin on the right, placed by hand inside the row.
+    const row = global.scene.createSceneObject("Buttons")
+    row.setParent(this.body)
+    this.runButtonHost.setParent(row)
+    const skinHost = global.scene.createSceneObject("SkinButton")
+    skinHost.setParent(row)
+    const half = (BUTTON_WIDTH + BUTTON_GAP) / 2
+    this.runButtonHost.getTransform().setLocalPosition(new vec3(-half, 0, 0))
+    skinHost.getTransform().setLocalPosition(new vec3(half, 0, 0))
+    this.addItem(row, BUTTON_WIDTH * 2 + BUTTON_GAP, BUTTON_HEIGHT)
+
+    const run = this.createButton(this.runButtonHost, "Primary", this.runLabel, this.runPressedEvent)
+    this.button = run.button
+    this.runContent = run.content
+    const skin = this.createButton(skinHost, "Secondary", this.skinLabel, this.skinPressedEvent)
+    this.skinButton = skin.button
+    this.skinContent = skin.content
     column.refreshChildren()
 
     // Frame last: it moves the authored children (Body, ModelSpot) under its content.
@@ -169,6 +195,22 @@ export class TripoTestPanelUI extends BaseScriptComponent {
     this.setStatus(this.cachedStatus)
     this.setPhotos(this.cachedPhotos)
     this.setBusy(this.cachedBusy)
+  }
+
+  /** UIKit lifecycle: configure → initialize → content → events. */
+  private createButton(
+    host: SceneObject,
+    style: "Primary" | "Secondary",
+    label: string,
+    pressed: Event<void>
+  ): {button: Button; content: ElementContent} {
+    const button = host.createComponent(Button.getTypeName()) as Button
+    button.setVariant({theme: "System3", shape: "Rectangle", style})
+    button.size = new vec3(BUTTON_WIDTH, BUTTON_HEIGHT, 1)
+    button.initialize()
+    const content = addContentToElement(host, {text: label})
+    button.onTriggerUp.add(() => pressed.invoke())
+    return {button, content}
   }
 
   private styleText(text: Text, size: number, width: number, height: number): void {

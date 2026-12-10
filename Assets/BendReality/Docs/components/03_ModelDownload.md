@@ -35,14 +35,23 @@ this.remoteMedia.loadResourceAsGltfAsset(resource, (gltf: GltfAsset) => {
 |---|---|
 | `ModelLoader.ts` | `load(url): Promise<SceneObject>`. Disables the object until it is normalised. Keeps the last model so it can be swapped |
 | `ModelNormalizer.ts` | Computes the combined AABB of all `RenderMeshVisual`s (`mesh.aabbMin/aabbMax` × world transform), re-centres the pivot (base-centre for the table, back-centre for the wall) and scales the longest side to `TUNING.model.targetSizeCm` |
-| `SkinPreview.ts` | `applyPreviewSkin(obj, skinTex)`: sets the triplanar material's `baseTex` on every RenderMeshVisual |
+| `SkinPreview.ts` | ✅ `applyPreviewSkin(obj, skinTex, material, {tiling?, blendSharpness?})`: gives every RenderMeshVisual a clone of the triplanar material showing `skinTex`. Returns how many meshes it skinned |
 
 ## Instant photo skin (triplanar)
-- Material `Assets/BendReality/Materials/TriplanarSkinPreview.mat`, a Shader Graph with a triplanar
-  projection (object space, so it doesn't swim when the model moves). Inputs: `baseTex`, `tiling` (default 2),
-  `blendSharpness`.
-- Applied as soon as the **shape** GLB arrives. The AI-skin GLB replaces the whole object later, and the
-  toggle keeps both loaded.
+- Material `Assets/BendReality/Materials/TriplanarSkinPreview.mat`, from the Shader Graph
+  `TriplanarSkinPreview.graphShader`: one code node (triplanar) into the PBR node. The projection is in object space, so it
+  doesn't swim when the model moves, and it's scaled to the mesh's own bounds, so `tiling` means "repeats across the
+  longest side" whatever units the GLB uses. +Y is up (glTF), so the photo stays upright on the sides and brick rows
+  stay level. The photo repeats mirrored, so a photo that isn't seamless has no hard seams.
+- Pass parameters: `baseTex`, `tiling` (default 2), `blendSharpness` (default 4: 1 soft, 16 hard),
+  `roughness` (default 0.85).
+- This is the **default skin**: applied in the same frame the **shape** GLB is instantiated, so the bare shape
+  is never drawn. Meshy's AI reskin is an optional upgrade: its GLB replaces the whole object later (the
+  toggle that keeps both loaded is still to do, W5).
+- Test panel (`MeshyUploadTest`): `skinPreviewMaterial`, `skinTiling`; `reuseGenerationId` downloads a stored
+  generation's shape for free. **Skin only** puts the photo skin on a stored shape, free: the shape on screen in place,
+  otherwise it downloads the shape first. `aiSkinUpgrade` (off by default) also sends the photo to Meshy after
+  Shape + skin, and turns the button into **AI skin only** (Meshy retexture, 10 credits).
 
 ## Rules
 - Download **straight away** when a URL arrives (signed URLs expire; Tripo's within minutes).
@@ -57,5 +66,5 @@ this.remoteMedia.loadResourceAsGltfAsset(resource, (gltf: GltfAsset) => {
 
 ## Done when
 - [ ] A Meshy test-mode GLB loads in Preview, centred, about 35 cm, with no console errors.
-- [ ] The photo skin shows on the untextured shape within 1 s of the download.
+- [x] The photo skin shows on the untextured shape within 1 s of the download (same frame, in Preview).
 - [ ] Swapping to the AI skin keeps the same pose and scale.

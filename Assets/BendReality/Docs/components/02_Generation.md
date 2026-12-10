@@ -72,16 +72,33 @@ CANCELED`), `progress` 0–100, `model_urls.glb`, `thumbnail_url`, `texture_urls
 **3. Skin:** `POST /openapi/v1/retexture` → `{ "result": "<taskId>" }` · 10 credits
 ```json
 { "input_task_id": "<shapeTaskId>",
-  "image_style_url": "<signed URL of captures/<id>/skin.jpg>",
-  "enable_pbr": false, "texture_resolution": "2k", "target_formats": ["glb"] }
+  "multiview_image_urls": ["data:image/png;base64,<skin photo>"],
+  "ai_model": "meshy-n1", "target_formats": ["glb"] }
 ```
-- The style image field is **`image_style_url`**. (`texture_image_url` belongs to multi-image-to-3d, not retexture.)
-- **UNVERIFIED:** whether `input_task_id` accepts a multi-image task. The docs only list text-to-3D, image-to-3D,
-  remesh and retexture tasks. If Meshy refuses it, send `model_url` set to our Snap Cloud URL of `shape.glb` instead.
-  Never send a Meshy URL as `model_url` later: once it expires, the call fails.
-- `enable_original_uv: false` (the default) makes new UVs. The shape-only GLB may not have any UVs.
+- ⚠️ **Send the skin as PNG.** Retexture fails JPEGs made by the Lens (`Base64.encodeTextureAsync`, tested from
+  Preview) with `invalid_input` after ~4 s, and stripping their metadata doesn't help. The same image as PNG works.
+  A failed task costs 0 credits. Shape photos as Lens JPEGs are fine.
+- ✅ **Use `meshy-n1` with the skin photo as a reference image (`multiview_image_urls`).** That's the only setting
+  in our tests where the photo's *pattern* wraps the shape. With `image_style_url`, the default model only took the
+  photo's colour palette. meshy-n1 produces base colour only; it doesn't allow `enable_pbr`.
+- ✅ **`input_task_id` works with a multi-image task** (checked 2026-12-10), and the retexture keeps our 20k-triangle
+  shape. `model_url` (our Snap Cloud copy of `shape.glb`) stays as a fallback. Never send a Meshy URL as `model_url`
+  later: once it expires, the call fails.
+- **The crop matters:** a tight crop of the pattern carried it across. The same photo uncropped didn't (see
+  [01 Skin](01_Capture.md#skin-capture-design)).
 
 **4. Poll:** `GET /openapi/v1/retexture/{id}`. Same fields as step 2.
+
+**Measured on 2026-12-10** (4 dog photos + a compass-dial skin; full table in `tools/meshy-bench/RESULTS.md`):
+shape **21 s**, 0.73 MB · skin **16 s**, 4.26 MB · about 40 s of generation per hybrid, 30 credits. One Meshy GLB
+download dropped mid-stream and worked on retry, so both the function and the Lens retry downloads. The settings are
+in code in `supabase/functions/meshy/meshy.ts`.
+
+**End to end through Snap Cloud** (laptop, `tools/meshy-bench/e2e-snapcloud.mjs`: 4 dog photos, and `brick.png`
+sent while the shape was generating). The `shape` call takes about 18 s (it uploads 2.8 MB to Meshy). The shape GLB was in our
+bucket 27 s after that, the queued skin started by itself 2 s later, and the final GLB arrived 48 s after the
+shape call: about 65 s in all, 0.73 MB + 3.99 MB. The brick came out as brick-red with a rough, brick-like surface
+all over, but not neat rows of bricks. A tighter crop with fewer, bigger bricks may carry more of the layout.
 
 Credits per hybrid: 20 (shape) + 10 (skin) = **30**. Meshy's free test key
 (`msy_dummy_api_key_for_test_mode_12345678`) returns sample results and costs nothing, so use it to test the pipeline.
@@ -98,36 +115,43 @@ us-east-1 (Snap Cloud rejected the EU regions), org "Lureo by Imvizar". Harry ha
 **Storage**
 | Bucket | Access | Paths |
 |---|---|---|
-| `captures` | private. Only the function reads it, and it gives Meshy short-lived signed URLs | `captures/<generationId>/{front,left,back,right,skin}.jpg` |
+| `captures` | private. Only the function uses it: a record of what was sent (Meshy gets the photos inline as data URIs) | `captures/<generationId>/{front,left,back,right}.jpg`, `skin.png` |
 | `models` | **public read** (created public; a public URL alone doesn't make a bucket public). Only the function writes | `models/<generationId>/{shape,skin}.glb`, `thumb.png` |
 
-**Table `generations`**: `id uuid pk`, `created_at`, `user_id uuid default auth.uid()`, `status text`
-(`shape_running | shape_ready | skin_queued | skin_running | done | failed`), `shape_task_id`, `skin_task_id`,
-`shape_glb_path`, `skin_glb_path`, `shape_glb_bytes`, `skin_glb_bytes`, `error`, `timings jsonb`.
-RLS is on. Users can select their own rows. All writes go through the function (service role).
+**Table `generations`**: one row per hybrid. Task ids, storage paths, GLB sizes, `progress`, `error`, `timings`.
+`status` only moves forward: `shape_starting → shape_running → shape_copying → shape_ready → skin_starting →
+skin_running → skin_copying → done`, or `failed`. RLS is on with no policies, so only the function (service role)
+can read or write it. `reserve_generation()` is callable by the service role only.
 
-**Edge function `meshy`** (Deno). It reads `MESHY_API_KEY` from its secrets and requires a signed-in user.
+**Edge function `meshy`** (Deno, deployed). It reads `MESHY_API_KEY` from its secrets. JWT verification is on, so
+calls need the project's public anon key; without it they get 401.
 | Action | Input | Does | Returns |
 |---|---|---|---|
-| `shape` | `images: base64[]` (front, left, back, right) | Saves the photos, inserts a row, calls multi-image-to-3d | `{generationId, taskId}` |
-| `skin` | `generationId`, `image: base64` | Saves the skin. Starts the retexture if the shape is done, otherwise marks it `skin_queued` | `{queued: boolean}` |
-| `status` | `generationId` | Checks Meshy **once** for the active task. When a task finishes, streams its GLB into `models/`, records the bytes, and starts a queued retexture | `{phase, status, progress, shapeUrl?, skinUrl?, error?}` |
+| `shape` | `images: base64[]` (front, left, back, right) | Reserves a row (caps below), calls multi-image-to-3d, saves the photos | `{generationId}` |
+| `skin` | `generationId`, `image: base64` | Saves the skin. Starts the retexture if the shape is ready, otherwise it waits for it | status view |
+| `status` | `generationId` | Checks Meshy **once**. When a task finishes, copies its GLB into `models/` and starts a waiting retexture | `{status, shape:{state, progress, url?}, skin:{…}, error?}` |
+| `reskin` | `image: base64`, `fromGenerationId` | Skin only (testing): a new generation that reuses that generation's stored shape and starts the retexture. 10 credits, ~20 s. No "latest" fallback: the anon key is public, so that would hand anyone the newest model | status view + `reskinOf` |
 
 - Each call has to stay within the limits: **2 s CPU** (async I/O doesn't count), 150 s wall clock, 256 MB.
   So the function never waits for Meshy. The Lens polls `status` every 3 s.
-- Request size: 4 photos × ~300 KB base64 ≈ 1.2 MB. The body limit isn't documented. If we get a 413, the
-  Lens uploads the photos to `captures/` with `SupabaseClient` storage first and sends the paths instead.
-- Abuse guard: the anon key ends up in a public repo, so the function caps generations per user (e.g. 10 an hour).
-  Pause the project after the event.
+- Request size: the 4 test photos make a 2.76 MB request, accepted. Meshy takes 15–18 s to accept them.
+- Paid steps can't run twice: each step claims the row (a conditional update on `status`) and writes its result only
+  if it still holds the claim. A retexture start that dies becomes `failed` rather than being retried.
+- **Abuse guard.** The anon key is in this public repo, so anyone can call the function. The caps are **30 generations
+  an hour and 60 a day**, counted under a lock before Meshy is called (secrets `MAX_GENERATIONS_PER_HOUR`,
+  `MAX_GENERATIONS_PER_DAY`). Each generation spends at most 30 credits, so the worst case is 1,800 credits a day.
+  There is no per-user sign-in yet: that needs Snap sign-in on the Lens. Pause the project after the event.
 - Limits to remember: **50 MB per file**, 1 GB of storage in total, 500k function calls, 2 projects per account (we now
   use both).
 
 ## Lens side
-- Package **`SupabaseClient`**: install it on `main` (see [INTEGRATION §5](../INTEGRATION.md#5-lens-studio-files-the-hard-part)). The
-  credentials asset goes in `Assets/BendReality/SnapCloud/`. It holds only the public anon key. Sign in anonymously
-  (turn Anonymous on in the Snap Cloud dashboard), and check `error` before `data` on every call.
-- `SnapCloudProvider.ts` implements `IGenerationProvider` by calling the function. Keep `MeshyProvider.ts`
-  (direct to Meshy) for quick tests with the free test key.
+- **No package needed.** `SnapCloudProvider.ts` ✅ calls the function with `InternetModule.fetch` and the project's
+  public anon key from `Scripts/Generation/SnapCloudConfig.ts`. Add `SupabaseClient` only if we later need auth or
+  realtime.
+- The test panel (`MeshyUploadTest` on `BR_TripoTestPanel`) uses it by default (`useSnapCloud`). Set `skinPhoto`
+  to test the skin as well. The skin is sent as PNG (see the ⚠️ under step 3). Two buttons: **Shape + skin** (the
+  full run, 30 credits) and **Skin only** (retextures `reskinGenerationId`, else the last shape this Lens showed, kept in
+  persistent storage: 10 credits, ~20 s). Laptop equivalent: `tools/meshy-bench/e2e-snapcloud.mjs --reskin --from <id>`. `MeshyProvider.ts` (direct to Meshy) stays for quick tests with the free test key.
 - `GenerationService.ts` exposes this public surface (everyone codes against it):
   ```ts
   startShape(views: CapturedView[]): void   // right after the 4th view
@@ -144,20 +168,18 @@ hackathon wifi, memory, frame rate), not about whether it loads at all.
 
 **Budget:** shape GLB ≤ 2 MB, final GLB ≤ 10 MB (SPEC §5), ≤ 30k triangles. Snap Cloud's hard cap is 50 MB per file.
 
-The size comes from two places: **textures** (Meshy's smallest option is 2K; PBR adds metallic, roughness and normal
-maps on top of the base colour) and **polycount** (without `should_remesh`, you get the raw high-poly mesh). Try
-these levers in order. Measure after each one; the function logs `*_glb_bytes`, and `MeshyUploadTest` logs the
-file size.
-1. **Shape stage:** `should_texture:false` + `should_remesh:true` + `target_polycount:20000`. No textures at all,
-   so we expect about 1 MB (an estimate; measure it).
-2. **Skin stage:** `enable_pbr:false` (base colour only), `texture_resolution:"2k"`, `target_formats:["glb"]`.
-   That's one 2K texture plus the mesh. We expect a few MB; measure it.
-3. **Still too big:** Meshy Remesh, `POST /openapi/v1/remesh` (5 credits), with a lower `target_polycount` or
-   `decimation_mode` 3 or 4. **UNVERIFIED:** whether it keeps the textures. Test it once.
-4. **Our own optimiser, on a laptop, for demo and pre-made models only:** glTF Transform. For example:
-   `npx @gltf-transform/cli resize in.glb a.glb --width 1024 --height 1024`, then `jpeg`, `weld`, and
-   `simplify --ratio 0.5`. Check `--help` for each command. This can't run in the edge function (2 s of CPU, and no
-   `sharp` or `libvips`). Avoid Draco and meshopt compression unless we confirm the Specs GLB loader reads them.
+✅ **Solved by settings.** The 24 MB came from the **polycount**, not the textures. Meshy's raw output for our
+4 photos is **863k triangles and 19.75 MB with no texture at all**. Remeshing to 20k triangles makes it 0.73 MB.
+| Stage | Settings | Size |
+|---|---|---|
+| Shape | `should_texture:false`, `should_remesh:true`, `target_polycount:20000` | **0.73 MB** |
+| Skin | meshy-n1 retexture (one 2K base-colour PNG + the same 20k mesh) | **4.26 MB** |
+
+If we ever need smaller files (for demo or pre-made models), use glTF Transform on a laptop. It took the skin GLB
+from 4.26 MB to 1.14 MB (PNG → JPEG; pass `--formats "*"`, or `jpeg` skips PNGs), 0.83 MB (plus a resize to
+1024), and 0.50 MB (plus `weld` and `simplify` to 10k). It still validates, and the pattern still shows.
+Commands are in `tools/meshy-bench/RESULTS.md`. This can't run in the edge function (2 s of CPU, no `sharp`).
+Avoid Draco and meshopt compression unless we confirm the Specs GLB loader reads them.
 
 ## Build order (Harry)
 Task IDs match [TASKS.md](../TASKS.md#3-generation-download-snap-cloud-harry).
@@ -174,4 +196,5 @@ Task IDs match [TASKS.md](../TASKS.md#3-generation-download-snap-cloud-harry).
 - [ ] Test photos → shape GLB in Snap Cloud (≤ 2 MB) → loaded in Preview, logging `[BR] model ready Shape`.
 - [ ] A skin submitted *during* shape generation is queued and applied automatically. The final GLB is ≤ 10 MB.
 - [ ] The Meshy key exists only as a Snap Cloud secret: `grep -r msy_ Assets` finds nothing but the public test key.
-- [ ] Measured times are written here: shape ___ s, skin ___ s, total from the 4th photo ___ s.
+- [x] Meshy times measured from a laptop: shape 21 s, skin 16 s. Still to measure: the total from the 4th photo
+      to the model on Specs, ___ s.

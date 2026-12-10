@@ -1,0 +1,250 @@
+SchemaVersion: 1
+Nodes:
+  ChildNodes:
+    Node0:
+      DependencyIndex: 0
+      LevelID: 1
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        PixelSize:
+          IOType: 1
+          Variable: [0.0, 0.0]
+        ScriptName:
+          String: baseTex
+        Texture:
+          ClassType2: TEXTURE_OBJECT_2D
+          IOType: 1
+        TextureSize:
+          IOType: 1
+          Variable: [0.0, 0.0]
+        Title:
+          String: Skin Photo
+        Tooltip:
+          String: The cropped skin photo, projected onto the model from three sides
+      PositionX: -720
+      PositionY: 0
+      TemplateID: nodes_inputs_parameters_texture2d_object
+      TemplateVersionMinor: 1
+      Title1: Texture 2D Object Parameter
+      Title2: Skin Photo
+    Node1:
+      DependencyIndex: 1
+      LevelID: 2
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Default:
+          Variable: [2.0, 2.0, 2.0, 2.0]
+        EnableMax:
+          Variable: true
+        EnableMin:
+          Variable: true
+        Max:
+          Variable: 12.0
+        Min:
+          Variable: 0.25
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: tiling
+        SortIndex:
+          Variable: 1
+        Title:
+          String: Tiling
+        Tooltip:
+          String: How many times the photo repeats across the model's longest side
+      PositionX: -720
+      PositionY: 140
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: Tiling
+    Node2:
+      DependencyIndex: 2
+      LevelID: 3
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Default:
+          Variable: [4.0, 4.0, 4.0, 4.0]
+        EnableMax:
+          Variable: true
+        EnableMin:
+          Variable: true
+        Max:
+          Variable: 16.0
+        Min:
+          Variable: 1.0
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: blendSharpness
+        SortIndex:
+          Variable: 2
+        Title:
+          String: Blend Sharpness
+        Tooltip:
+          String: "How sharply the three projections meet: 1 = soft, 16 = hard edges"
+      PositionX: -720
+      PositionY: 280
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: Blend Sharpness
+    Node3:
+      DependencyIndex: 3
+      LevelID: 4
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Default:
+          Variable: [0.85, 0.85, 0.85, 0.85]
+        EnableMax:
+          Variable: true
+        EnableMin:
+          Variable: true
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: roughness
+        SortIndex:
+          Variable: 3
+        Title:
+          String: Roughness
+      PositionX: -720
+      PositionY: 420
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: Roughness
+    Node4:
+      DependencyIndex: 4
+      LevelID: 5
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Code:
+          ClassType1: TEXT
+          String: |-
+            input_texture_2d skinTex;
+            input_float tiling;
+            input_float sharpness;
+            output_vec3 albedo;
+
+            // Mirrored repeat: a photo that isn't seamless meets its mirror image, so there is no hard seam.
+            vec2 mirrorRepeat(vec2 uv)
+            {
+            	return 1.0 - abs(1.0 - mod(uv, 2.0));
+            }
+
+            void main()
+            {
+            	// Object space, so the skin moves with the model. Scaled to the mesh bounds, so tiling means
+            	// "repeats across the longest side" whatever units the GLB uses.
+            	vec3 boundsMin = system.getAABBMinLocal();
+            	vec3 boundsSize = system.getAABBMaxLocal() - boundsMin;
+            	float longest = max(max(boundsSize.x, boundsSize.y), max(boundsSize.z, 0.0001));
+            	vec3 p = (system.getSurfacePositionObjectSpace() - boundsMin) / longest * tiling;
+
+            	vec3 n = normalize(system.getSurfaceNormalObjectSpace());
+            	vec3 w = pow(abs(n), vec3(max(sharpness, 1.0)));
+            	w /= max(w.x + w.y + w.z, 0.0001);
+
+            	// Keep the photo's proportions: one repeat is the image width, the height follows its aspect.
+            	vec2 size = skinTex.textureSize();
+            	vec2 k = vec2(1.0, size.y > 0.0 ? size.x / size.y : 1.0);
+
+            	// +Y is up in a glTF, so the photo stays upright on the sides (brick rows stay level).
+            	vec3 sideX = skinTex.sample(mirrorRepeat(p.zy * k)).rgb;
+            	vec3 top = skinTex.sample(mirrorRepeat(p.xz * k)).rgb;
+            	vec3 sideZ = skinTex.sample(mirrorRepeat(p.xy * k)).rgb;
+            	albedo = sideX * w.x + top * w.y + sideZ * w.z;
+            }
+        Stage:
+          ItemIndex: 1
+          ItemList: "Vertex : Pixel"
+        Title:
+          ClassType1: STRING
+          String: Triplanar Skin
+        albedo:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0]
+        ngs_Height:
+          Variable: 400
+        ngs_Version:
+          String: 0.1.0
+        sharpness:
+          Connection0:
+            NodeLevelID: 3
+            PortID: Output
+          Variable: 4.0
+        skinTex:
+          ClassType2: TEXTURE_OBJECT_2D
+          Connection0:
+            NodeLevelID: 1
+            PortID: Texture
+        tiling:
+          Connection0:
+            NodeLevelID: 2
+            PortID: Output
+          Variable: 2.0
+      PositionX: -420
+      PositionY: 80
+      TemplateID: node_util_custom
+      TemplateVersionMinor: 2
+      Title1: Triplanar Skin
+    Node5:
+      DependencyIndex: 5
+      LevelID: 6
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Albedo:
+          ClassType1: COLOR
+          Connection0:
+            NodeLevelID: 5
+            PortID: albedo
+          Variable: [1.0, 1.0, 1.0, 1.0]
+        Output:
+          ClassType1: COLOR
+          IOType: 1
+          Variable: [1.0, 1.0, 1.0, 1.0]
+        Roughness:
+          Connection0:
+            NodeLevelID: 4
+            PortID: Output
+          Variable: 0.85
+      PositionX: -100
+      PositionY: 120
+      TemplateID: nodes_main_material_brdf
+      Title1: PBR ( Lighting )
+      Title2: Diffuse and Specular
+    Node6:
+      DependencyIndex: 6
+      LevelID: 7
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        FinalColor:
+          ClassType1: COLOR
+          Connection0:
+            NodeLevelID: 6
+            PortID: Output
+          Variable: [1.0, 1.0, 1.0, 1.0]
+      PositionX: 200
+      PositionY: 120
+      TemplateID: nodes_main_graph
+      Title1: Shader
+      Title2: 3D
+  IsSubGraph0: true
+  IsSubGraph1: true
+  IsSubGraph2: true
+  IsSubGraph3: true
+  LevelID: 0
+  NodeType: 3
+  PositionX: 0
+  PositionY: 0
+  TemplateID: nodes_main_subgraph
+  Title1: ""
+SystemID: dev.snap.shaders

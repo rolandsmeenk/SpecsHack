@@ -16,7 +16,7 @@ appears **on the wall**.
 | 3 Generation (Meshy), Snap Cloud storage, download, file size | Harry | `harry/meshy-snapcloud` |
 | 4 Vertical wall detection + model display | Sofya | `sofya/portal` |
 | 5 BLE + haptics (AtomS3R) | Roland | `roland/ble-haptics` |
-| Glue: AppController, scene, merging to `main` | Harry (proposed) | `main` |
+| Glue: AppController, scene, merging to `staging` (→ `main`) | Harry (proposed) | `staging` |
 
 ## Docs in this folder
 
@@ -67,4 +67,4 @@ Change it on purpose and tell the team, because everyone depends on it.
 - Every module needs an **editor mock path**, because camera, BLE and real wall hits only work on device.
 - Check `.lscollab-team.md` before building something a teammate may already have made.
 - No API keys in the project: the repo is public. The Meshy key lives only in Snap Cloud.
-- Read [INTEGRATION.md](INTEGRATION.md) before your first merge to `main`.
+- Read [INTEGRATION.md](INTEGRATION.md) before your first merge. PRs go into `staging`; `main` only gets `staging` once it works on device.

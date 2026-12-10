@@ -74,7 +74,7 @@ Haptic cues by stage: `Generating` → `Generating` (optional slow breath). `Rea
 | SkinCapture | Julia | `Scripts/SkinCapture/SkinCapture.ts` | `begin()`, `onComplete: Event<SkinCapture>` |
 | GenerationService | Harry | `Scripts/Generation/GenerationService.ts` | `startShape(views)`, `submitSkin(skin)`, `cancel()`, `onJobUpdate: Event<GenerationJob>`, `onModelReady: Event<ModelResult>` (Shape, then Skin), `onError: Event<string>` |
 | IGenerationProvider | Harry | `Scripts/Generation/*Provider.ts` | see `BendRealityTypes.ts`. `SnapCloudProvider` (default), `MeshyProvider` (direct), `DemoProvider` |
-| ModelLoader | Harry | `Scripts/Download/ModelLoader.ts` | `load(url, generationId, phase): Promise<ModelResult>`, `applyPreviewSkin(obj, skinTex)` |
+| ModelLoader | Harry | `Scripts/Download/ModelLoader.ts` | `load(url, generationId, phase): Promise<ModelResult>`; `applyPreviewSkin(obj, skinTex, material)` is in `Scripts/Download/SkinPreview.ts` |
 | WallFinder | Sofya | `Scripts/Wall/WallFinder.ts` | `startScan()`, `stopScan()`, `onWallSample: Event<WallSample>`, `onLockChanged: Event<boolean>` |
 | WallPlacer | Sofya | `Scripts/Wall/WallPlacer.ts` | `beginGhost(model: SceneObject, sizeCm: vec3)`, `swapModel(model)` (keeps the pose), `place(): boolean` |
 | HapticsLink | Roland | `Scripts/Haptics/HapticsLink.ts` | `connect()`, `isConnected`, `onConnectionChanged: Event<boolean>`, `send(cmd: HapticMessage)` |

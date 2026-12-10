@@ -11,7 +11,6 @@
     - 12223ed1-b681-43be-a4c3-cbe340b176c0: 12223ed1-b681-43be-5b3c-341cbf4e893f
     - 25506a5c-2673-480f-8e41-106977b74db5: 25506a5c-2673-480f-71be-ef968848b24a
     - 35183a84-056a-43f0-abdb-675da3effee6: 35183a84-056a-43f0-5424-98a25c100119
-    - 378b6ad2-eacb-4134-b860-3613b19c093f: 0522c963-c76f-4095-8604-2a55791fba93
     - 49243691-84c8-41cd-8334-43c02ef65cd9: 49243691-84c8-41cd-7ccb-bc3fd109a326
     - 7361c11a-91e3-4946-848b-d6359ee82df6: 7361c11a-91e3-4946-7b74-29ca6117d209
     - 7bdd34c7-86b2-4ab7-9fb8-363b450587ce: 7bdd34c7-86b2-4ab7-6047-c9c4bafa7831
@@ -57,6 +56,7 @@
   Enabled: true
   ScriptAsset: !<reference> 565385c6-23b7-4193-bc4b-35a469ee0888
   ScriptInputsDefault:
+    useSnapCloud: true
     meshyApiKey: true
     useMeshyTestKey: true
     apiVersion: true
@@ -68,6 +68,12 @@
     leftPhoto: true
     backPhoto: true
     rightPhoto: true
+    skinPhoto: true
+    skinPreviewMaterial: true
+    skinTiling: true
+    aiSkinUpgrade: true
+    reuseGenerationId: true
+    reskinGenerationId: true
     gltfMaterial: true
     modelSizeCm: true
     spin: true
@@ -75,6 +81,7 @@
     {}
   ScriptInputs:
     "":
+      useSnapCloud: true
       meshyApiKey: ""
       useMeshyTestKey: false
       apiVersion: v1
@@ -86,6 +93,12 @@
       leftPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       backPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       rightPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      skinPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      skinPreviewMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      skinTiling: !<float> 2.000000
+      aiSkinUpgrade: false
+      reuseGenerationId: ""
+      reskinGenerationId: ""
       gltfMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       modelSizeCm: !<float> 30.000000
       spin: true
