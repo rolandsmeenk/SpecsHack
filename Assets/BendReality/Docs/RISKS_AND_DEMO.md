@@ -4,7 +4,7 @@
 | ID | Question | How | Pass |
 |---|---|---|---|
 | **S1** | Do Camera + Internet + BLE work **together** in one Lens on our Specs? | Experimental APIs on. A throwaway script: start a CaptureSession and take 1 capture, then `fetch` any https URL, then BLE Ping (SpecsBleTest) | all 3 log success on device |
-| **S2** | Does Meshy v2 accept our request, and how long does it take? | curl with the test key → then a real key with 4 phone photos (data URIs) → retexture with a skin photo | task IDs + GLB URL; times written in 02 |
+| **S2** | Does Meshy accept our request, and how long does it take? | curl with the test key → then a real key with 4 phone photos (data URIs) → retexture with a skin photo | task IDs + GLB URL; times written in 02. **Status:** photos → shape → GLB on Specs works (v1). The GLB is 24 MB and needs a few retries. Retexture not yet tried |
 | **S3** | How far away can World Query see a wall? | log `distance` + `normal.y` while walking back from a wall | vertical hits out to ≥ 3 m |
 | **S4** | Can the AtomS3R vibrate on command? | flash the Esp32 receiver + motor; Ping from the Lens | buzz |
 
@@ -17,7 +17,10 @@
 | Multi-view result is a poor match (busy background, shiny objects) | M | Med | Plain background, matte object, the 70% crop; test objects early (X1) |
 | Hackathon wifi is slow or blocks the API | M | High | Phone hotspot; Demo mode with a bundled GLB; backup video |
 | World Query range is too short for the "walk to the wall" build-up | M | Med | Start pulses at the first vertical hit; demo from about 4 m away |
-| API key leaks through the scene file or git | M | Med | Test key in dev; proxy for the real key; rotate after the event |
+| API key leaks through the scene file or git | **Happened** | Med | A real Meshy key is in `Scene.scene` on a public repo. Rotate it now. From now on the key lives only as a Snap Cloud secret |
+| GLB too big: 24 MB loads on Specs, but slowly and only after retries | H | High | Shape-only first (no texture, remeshed), base colour only for the skin, measure every file. See 02 §File size |
+| A merge breaks `Scene.scene` (no Lens Studio merge driver set up) | M | High | Features live in prefabs. Never hand-merge the scene. Smoke test after every merge (INTEGRATION.md) |
+| Meshy deletes outputs after ≤ 3 days, and its URLs expire | H | Low | The Snap Cloud function copies every GLB into our `models` bucket as soon as it's done |
 | BLE disconnects mid-demo | M | Low | Reconnect with backoff; firmware failsafe stop; audio fallback |
 | Request too big (4 × base64) | L | Med | Drop `stillOutputPx` to 768; send 3 views |
 | Specs overheats or drops frames during capture | L | Med | 1024 px stills, stop the camera session after capture, no streaming camera |
@@ -39,6 +42,6 @@ still runs live. If the device fails: the backup video.
 ## Pre-demo checklist
 - [ ] Specs charged, Lens pushed, Experimental APIs on
 - [ ] AtomS3R charged, advertising, motor strapped on
-- [ ] Hotspot on, Meshy credits topped up, proxy up (if used)
+- [ ] Hotspot on, Meshy credits topped up, Snap Cloud project active (not paused)
 - [ ] Demo objects on a plain table, wall within about 5 m of the start spot with clear space
 - [ ] Demo mode tested in the last hour

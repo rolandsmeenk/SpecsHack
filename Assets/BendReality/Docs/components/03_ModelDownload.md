@@ -1,10 +1,20 @@
 # 03 Model download + display
 
-Folder: `Assets/BendReality/Scripts/Download/` · Owner: ____ · Spec: F4
+Folder: `Assets/BendReality/Scripts/Download/` · Owner: **Harry** (download, normalise, hand-off) · Showing and placing
+the model belongs to **Sofya** ([05](05_WallDetection.md)) · Spec: F4
 
 ## Goal
-Turn a GLB URL into a centred, 35 cm SceneObject under `BR_ModelRoot`, first with the **photo skin**
-(instant) and later with the **AI skin**.
+Turn a Snap Cloud GLB URL into a centred, 35 cm SceneObject under `BR_ModelRoot`, and hand it over as a `ModelResult`
+(see [INTEGRATION §3](../INTEGRATION.md#3-the-plug-points)). That happens twice: first the untextured **shape** (with the
+photo skin as an instant preview), then the **AI skin** model.
+
+URLs come from our `models` bucket (`models/<generationId>/shape.glb`, then `skin.glb`). They're public and stable,
+unlike Meshy's signed URLs, which expire.
+
+## Download status (G0)
+A 24 MB Meshy GLB loads on Specs with `RemoteMediaModule`, but only after a few retries. Keep the retry logic from
+`MeshyUploadTest.downloadWithRetry` (check the file, retry with a fresh URL), and log the size and time of every
+download. Smaller files ([02 §File size](02_Generation.md#file-size-the-25-mb-problem)) should make retries rare.
 
 ## Key APIs (checked against `Support/StudioLib.d.ts`)
 ```ts
@@ -37,8 +47,8 @@ this.remoteMedia.loadResourceAsGltfAsset(resource, (gltf: GltfAsset) => {
 ## Rules
 - Download **straight away** when a URL arrives (signed URLs expire; Tripo's within minutes).
 - Wrap the instantiated GLB in our own parent, `BR_Model_<n>`, so normalising never edits GLB nodes.
-- Add IK `Interactable` + `InteractableManipulation` + a box collider sized to the normalised AABB, so the
-  model can be grabbed after placement.
+- Fill in `ModelResult.sizeCm` (the normalised bounds), so Sofya can size colliders and offset from the wall. Grabbing
+  (IK `Interactable` + `InteractableManipulation`) is Sofya's part, in display.
 - Cap: if the GLB has over 100k triangles or takes over 20 s, log a warning (perf).
 
 ## Editor mock

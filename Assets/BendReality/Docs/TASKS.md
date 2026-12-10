@@ -1,79 +1,107 @@
 # Task board
 
-Status: ⬜ todo · 🟨 doing · ✅ done · ⛔ blocked. Put your name in **Owner** when you take a task.
-Keep tasks small (≤ 2 h). Update this file as you go; it syncs to everyone.
+Status: ⬜ todo · 🟨 doing · ✅ done · ⛔ blocked. Keep tasks small (≤ 2 h). Update your own section as you go.
+How branches and merging work: [INTEGRATION.md](INTEGRATION.md). The big picture: [OVERVIEW.md](OVERVIEW.md).
+
+## Team
+| Feature | Owner | Branch |
+|---|---|---|
+| 1 Shape capture (4 views + UX flow) | Liam | `liam/shape-capture` |
+| 2 Skin capture + crop | Julia | `julia/skin-capture` |
+| 3 Generation (Meshy), Snap Cloud, download, file size | Harry | `harry/meshy-snapcloud` |
+| 4 Vertical wall detection + model display | Sofya | `sofya/portal` |
+| 5 BLE + haptics (AtomS3R) | Roland | `roland/ble-haptics` |
+| Glue / integration on `main` | Harry (proposed) | `main` |
 
 ## Milestones
 | ID | Milestone | Proves | Target |
 |---|---|---|---|
 | **M0** | Spikes pass (S1–S4 in RISKS_AND_DEMO.md) | the platform can do this at all | hour 0–2 |
-| **M1** | Vertical slice: bundled photos → Meshy → GLB on a wall in Preview | the pipeline end to end | hour 4 |
-| **M2** | Real capture on device (shape + skin) | the camera flow | hour 8 |
+| **M1** | Vertical slice: bundled photos → Snap Cloud → Meshy → GLB on a wall in Preview | the pipeline end to end | hour 4 |
+| **M2** | Real capture on device (shape + skin), feeding generation | the camera flow | hour 8 |
 | **M3** | Haptics + wall finder on device | the "find the wall" moment | hour 12 |
 | **M4** | Polish, Demo mode, backup video, rehearsal ×3 | a demo we can rely on | final hours |
 
-## Core
+## Core / integration (Harry, proposed)
 | # | Task | Owner | Status | Notes |
 |---|---|---|---|---|
-| C1 | `BendRealityTypes.ts` shared contracts | Claude | ✅ | `Scripts/Core/`; tell the team before changing |
-| C2 | `AppController.ts` state machine + `onStageChanged` | | ⬜ | the only writer of `AppStage` |
-| C3 | Scene root `BendReality` + `BR_*` children (ARCHITECTURE §5) | | ⬜ | after C2 |
-| C4 | Project settings: Experimental APIs / Extended Permissions on | | ⬜ | needed for S1 |
+| C1 | `BendRealityTypes.ts` shared contracts | Claude | ✅ | `Scripts/Core/`. Change it only on `main`, and tell the team |
+| T1 | Contract additions: `ModelResult`, the `GenerationService` API (`startShape` / `submitSkin` / `onModelReady`) | Harry | ⬜ | **first**, in its own PR to `main` ([INTEGRATION §3](INTEGRATION.md#3-the-plug-points)) |
+| C2 | `AppController.ts` state machine + `onStageChanged` + `[BR]` hand-off logs | Harry | ⬜ | the only writer of `AppStage` |
+| C3 | Scene root `BendReality` + one prefab slot per feature (ARCHITECTURE §5) | Harry | ⬜ | after C2 |
+| C4 | Project settings: Experimental APIs / Extended Permissions on | | ⬜ | needed for S1; change it on `main` |
+| C5 | Install the `SupabaseClient` package on `main` | Harry | ⬜ | announce it; nobody else installs it |
+| C6 | Merge guide + smoke test | Harry | ✅ | [INTEGRATION.md](INTEGRATION.md) |
 
-## Capture (01)
+## 1 Shape capture (Liam)
 | # | Task | Owner | Status | Notes |
 |---|---|---|---|---|
-| P1 | `CameraStillCapture.ts` (CaptureSession, crop, mock) | | ⬜ | |
-| P2 | `ImageEncoder.ts` (base64 JPEG) | | ⬜ | |
-| P3 | Test photos: 4 shape + 1 skin into `Textures/TestPhotos/` | Harry | 🟨 | dog_front/left/back/right.jpg (shape); skin photo still needed |
-| P4 | `CaptureRing` + `ViewMarker` prefabs | | ⬜ | |
-| P5 | `ShapeCaptureGuide.ts` (anchor, bearings, auto capture) | | ⬜ | |
-| P6 | `SkinCapture.ts` + `SkinCropFrame` prefab | | ⬜ | |
+| P1 | Still capture session (CaptureSession, crop, mock) | Liam | 🟨 | currently inside `GuidedObjectScan.ts` |
+| P2 | `ImageEncoder.ts` (base64 JPEG) | Claude | ✅ | shared: call it, don't change it |
+| P3 | Test photos: 4 shape photos in `Textures/TestPhotos/` | Harry | ✅ | `dog_front/left/back/right.jpg` |
+| P4 | Capture ring / view markers / viewfinder | Liam | 🟨 | `GuidedScanViewfinder.ts`, `GuidedScanPipe.ts` |
+| P5 | Guided 4-view flow + UX (`GuidedObjectScan.ts`) | Liam | 🟨 | redoing the capture instructions |
+| P7 | Hand-off: fire `onComplete(views)` → AppController → `startShape`, **as soon as the 4th photo is taken** | Liam | ⬜ | replaces the `tripo: TripoUploadTest` input; after T1 |
 
-## Generation (02)
+## 2 Skin capture + crop (Julia)
 | # | Task | Owner | Status | Notes |
 |---|---|---|---|---|
-| G1 | Spike S2: Meshy test-key call (curl/Postman first, then the Lens) | | ⬜ | record the response shapes in 02 |
-| G2 | `HttpJson.ts` + `MeshyProvider.ts` (multi-image → 3D, data-URI images, v1/v2 polling) | Claude | 🟨 | compiles; live call untested. Retexture (`startSkin`) unverified |
-| G3 | `GenerationService.ts` (pipeline, polling, timeout) | | ⬜ | |
-| G4 | `DemoProvider.ts` + `Models/DemoHybrid.glb` | | ⬜ | demo insurance |
-| G5 | Decide the key handling (A/B/C) and build the proxy if B | | ⬜ | |
-| G6 | `MeshyUploadTest.ts` on the `Prefabs/TripoTestPanel` panel (scene: `BR_TripoTestPanel`, UI in `Scripts/UI/TripoTestPanelUI.ts`). `TripoUploadTest` stays on the panel but is disabled (Tripo: 403 insufficient balance) | Claude | 🟨 | runs in Preview; needs a Meshy key (or the test-key toggle). GuidedObjectScan still looks for `TripoUploadTest`: switch it to `MeshyUploadTest` (same `hasUploadCredentials` / `submitCapturedViews`) |
+| P6 | `SkinCapture.ts` + `SkinCropFrame` prefab | Julia | ⬜ | `Scripts/SkinCapture/`. Use the camera's per-shot crop (01 §Skin) |
+| S2 | Adjustable crop frame (pinch-drag a corner) | Julia | ⬜ | stretch |
+| S3 | Use / Retake, then hand off: `onComplete(skin)` → AppController → `submitSkin` | Julia | ⬜ | after T1. Generation is already running at this point, so don't block on it |
+| S4 | A test skin photo in `Textures/TestPhotos/skin_*.jpg` | Julia | ⬜ | Harry and Sofya need it for testing |
 
-## Download (03)
+## 3 Generation, download, Snap Cloud (Harry)
+Plan: [components/02_Generation.md](components/02_Generation.md), [components/03_ModelDownload.md](components/03_ModelDownload.md).
 | # | Task | Owner | Status | Notes |
 |---|---|---|---|---|
-| D1 | `ModelLoader.ts` (RemoteMedia GLB) | | ⬜ | |
-| D2 | `ModelNormalizer.ts` (AABB, pivot, 35 cm) | | ⬜ | |
-| D3 | `TriplanarSkinPreview` shader + `SkinPreview.ts` | | ⬜ | the killer fallback |
-| D4 | Photo/AI skin swap | | ⬜ | |
+| G0 | Meshy GLB downloads and shows on Specs | Harry | ✅ | about 24 MB, works after a few retries. Baseline for G7 |
+| G1 | Spike S2: Meshy shape round trip from the Lens | Harry | ✅ | photos → Meshy → GLB on Specs works end to end (24 MB, slow) |
+| G2 | `HttpJson.ts` + `MeshyProvider.ts` (direct, v1) | Claude | ✅ | retexture (`startSkin`) not yet tested live |
+| SC0 | Rotate the Meshy key; clear `meshyApiKey` from `Scene.scene` | Harry | ⬜ | **now**: the repo is public |
+| SC1 | Snap Cloud project "Bend Reality" (`iqtwxwfkyocynohxbewr`) | Harry | ✅ | us-east-1; `supabase --profile snap` |
+| SC2 | Migration: `captures` (private) + `models` (public) buckets, `generations` table, RLS | Harry | ⬜ | `supabase/migrations/` |
+| SC3 | Edge function `meshy` (`shape` / `skin` / `status`, copies GLBs into storage), `MESHY_API_KEY` secret | Harry | ⬜ | test with curl first |
+| SC4 | Credentials asset + anonymous sign-in in the Lens | Harry | ⬜ | after C5 |
+| G5 | `SnapCloudProvider.ts` (`IGenerationProvider` via the function) | Harry | ⬜ | |
+| G3 | `GenerationService.ts`: two-stage, queued skin, polling, timeout | Harry | ⬜ | |
+| D1 | `ModelLoader.ts` (RemoteMedia GLB from the Snap Cloud URL) | Harry | ⬜ | |
+| D2 | `ModelNormalizer.ts` (bounds, centre, 35 cm) → `ModelResult` | Harry | ⬜ | move the code out of `MeshyUploadTest.fitModel` |
+| G7 | File size: measure, then apply the Meshy levers; glTF Transform fallback for demo GLBs | Harry | ⬜ | **next**. Budget: shape ≤ 2 MB, final ≤ 10 MB (24 MB works, but slowly) |
+| G4 | Demo provider + `Models/DemoHybrid.glb` (bundled and in Snap Cloud) | Harry | ⬜ | demo insurance |
+| D3 | `TriplanarSkinPreview` material: the photo skin on the shape model | Harry | ⬜ | stretch; fallback if retexture fails |
+| G6 | `MeshyUploadTest` test panel | Claude | ✅ | keep for testing. `TripoUploadTest` is disabled (no balance) |
 
-## Haptics (04)
+## 4 Wall detection + display (Sofya)
 | # | Task | Owner | Status | Notes |
 |---|---|---|---|---|
-| H1 | Wire the motor to the AtomS3R, test the PWM | Liam? | ⬜ | |
-| H2 | `Firmware/AtomS3RHaptics/AtomS3RHaptics.ino` (pattern engine, protocol) | Liam? | ⬜ | start from Esp32BleReceiver.ino |
-| H3 | `HapticsLink.ts` (scan, persistent GATT, queue, reconnect, mock) | | ⬜ | reuse the existing BLE module asset |
-| H4 | Audio + visual fallback cues | | ⬜ | `Audio/` |
+| W0 | Stand-in model (any GLB, longest side 35 cm) | Sofya | ⬜ | so you never wait for generation |
+| W1 | Spike S3: World Query vertical hits + range on device | Sofya | ⬜ | |
+| W2 | `WallFinder.ts` (3 rays, median, hysteresis, debug slider) | Sofya | ⬜ | fires `onWallSample`, `onLockChanged` |
+| W3 | `WallPlacer.ts` + `WallGhost` prefab | Sofya | ⬜ | takes `ModelResult.object` + `sizeCm` |
+| W5 | Display: grab / scale / rotate the placed model; swap shape → skinned in the same pose | Sofya | ⬜ | `onModelReady` fires twice |
+| W4 | Reveal effect (`RevealDissolve` material) | Sofya | ⬜ | stretch |
 
-## Wall (05)
+## 5 BLE + haptics (Roland)
 | # | Task | Owner | Status | Notes |
 |---|---|---|---|---|
-| W1 | Spike S3: World Query vertical hits + range on device | | ⬜ | |
-| W2 | `WallFinder.ts` (3 rays, median, hysteresis, debug slider) | | ⬜ | |
-| W3 | `WallPlacer.ts` + `WallGhost` prefab | | ⬜ | |
-| W4 | Reveal effect (`RevealDissolve` material) | | ⬜ | stretch |
+| H1 | Motor on the AtomS3R, BLE write → buzz | Roland | ✅ | `AtomS3Hack/` (compass firmware, U059 motor) |
+| H2 | Firmware: command characteristic + pattern engine (`Stop`, `Ping`, `ModelReady`, `Proximity`, `WallLocked`, `Generating`) | Roland | ⬜ | protocol in 04; the UUIDs must match `BLE` in the types |
+| H3 | `HapticsLink.ts` (scan by service UUID, persistent GATT, queue, reconnect, mock) | Roland | ⬜ | start from `SpecsBleTestSender.ts` / `CompassTracking` |
+| H4 | Audio + visual fallback cues | Roland | ⬜ | `Audio/` |
+| H5 | Align the advertised name (`AtomS3R Compass` vs `BLE.deviceName`) | Roland | ⬜ | scanning is by UUID, so this is cosmetic |
 
-## UI (06)
+## UI
+Each owner builds the UI for their own stage, inside their own prefab. Shared panels belong to the integrator.
 | # | Task | Owner | Status | Notes |
 |---|---|---|---|---|
-| U1 | `FlowPanel` prefab + `FlowPanelUI.ts` | | ⬜ | |
-| U2 | `ProgressRing` + `ProgressUI.ts` | | ⬜ | |
-| U3 | WallHUD (distance + pulse ring) | | ⬜ | |
-| U4 | DebugPanel + Demo mode toggle | | ⬜ | |
-| U5 | Sounds: capture click, ready, lock, tick | | ⬜ | `build-sfx` skill |
+| U1 | `FlowPanel` prefab + `FlowPanelUI.ts` (Idle, Ready, Error) | Harry | ⬜ | |
+| U2 | `ProgressRing` + `ProgressUI.ts` (Shape / Skin phases) | Harry | ⬜ | |
+| U3 | WallHUD (distance + pulse ring) | Sofya | ⬜ | |
+| U4 | DebugPanel + Demo mode toggle | Harry | ⬜ | |
+| U5 | Sounds: capture click, ready, lock, tick | Roland | ⬜ | `build-sfx` skill; doubles as the haptic fallback |
 
-## Demo
+## Demo (everyone)
 | # | Task | Owner | Status | Notes |
 |---|---|---|---|---|
 | X1 | Choose the demo objects: shape (mug? shoe? toy?) and skin (fruit? brick? fabric?) | | ⬜ | test which give good Meshy results |

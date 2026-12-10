@@ -1,3 +1,9 @@
+# Bend Reality (Specs hackathon)
+
+> **Team: start at [Assets/BendReality/Docs/OVERVIEW.md](Assets/BendReality/Docs/OVERVIEW.md)** (what we're building and who owns what),
+> then [INTEGRATION.md](Assets/BendReality/Docs/INTEGRATION.md) (branches, merging, and how the parts plug together).
+> The rest of this README is the original Snap template README.
+
 # Base Template With Examples
 
 <!-- tags -->
