@@ -8,13 +8,13 @@ const NEAR_OPACITY = 0.82
 type Line = {start: vec3; end: vec3}
 type EdgeGroup = {midpoint: vec3; pass: Pass}
 type AnchoredView = {rotation: quat; size: number; side: number}
+type Viewer = {position: vec3; forward: vec3; up: vec3}
 const FACE_NORMALS = [vec3.forward(), new vec3(-1, 0, 0), new vec3(0, 0, -1), new vec3(1, 0, 0)]
 
 /** One rotating wireframe with view-relative depth cues. */
 export class GuidedScanViewfinder {
   readonly object: SceneObject
   private readonly edges: EdgeGroup[] = []
-  private readonly tilt = quat.fromEulerAngles(-0.22, 0.24, 0)
   private lastView?: vec3
   private lastSide?: number
 
@@ -39,17 +39,16 @@ export class GuidedScanViewfinder {
     return Math.max(8, Math.min(60, distance * 0.21))
   }
 
-  show(center: vec3, viewer: vec3, yaw: number, anchored?: AnchoredView): void {
-    const offset = viewer.sub(center)
+  show(center: vec3, viewer: Viewer, yaw: number, anchored?: AnchoredView): void {
+    const offset = viewer.position.sub(center)
     const distance = offset.length
     if (distance < 15) {
       this.hide()
       return
     }
     const facing = offset.uniformScale(1 / distance)
-    const up = Math.abs(facing.dot(vec3.up())) > 0.95 ? new vec3(0, 0, 1) : vec3.up()
     const rotation = anchored?.rotation
-      ?? quat.lookAt(facing, up).multiply(this.tilt).multiply(quat.angleAxis(yaw, vec3.up()))
+      ?? quat.lookAt(viewer.forward.uniformScale(-1), viewer.up).multiply(quat.angleAxis(yaw, vec3.up()))
     const transform = this.object.getTransform()
     transform.setWorldPosition(center)
     transform.setWorldRotation(rotation)

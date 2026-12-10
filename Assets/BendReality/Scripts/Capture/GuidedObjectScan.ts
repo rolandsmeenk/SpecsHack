@@ -17,7 +17,7 @@ import {cubeCorners, measureDepth, RightCameraAim, sphereOutline, toRect} from "
 
 type Mode = "walk" | "turn"
 type State = "choose" | "anchor" | "positioning" | "waiting" | "armed" | "capturing" | "review" | "confirmed" | "sending" | "done"
-type Pose = {position: vec3; forward: vec3}
+type Pose = {position: vec3; forward: vec3; up: vec3; right: vec3}
 type Control = {object: SceneObject; button: Button; label: ReturnType<typeof addContentToElement>}
 /** The walk cube: it stands on `base` (the surface under the object's middle) and grows up from it. */
 type WalkAnchor = {base: vec3; center: vec3; front: vec3; rotation: quat; size: number}
@@ -31,7 +31,6 @@ type PhotoReceiver = {
   submitCapturedViews(views: CapturedView[], sample?: boolean): Promise<boolean>
 }
 const STEP_SECONDS = 0.68
-const INTRO_SECONDS_PER_VIEW = 1.3
 const MODEL_TRANSITION_SECONDS = 0.26
 const MODEL_ENTER_LEAD_SECONDS = 0.12
 const ANGLE_HOLD_SECONDS = 0.32
@@ -39,14 +38,20 @@ const FULL_TURN = 2 * Math.PI
 const QUARTER_TURN = Math.PI / 2
 const PHOTO_SIZE = 9.5
 const PANEL_WIDTH = 36
+const CAPTURE_PANEL_WIDTH = 18
+const CAPTURE_PANEL_LEFT_CM = 13.5
+const INSTRUCTIONS_HEIGHT = 5.6
 const CONTROL_HEIGHT = 4
-const SCAN_HEIGHT = 12
+const ACTION_COLUMN_HEIGHT = CONTROL_HEIGHT * 2 + 0.6
+const SCAN_HEIGHT = 2 + INSTRUCTIONS_HEIGHT + ACTION_COLUMN_HEIGHT + 1.2
+const REVIEW_CONTROLS_HEIGHT = 2 + INSTRUCTIONS_HEIGHT + CONTROL_HEIGHT + 1.2
 const PHOTO_ROW_HEIGHT = PHOTO_SIZE + CONTROL_HEIGHT + 0.6
 const GALLERY_HEIGHT = PHOTO_ROW_HEIGHT * 2 + 0.6
-const REVIEW_HEIGHT = SCAN_HEIGHT + GALLERY_HEIGHT
-const VIEW_LABELS: Record<ViewName, string> = {front: "Front", left: "Left", back: "Back", right: "Right"}
+const REVIEW_HEIGHT = REVIEW_CONTROLS_HEIGHT + GALLERY_HEIGHT + 0.6
 const COUNTDOWN_SECONDS = 3
 const VIEWFINDER_DISTANCE = 65
+// Starting estimate of the still camera's offset from the tracked eye position.
+const CAPTURE_CAMERA_RIGHT_CM = 5
 const FACE_WINDOW = Math.cos(18 * Math.PI / 180)
 const FRAME_WINDOW = Math.cos(12 * Math.PI / 180)
 /** A cube's corner distance from its centre, per unit of side. */
@@ -100,8 +105,6 @@ export class GuidedObjectScan extends BaseScriptComponent {
   private fromYaw = 0
   private modelVisibility = 0
   private guideRevealUntil = 0
-  private introStart = 0
-  private introStep = 0
   private nextAttempt = 0
   private editor = false
   private disposed = false
@@ -114,6 +117,8 @@ export class GuidedObjectScan extends BaseScriptComponent {
   private viewfinder!: GuidedScanViewfinder
   private sizeHandle!: CubeSizeHandle
   private panelLayout!: FlexLayout
+  private actionLayout!: FlexLayout
+  private actionSlot!: FlexItem
   private gallery!: SceneObject
   private galleryImages: Image[] = []
   private primary!: Control
@@ -143,7 +148,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
     this.choose()
     print("[GuidedScan] Ready")
     if (this.editor && this.previewDemo) {
-      this.after((VIEW_ORDER.length + 0.75) * INTRO_SECONDS_PER_VIEW, () => {
+      this.after(1.3, () => {
         if (this.state !== "choose") return
         this.demo = true
         this.begin("turn")
@@ -173,16 +178,18 @@ export class GuidedObjectScan extends BaseScriptComponent {
     this.countdown.outlineSettings.enabled = true
     this.countdown.outlineSettings.size = 0.15
     this.countdown.enabled = false
-    this.progress = this.text(this.slot(panel, "View progress", PANEL_WIDTH, 2), 46, ink)
-    this.status = this.text(this.slot(panel, "Scan instructions", PANEL_WIDTH, 3.5), 42, inkMuted)
+    this.progress = this.text(this.slot(panel, "View progress", CAPTURE_PANEL_WIDTH, 2), 46, ink)
+    this.status = this.text(this.slot(panel, "Scan instructions", CAPTURE_PANEL_WIDTH, INSTRUCTIONS_HEIGHT), 42, ink)
+    this.status.layoutRect = Rect.create(
+      -CAPTURE_PANEL_WIDTH / 2, CAPTURE_PANEL_WIDTH / 2, -INSTRUCTIONS_HEIGHT / 2, INSTRUCTIONS_HEIGHT / 2)
     this.buildGallery(panel)
 
-    const row = this.layout(
-      this.slot(panel, "Scan actions", PANEL_WIDTH, CONTROL_HEIGHT),
-      PANEL_WIDTH, CONTROL_HEIGHT, FlexDirection.Row)
-    this.primary = this.button(row.sceneObject, "Primary action", () => this.pressPrimary())
-    this.secondary = this.button(row.sceneObject, "Secondary action", () => this.pressSecondary(), "Secondary")
-    row.refreshChildren()
+    const actions = this.slot(panel, "Scan actions", CAPTURE_PANEL_WIDTH, ACTION_COLUMN_HEIGHT)
+    this.actionSlot = actions.getComponent(FlexItem.getTypeName()) as FlexItem
+    this.actionLayout = this.layout(actions, CAPTURE_PANEL_WIDTH, ACTION_COLUMN_HEIGHT, FlexDirection.Column)
+    this.primary = this.button(actions, "Primary action", () => this.pressPrimary())
+    this.secondary = this.button(actions, "Secondary action", () => this.pressSecondary(), "Secondary")
+    this.actionLayout.refreshChildren()
     layout.refreshChildren()
   }
 
@@ -255,7 +262,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
         image.renderOrder = 30
         this.galleryImages.push(image)
         const retake = this.button(tile, "Retake " + view, () => this.retake(index + column), "Secondary")
-        retake.label.text = VIEW_LABELS[view] + " · Retake"
+        retake.label.text = this.photoLabel(index + column) + " · Retake"
         content.refreshChildren()
       })
       columns.refreshChildren()
@@ -268,17 +275,14 @@ export class GuidedObjectScan extends BaseScriptComponent {
       image.mainPass.baseTex = visible ? this.photos[index].texture : IMAGE_MATERIAL_ASSET.mainPass.baseTex
     })
     this.gallery.enabled = visible
-    this.panelLayout.height = visible ? REVIEW_HEIGHT : SCAN_HEIGHT
+    this.panelLayout.height = visible ? REVIEW_HEIGHT : this.finishedCapturing() ? REVIEW_CONTROLS_HEIGHT : SCAN_HEIGHT
     this.panelLayout.refreshChildren()
   }
 
   private followPanel(pose: Pose): void {
-    const right = pose.forward.cross(vec3.up())
-    if (right.length < 0.01) return
-    const up = right.normalize().cross(pose.forward)
     const target = pose.position.add(pose.forward.uniformScale(80))
-      .sub(up.uniformScale(this.finishedCapturing() ? 0 : 19))
-    const facing = quat.lookAt(pose.position.sub(target).normalize(), up)
+      .sub(pose.right.uniformScale(this.finishedCapturing() ? 0 : CAPTURE_PANEL_LEFT_CM))
+    const facing = quat.lookAt(pose.forward.uniformScale(-1), pose.up)
     const transform = this.sceneObject.getTransform()
     const blend = this.panelPlaced ? 1 - Math.exp(-5 * getDeltaTime()) : 1
     const position = transform.getWorldPosition()
@@ -335,6 +339,17 @@ export class GuidedObjectScan extends BaseScriptComponent {
   }
 
   private controls(primary: string, secondary: string): void {
+    const centered = this.finishedCapturing()
+    const direction = centered ? FlexDirection.Row : FlexDirection.Column
+    if (this.actionLayout.direction !== direction) {
+      const width = centered ? PANEL_WIDTH : CAPTURE_PANEL_WIDTH
+      const height = centered ? CONTROL_HEIGHT : ACTION_COLUMN_HEIGHT
+      this.actionSlot.overrideWidth = width
+      this.actionSlot.overrideHeight = height
+      this.actionLayout.width = width
+      this.actionLayout.height = height
+      this.actionLayout.direction = direction
+    }
     this.primary.button.inactive = false
     this.primary.object.enabled = !!primary
     this.primary.label.text = primary
@@ -353,12 +368,10 @@ export class GuidedObjectScan extends BaseScriptComponent {
     this.walkAnchor = undefined
     this.guideRevealUntil = 0
     this.nextAttempt = 0
-    this.rotate(0)
-    this.introStart = getTime()
-    this.introStep = 0
+    this.yaw = this.targetYaw = 0
     this.showGallery(false)
     this.progress.text = "Scan an object"
-    this.status.text = "1 of 4  ·  Front"
+    this.status.text = "Choose how to take four photos."
     this.controls("Walk around", "Turn object")
   }
 
@@ -395,20 +408,19 @@ export class GuidedObjectScan extends BaseScriptComponent {
 
   private begin(mode: Mode): void {
     this.mode = mode
-    this.rotate(0, mode === "turn")
     this.showView()
     print("[GuidedScan] Mode " + mode)
     if (mode === "turn") {
-      this.waitForTurn("Put the front of the object in view.")
+      this.waitForTurn("Fill the box with the object.")
       return
     }
     if (this.editor) {
       const aim = this.pose()
-      this.placeWalkAnchor(aim, aim.position.add(aim.forward.uniformScale(VIEWFINDER_DISTANCE)))
+      this.placeWalkAnchor(aim, this.captureOrigin(aim).add(aim.forward.uniformScale(VIEWFINDER_DISTANCE)))
       return
     }
     this.state = "anchor"
-    this.status.text = "Aim at the middle of the object while Specs locates it"
+    this.status.text = "Aim the box at the middle of the object while Specs locates it."
     this.controls("", "Cancel")
     try {
       const worldQuery = require("LensStudio:WorldQueryModule") as WorldQueryModule
@@ -418,7 +430,8 @@ export class GuidedObjectScan extends BaseScriptComponent {
       const search = (attempt: number) => {
         if (this.disposed || this.state !== "anchor" || this.ray !== ray) return
         const aim = this.pose()
-        ray.hitTest(aim.position, aim.position.add(aim.forward.uniformScale(300)), (hit) => {
+        const camera = this.captureOrigin(aim)
+        ray.hitTest(camera, camera.add(aim.forward.uniformScale(300)), (hit) => {
           if (this.disposed || this.ray !== ray) return
           if (!hit && attempt < 6) {
             this.after(0.3, () => search(attempt + 1))
@@ -458,7 +471,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
     const horizontal = this.horizontal(offset)
     if (offset.length < 15 || horizontal.length < 8) {
       this.choose()
-      this.status.text = "Step back and aim at the front of the object."
+      this.status.text = "Step back and aim at the object."
       return
     }
     const front = horizontal.normalize()
@@ -470,6 +483,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
     // A live depth ray hits the front surface; the object's middle is behind it.
     const middle = this.editor ? hit : hit.sub(front.uniformScale(Math.min(size / 2, 25)))
     const base = new vec3(middle.x, height > 1 ? support! : middle.y - size / 2, middle.z)
+    // Level, not tilted with the head: the cube stands on the surface and grows up from it.
     this.walkAnchor = {base, center: base, front, rotation: quat.lookAt(front, vec3.up()), size}
     this.resizeWalk(size)
     print("[GuidedScan] Walk cube " + Math.round(size) + " cm"
@@ -496,7 +510,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
     const position = this.walkPosition(this.pose())
     if (position !== "ready" && position !== "centre") return
     this.guideRevealUntil = 0
-    this.arm("Centre the object in the cube and hold still.")
+    this.arm("Fill the box with the object and hold still.")
   }
 
   private updateWalkPrompt(position: WalkPosition): void {
@@ -504,11 +518,13 @@ export class GuidedObjectScan extends BaseScriptComponent {
     if (this.state === "positioning") this.primary.button.inactive = !correctSide || getTime() < this.nextAttempt
     if (this.state === "positioning" && getTime() < this.nextAttempt) return
 
+    const angle = this.current > 0 && this.photos.length < VIEW_ORDER.length
+      ? "the next 90° angle" : "the highlighted angle"
     const instruction = position === "ready"
-      ? this.state === "armed" ? "Hold still." : "Drag the cube's corner to fit, then tap Capture."
-      : position === "centre" ? "Centre the object in the cube."
+      ? this.state === "armed" ? "Hold still." : "Drag the box's corner to fit the object, then tap Capture."
+      : position === "centre" ? "Centre the box in your view."
         : position === "close" ? "Step back to frame the object."
-          : "Walk " + position + " to the highlighted side."
+          : "Walk " + position + " to " + angle + "."
     if (this.status.text !== instruction) this.status.text = instruction
   }
 
@@ -527,7 +543,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
     this.guideRevealUntil = 0
     // Depth warms up during the countdown; the shot reads it to aim the crop.
     this.startDepth()
-    this.arm("Frame the " + VIEW_ORDER[this.current] + " in the cube and hold still")
+    this.arm("Fill the box with the object and hold still.")
   }
 
   private arm(message: string): void {
@@ -542,7 +558,6 @@ export class GuidedObjectScan extends BaseScriptComponent {
     const now = getTime()
     const pose = this.pose()
     this.followPanel(pose)
-    if (this.state === "choose") this.previewAngles(now)
     if (this.yaw !== this.targetYaw) {
       const t = Math.max(0, Math.min(1, (now - this.turnStart) / STEP_SECONDS))
       const eased = t * t * t * (t * (6 * t - 15) + 10)
@@ -611,22 +626,20 @@ export class GuidedObjectScan extends BaseScriptComponent {
     }
     const anchored = this.mode === "walk" ? this.walkAnchor : undefined
     const target = anchored?.center
-      ?? pose.position.add(pose.forward.uniformScale(VIEWFINDER_DISTANCE))
+      ?? this.captureOrigin(pose).add(pose.forward.uniformScale(VIEWFINDER_DISTANCE))
     const towardViewer = pose.position.sub(target)
     if (towardViewer.dot(pose.forward) >= 0 || towardViewer.length < 15) {
       this.viewfinder.hide()
       this.countdown.enabled = false
       return
     }
-    this.viewfinder.show(target, pose.position, this.yaw, anchored && {
+    this.viewfinder.show(target, pose, this.yaw, anchored && {
       rotation: anchored.rotation, size: anchored.size, side: this.current,
     })
     if (this.countdown.enabled) {
-      const facing = towardViewer.normalize()
-      const up = Math.abs(facing.dot(vec3.up())) > 0.95 ? vec3.forward() : vec3.up()
       const transform = this.countdown.getSceneObject().getTransform()
       transform.setWorldPosition(target)
-      transform.setWorldRotation(quat.lookAt(facing, up))
+      transform.setWorldRotation(quat.lookAt(pose.forward.uniformScale(-1), pose.up))
       transform.setWorldScale(vec3.one().uniformScale(towardViewer.length / VIEWFINDER_DISTANCE))
     }
   }
@@ -642,7 +655,8 @@ export class GuidedObjectScan extends BaseScriptComponent {
     if (viewer.dot(desired) < FACE_WINDOW) {
       return viewer.cross(desired).y <= 0.001 ? "left" : "right"
     }
-    return offset.normalize().dot(pose.forward) <= -FRAME_WINDOW ? "ready" : "centre"
+    const cameraToObject = anchor.center.sub(this.captureOrigin(pose))
+    return cameraToObject.normalize().dot(pose.forward) >= FRAME_WINDOW ? "ready" : "centre"
   }
 
   private async capture(): Promise<void> {
@@ -665,7 +679,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
         this.waitForWalk(true)
       } else {
         this.rotate(this.current * QUARTER_TURN, true)
-        this.waitForTurn("Turn the object 90° to match the guide.")
+        this.waitForTurn("Rotate the object 90° to match the guide, then fill the box.")
       }
     } catch (error) {
       if (this.disposed) return
@@ -687,7 +701,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
     this.stopCamera()
     this.stopDepth()
     this.progress.text = "Review four photos"
-    this.status.text = "Check every side before confirming."
+    this.status.text = "Check each photo before confirming."
     this.showGallery(true)
     this.controls("Use photos", "Start over")
     print("[GuidedScan] Review ready with four views")
@@ -703,7 +717,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
       this.waitForWalk(true)
     } else {
       this.rotate(index * QUARTER_TURN, true)
-      this.waitForTurn("Turn the object to show its " + view + ".")
+      this.waitForTurn("Match the guide for " + this.photoLabel(index).toLowerCase() + " and fill the box.")
     }
     print("[GuidedScan] Retaking " + view)
   }
@@ -871,17 +885,21 @@ export class GuidedObjectScan extends BaseScriptComponent {
     }
     const pose = this.pose()
     const cube = GuidedScanViewfinder.sizeAtDistance(VIEWFINDER_DISTANCE)
+    // The object sits on the line from the eyes through the box, wherever the box is drawn.
+    const box = this.captureOrigin(pose).add(pose.forward.uniformScale(VIEWFINDER_DISTANCE))
+    const boxDistance = box.distance(pose.position)
+    const sight = box.sub(pose.position).normalize()
     const session = this.startDepth()
-    const depth = session && await measureDepth(session, pose.position, pose.forward,
-      cube / 4 / VIEWFINDER_DISTANCE, (seconds, callback) => this.after(seconds, callback))
-    const distance = depth?.distance ?? VIEWFINDER_DISTANCE
+    const depth = session && await measureDepth(session, pose.position, sight,
+      cube / 4 / boxDistance, (seconds, callback) => this.after(seconds, callback))
+    const distance = depth?.distance ?? boxDistance
     return {
-      // The cube covers the same angle at any depth: the wearer fits the object to it by eye.
-      points: sphereOutline(pose.position.add(pose.forward.uniformScale(distance)),
-        cube * distance / VIEWFINDER_DISTANCE * HALF_DIAGONAL, this.camera().getTransform().getWorldRotation()),
+      // The box covers the same angle at any depth: the wearer fits the object to it by eye.
+      points: sphereOutline(pose.position.add(sight.uniformScale(distance)),
+        cube * distance / boxDistance * HALF_DIAGONAL, this.camera().getTransform().getWorldRotation()),
       source: depth
         ? "depth " + Math.round(distance) + " cm (" + depth.hits + "/" + depth.rays + " rays)"
-        : "no depth, assuming the cube's " + VIEWFINDER_DISTANCE + " cm",
+        : "no depth, assuming the box's " + Math.round(boxDistance) + " cm",
     }
   }
 
@@ -909,7 +927,11 @@ export class GuidedObjectScan extends BaseScriptComponent {
   private pose(): Pose {
     const camera = this.camera()
     const position = camera.getWorldPosition()
-    return {position, forward: camera.getForwardPosition(1).sub(position).normalize()}
+    return {position, forward: camera.getForwardPosition(1).sub(position).normalize(), up: camera.up(), right: camera.right()}
+  }
+
+  private captureOrigin(pose: Pose): vec3 {
+    return pose.position.add(pose.right.uniformScale(CAPTURE_CAMERA_RIGHT_CM))
   }
 
   private horizontal(vector: vec3): vec3 {
@@ -917,22 +939,15 @@ export class GuidedObjectScan extends BaseScriptComponent {
   }
 
   private showView(): void {
-    const view = VIEW_ORDER[this.current]
-    this.progress.text = (this.current + 1) + " of 4  ·  " + VIEW_LABELS[view]
+    this.progress.text = this.photoLabel(this.current) + " of " + VIEW_ORDER.length
+  }
+
+  private photoLabel(index: number): string {
+    return "Photo " + (index + 1)
   }
 
   private finishedCapturing(): boolean {
     return this.state === "review" || this.state === "confirmed" || this.state === "sending" || this.state === "done"
-  }
-
-  private previewAngles(now: number): void {
-    const step = Math.min(VIEW_ORDER.length, Math.floor((now - this.introStart) / INTRO_SECONDS_PER_VIEW))
-    if (step === this.introStep) return
-    this.introStep = step
-    this.rotate(step * QUARTER_TURN)
-    this.status.text = step === VIEW_ORDER.length
-      ? "Choose how to capture four sides"
-      : (step + 1) + " of 4  ·  " + VIEW_LABELS[VIEW_ORDER[step]]
   }
 
   private rotate(yaw: number, reveal = false): void {
