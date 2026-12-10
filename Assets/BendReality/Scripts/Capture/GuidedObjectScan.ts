@@ -114,7 +114,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
     const up = right.normalize().cross(pose.forward)
     const review = this.state === "review" || this.state === "sending" || this.state === "done"
     const target = pose.position.add(pose.forward.uniformScale(80))
-      .sub(up.uniformScale(review ? 8 : 21))
+      .sub(up.uniformScale(review ? 8 : 19))
     const facing = quat.lookAt(pose.position.sub(target).normalize(), up)
     const transform = this.sceneObject.getTransform()
     const blend = this.panelPlaced ? 1 - Math.exp(-5 * getDeltaTime()) : 1

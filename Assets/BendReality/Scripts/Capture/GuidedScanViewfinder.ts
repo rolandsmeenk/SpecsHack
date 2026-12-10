@@ -40,7 +40,7 @@ export class GuidedScanViewfinder {
     const transform = this.object.getTransform()
     transform.setWorldPosition(center)
     transform.setWorldRotation(quat.lookAt(facing, up).multiply(tilt))
-    transform.setWorldScale(vec3.one().uniformScale(Math.max(8, Math.min(60, distance * 0.24))))
+    transform.setWorldScale(vec3.one().uniformScale(Math.max(8, Math.min(60, distance * 0.21))))
     this.object.enabled = true
   }
 
