@@ -38,16 +38,17 @@ const FULL_TURN = 2 * Math.PI
 const QUARTER_TURN = Math.PI / 2
 const PHOTO_SIZE = 9.5
 const PANEL_WIDTH = 36
-const CAPTURE_PANEL_WIDTH = 18
-const CAPTURE_PANEL_LEFT_CM = 13.5
-const INSTRUCTIONS_HEIGHT = 5.6
+const INSTRUCTIONS_HEIGHT = 3.5
 const CONTROL_HEIGHT = 4
-const ACTION_COLUMN_HEIGHT = CONTROL_HEIGHT * 2 + 0.6
-const SCAN_HEIGHT = 2 + INSTRUCTIONS_HEIGHT + ACTION_COLUMN_HEIGHT + 1.2
-const REVIEW_CONTROLS_HEIGHT = 2 + INSTRUCTIONS_HEIGHT + CONTROL_HEIGHT + 1.2
+const SCAN_HEIGHT = 2 + INSTRUCTIONS_HEIGHT + CONTROL_HEIGHT + 1.2
 const PHOTO_ROW_HEIGHT = PHOTO_SIZE + CONTROL_HEIGHT + 0.6
 const GALLERY_HEIGHT = PHOTO_ROW_HEIGHT * 2 + 0.6
-const REVIEW_HEIGHT = REVIEW_CONTROLS_HEIGHT + GALLERY_HEIGHT + 0.6
+const REVIEW_HEIGHT = SCAN_HEIGHT + GALLERY_HEIGHT + 0.6
+const PANEL_DISTANCE = 80
+// While capturing, the panel's top edge sits this far under the gaze (at PANEL_DISTANCE): just below the
+// turn cube (65 cm away, 13.65 cm, its bottom 9.4 cm down at this distance), with the panel's bottom still
+// inside the Specs display (about 16° below the gaze).
+const PANEL_TOP_BELOW_GAZE = 12
 const COUNTDOWN_SECONDS = 3
 const VIEWFINDER_DISTANCE = 65
 const FACE_WINDOW = Math.cos(18 * Math.PI / 180)
@@ -115,8 +116,6 @@ export class GuidedObjectScan extends BaseScriptComponent {
   private viewfinder!: GuidedScanViewfinder
   private sizeHandle!: CubeSizeHandle
   private panelLayout!: FlexLayout
-  private actionLayout!: FlexLayout
-  private actionSlot!: FlexItem
   private gallery!: SceneObject
   private galleryImages: Image[] = []
   private primary!: Control
@@ -176,18 +175,15 @@ export class GuidedObjectScan extends BaseScriptComponent {
     this.countdown.outlineSettings.enabled = true
     this.countdown.outlineSettings.size = 0.15
     this.countdown.enabled = false
-    this.progress = this.text(this.slot(panel, "View progress", CAPTURE_PANEL_WIDTH, 2), 46, ink)
-    this.status = this.text(this.slot(panel, "Scan instructions", CAPTURE_PANEL_WIDTH, INSTRUCTIONS_HEIGHT), 42, ink)
-    this.status.layoutRect = Rect.create(
-      -CAPTURE_PANEL_WIDTH / 2, CAPTURE_PANEL_WIDTH / 2, -INSTRUCTIONS_HEIGHT / 2, INSTRUCTIONS_HEIGHT / 2)
+    this.progress = this.text(this.slot(panel, "View progress", PANEL_WIDTH, 2), 46, ink)
+    this.status = this.text(this.slot(panel, "Scan instructions", PANEL_WIDTH, INSTRUCTIONS_HEIGHT), 42, ink)
     this.buildGallery(panel)
 
-    const actions = this.slot(panel, "Scan actions", CAPTURE_PANEL_WIDTH, ACTION_COLUMN_HEIGHT)
-    this.actionSlot = actions.getComponent(FlexItem.getTypeName()) as FlexItem
-    this.actionLayout = this.layout(actions, CAPTURE_PANEL_WIDTH, ACTION_COLUMN_HEIGHT, FlexDirection.Column)
+    const actions = this.slot(panel, "Scan actions", PANEL_WIDTH, CONTROL_HEIGHT)
+    const row = this.layout(actions, PANEL_WIDTH, CONTROL_HEIGHT, FlexDirection.Row)
     this.primary = this.button(actions, "Primary action", () => this.pressPrimary())
     this.secondary = this.button(actions, "Secondary action", () => this.pressSecondary(), "Secondary")
-    this.actionLayout.refreshChildren()
+    row.refreshChildren()
     layout.refreshChildren()
   }
 
@@ -273,14 +269,18 @@ export class GuidedObjectScan extends BaseScriptComponent {
       image.mainPass.baseTex = visible ? this.photos[index].texture : IMAGE_MATERIAL_ASSET.mainPass.baseTex
     })
     this.gallery.enabled = visible
-    this.panelLayout.height = visible ? REVIEW_HEIGHT : this.finishedCapturing() ? REVIEW_CONTROLS_HEIGHT : SCAN_HEIGHT
+    this.panelLayout.height = visible ? REVIEW_HEIGHT : SCAN_HEIGHT
     this.panelLayout.refreshChildren()
   }
 
   private followPanel(pose: Pose): void {
-    const target = pose.position.add(pose.forward.uniformScale(80))
-      .sub(pose.right.uniformScale(this.finishedCapturing() ? 0 : CAPTURE_PANEL_LEFT_CM))
-    const facing = quat.lookAt(pose.forward.uniformScale(-1), pose.up)
+    // Level axes, like the cube: the panel faces the wearer but doesn't roll with their head.
+    const right = pose.forward.cross(vec3.up())
+    if (right.length < 0.01) return
+    const up = right.normalize().cross(pose.forward)
+    const drop = this.finishedCapturing() ? 0 : PANEL_TOP_BELOW_GAZE + SCAN_HEIGHT / 2
+    const target = pose.position.add(pose.forward.uniformScale(PANEL_DISTANCE)).sub(up.uniformScale(drop))
+    const facing = quat.lookAt(pose.position.sub(target).normalize(), up)
     const transform = this.sceneObject.getTransform()
     const blend = this.panelPlaced ? 1 - Math.exp(-5 * getDeltaTime()) : 1
     const position = transform.getWorldPosition()
@@ -337,17 +337,6 @@ export class GuidedObjectScan extends BaseScriptComponent {
   }
 
   private controls(primary: string, secondary: string): void {
-    const centered = this.finishedCapturing()
-    const direction = centered ? FlexDirection.Row : FlexDirection.Column
-    if (this.actionLayout.direction !== direction) {
-      const width = centered ? PANEL_WIDTH : CAPTURE_PANEL_WIDTH
-      const height = centered ? CONTROL_HEIGHT : ACTION_COLUMN_HEIGHT
-      this.actionSlot.overrideWidth = width
-      this.actionSlot.overrideHeight = height
-      this.actionLayout.width = width
-      this.actionLayout.height = height
-      this.actionLayout.direction = direction
-    }
     this.primary.button.inactive = false
     this.primary.object.enabled = !!primary
     this.primary.label.text = primary

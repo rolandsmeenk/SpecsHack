@@ -8,7 +8,7 @@ const NEAR_OPACITY = 0.82
 type Line = {start: vec3; end: vec3}
 type EdgeGroup = {midpoint: vec3; pass: Pass}
 type AnchoredView = {rotation: quat; size: number; side: number}
-type Viewer = {position: vec3; forward: vec3; up: vec3}
+type Viewer = {position: vec3; forward: vec3; right: vec3}
 const FACE_NORMALS = [vec3.forward(), new vec3(-1, 0, 0), new vec3(0, 0, -1), new vec3(1, 0, 0)]
 
 /** One rotating wireframe with view-relative depth cues. */
@@ -48,7 +48,7 @@ export class GuidedScanViewfinder {
     }
     const facing = offset.uniformScale(1 / distance)
     const rotation = anchored?.rotation
-      ?? quat.lookAt(viewer.forward.uniformScale(-1), viewer.up).multiply(quat.angleAxis(yaw, vec3.up()))
+      ?? GuidedScanViewfinder.upright(viewer, facing).multiply(quat.angleAxis(yaw, vec3.up()))
     const transform = this.object.getTransform()
     transform.setWorldPosition(center)
     transform.setWorldRotation(rotation)
@@ -73,6 +73,15 @@ export class GuidedScanViewfinder {
 
   hide(): void {
     this.object.enabled = false
+  }
+
+  /** Stands the cube up and turns it to face the wearer: it follows the head's turn, never its pitch or roll. */
+  private static upright(viewer: Viewer, facing: vec3): quat {
+    // The head's level right axis survives looking straight down, where the line of sight has no level part.
+    let front = new vec3(viewer.right.x, 0, viewer.right.z).cross(vec3.up())
+    if (front.length < 0.1) front = new vec3(facing.x, 0, facing.z)
+    if (front.length < 0.001) front = vec3.forward()
+    return quat.lookAt(front.normalize(), vec3.up())
   }
 
   private drawEdges(lines: Line[], midpoint: vec3, template: Material): void {

@@ -42,7 +42,9 @@ Reality's shapes and surfaces, remixed.
   eyes, so a centred crop puts a centred object off to the left (by more the closer it is). Each shot projects
   the guide cube into the camera through its calibration (`DeviceCamera`), at the object's depth (WorldQuery
   depth rays), and crops the cube plus `framing` (1.2×). `Capture/RightCameraAim.ts`. The guide cube stays
-  centred on the wearer's gaze: don't shift it toward the camera, the crop already does that.
+  centred on the wearer's gaze: don't shift it toward the camera, the crop already does that. It stands
+  upright (turns with the head, never pitches or rolls with it), and the scan panel hangs just under it,
+  inside the display's ~32° height.
 - F1.6 Walk mode's cube fits the object: it stands on the surface under it and the user resizes it with a
   knob on its top corner (pinch and drag). Whatever is in the cube is in the photo.
 - F1.5 Let the user retake any single view.
