@@ -36,7 +36,7 @@ The exact hand-offs (types, methods, events) are in [INTEGRATION.md](INTEGRATION
 | 3 | Generation with Meshy, saving to Snap Cloud, download, file size | Harry | `harry/meshy-snapcloud` | `Scripts/Generation/`, `Scripts/Download/`, `/supabase/` | [02](components/02_Generation.md), [03](components/03_ModelDownload.md) |
 | 4 | Vertical wall detection + display of the model (any model for now) | Sofya | `sofya/portal` | `Scripts/Wall/` | [05](components/05_WallDetection.md) |
 | 5 | BLE link + haptics on the AtomS3R | Roland | `roland/ble-haptics` | `Scripts/Haptics/`, `/AtomS3Hack/` | [04](components/04_Haptics_AtomS3R.md) |
-| – | Glue: AppController, scene root, Demo mode, merging to `main` | Harry (proposed) | `main` | `Scripts/Core/` | [INTEGRATION](INTEGRATION.md) |
+| – | Glue: AppController, scene root, Demo mode, merging to `staging` and promoting to `main` | Harry (proposed) | `staging` | `Scripts/Core/` | [INTEGRATION](INTEGRATION.md) |
 
 ## What happens, step by step
 

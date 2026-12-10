@@ -11,7 +11,7 @@ How branches and merging work: [INTEGRATION.md](INTEGRATION.md). The big picture
 | 3 Generation (Meshy), Snap Cloud, download, file size | Harry | `harry/meshy-snapcloud` |
 | 4 Vertical wall detection + model display | Sofya | `sofya/portal` |
 | 5 BLE + haptics (AtomS3R) | Roland | `roland/ble-haptics` |
-| Glue / integration on `main` | Harry (proposed) | `main` |
+| Glue / integration on `staging` (→ `main` after a device test) | Harry (proposed) | `staging` |
 
 ## Milestones
 | ID | Milestone | Proves | Target |
@@ -25,11 +25,11 @@ How branches and merging work: [INTEGRATION.md](INTEGRATION.md). The big picture
 ## Core / integration (Harry, proposed)
 | # | Task | Owner | Status | Notes |
 |---|---|---|---|---|
-| C1 | `BendRealityTypes.ts` shared contracts | Claude | ✅ | `Scripts/Core/`. Change it only on `main`, and tell the team |
-| T1 | Contract additions: `ModelResult`, the `GenerationService` API (`startShape` / `submitSkin` / `onModelReady`) | Harry | ⬜ | **first**, in its own PR to `main` ([INTEGRATION §3](INTEGRATION.md#3-the-plug-points)) |
+| C1 | `BendRealityTypes.ts` shared contracts | Claude | ✅ | `Scripts/Core/`. Change it only on `staging`, and tell the team |
+| T1 | Contract additions: `ModelResult`, the `GenerationService` API (`startShape` / `submitSkin` / `onModelReady`) | Harry | ⬜ | **first**, in its own PR to `staging` ([INTEGRATION §3](INTEGRATION.md#3-the-plug-points)) |
 | C2 | `AppController.ts` state machine + `onStageChanged` + `[BR]` hand-off logs | Harry | ⬜ | the only writer of `AppStage` |
 | C3 | Scene root `BendReality` + one prefab slot per feature (ARCHITECTURE §5) | Harry | ⬜ | after C2 |
-| C4 | Project settings: Experimental APIs / Extended Permissions on | | ⬜ | needed for S1; change it on `main` |
+| C4 | Project settings: Experimental APIs / Extended Permissions on | | ⬜ | needed for S1; change it on `staging` |
 | C5 | ~~Install the `SupabaseClient` package~~ | Harry | – | not needed: the Lens calls the function with plain `fetch`. Only add it if we need auth or realtime later |
 | C6 | Merge guide + smoke test | Harry | ✅ | [INTEGRATION.md](INTEGRATION.md) |
 
@@ -71,7 +71,7 @@ Plan: [components/02_Generation.md](components/02_Generation.md), [components/03
 | D2 | `ModelNormalizer.ts` (bounds, centre, 35 cm) → `ModelResult` | Harry | ⬜ | move the code out of `MeshyUploadTest.fitModel` |
 | G7 | File size: measure, then apply the Meshy levers; glTF Transform fallback for demo GLBs | Harry + Claude | ✅ | shape 0.73 MB / 21 s, skin 4.26 MB / 16 s. Settings in `supabase/functions/meshy/meshy.ts`, data in `tools/meshy-bench/RESULTS.md` |
 | G4 | Demo provider + `Models/DemoHybrid.glb` (bundled and in Snap Cloud) | Harry | ⬜ | demo insurance |
-| D3 | `TriplanarSkinPreview` material: the photo skin on the shape model | Harry + Claude | ⬜ | **next**. Plan: the default skin, shown as soon as the shape loads (instant, free, real brick rows); the Meshy reskin becomes an optional upgrade. Needs the Lens Studio MCP connection to build the Shader Graph |
+| D3 | `TriplanarSkinPreview` material: the photo skin on the shape model | Harry + Claude | ✅ | works in Preview: brick on a stored dog shape, level rows, same frame as the shape. `Download/SkinPreview.ts` + test panel: **Skin only** now applies the photo skin (free); the Meshy reskin is opt-in (`aiSkinUpgrade`, off). Still to try on Specs (the photo has no mipmaps, so it sparkles a little at a distance) |
 | G6 | `MeshyUploadTest` test panel | Claude | ✅ | keep for testing. `TripoUploadTest` is disabled (no balance) |
 
 ## 4 Wall detection + display (Sofya)
