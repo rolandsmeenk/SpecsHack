@@ -1,8 +1,9 @@
 /**
- * TripoTestPanelUI — standalone UIKit panel for the Tripo test (no InteractionKitExamples dependency).
+ * TripoTestPanelUI — standalone UIKit panel for the generation test (no InteractionKitExamples dependency).
+ * The logic script on the same object (MeshyUploadTest; TripoUploadTest is kept but disabled) sets the title and button label.
  *
  * Authored hosts (prefab Assets/BendReality/Prefabs/TripoTestPanel):
- *   TripoTestPanel  (this script + TripoUploadTest)
+ *   TripoTestPanel  (this script + MeshyUploadTest)
  *   ├─ Body        Flex column (lifted +Z so it clears the Frame body)
  *   │  ├─ Title    Text
  *   │  ├─ Photos   Text
@@ -13,6 +14,7 @@
  * Public surface: onRunPressed, setStatus, setPhotos, setBusy, modelSpot.
  */
 import {Button} from "UIKit.lspkg/Scripts/Components/Button/Button"
+import {ElementContent} from "UIKit.lspkg/Scripts/Components/Content/ElementContent"
 import {addContentToElement} from "UIKit.lspkg/Scripts/Components/Content/ElementContentFactory"
 import {Frame} from "UIKit.lspkg/Scripts/Components/Frame/Frame"
 import {FlexItem} from "UIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexItem"
@@ -74,6 +76,8 @@ export class TripoTestPanelUI extends BaseScriptComponent {
   private cachedStatus = ""
   private cachedPhotos = ""
   private cachedBusy = false
+  private runLabel = "Run test"
+  private runContent: ElementContent | null = null
 
   /** Fires when the Run button is released. */
   public get onRunPressed(): PublicApi<void> {
@@ -98,6 +102,16 @@ export class TripoTestPanelUI extends BaseScriptComponent {
 
   public get modelParent(): SceneObject {
     return this.modelSpot
+  }
+
+  public setTitle(text: string): void {
+    if (this.titleText) this.titleText.text = text
+  }
+
+  /** Run button label. Call before or after the build. */
+  public setRunLabel(text: string): void {
+    this.runLabel = text
+    if (this.runContent) this.runContent.text = text
   }
 
   onAwake(): void {
@@ -141,7 +155,7 @@ export class TripoTestPanelUI extends BaseScriptComponent {
     button.setVariant({theme: "System3", shape: "Rectangle", style: "Primary"})
     button.size = new vec3(BUTTON_WIDTH, BUTTON_HEIGHT, 1)
     button.initialize()
-    addContentToElement(this.runButtonHost, {text: "Run Tripo test"})
+    this.runContent = addContentToElement(this.runButtonHost, {text: this.runLabel})
     button.onTriggerUp.add(() => this.runPressedEvent.invoke())
     this.button = button
     column.refreshChildren()

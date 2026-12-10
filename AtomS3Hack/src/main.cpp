@@ -7,7 +7,7 @@
 #include <limits>
 
 namespace {
-constexpr char kFirmwareVersion[] = "v1.0.1";
+constexpr char kFirmwareVersion[] = "v1.0.2";
 constexpr char kDeviceName[] = "AtomS3R Compass";
 constexpr char kServiceUuid[] = "09f23cbd-8ebe-4784-bb6b-ef88bca10341";
 constexpr char kTriggerUuid[] = "09f23cbd-8ebe-4784-bb6b-ef88bca10342";
@@ -18,6 +18,7 @@ constexpr int kMotorChannel = 0;
 constexpr uint32_t kPulseMs = 200;
 constexpr uint32_t kSettleMs = 300;
 constexpr uint32_t kBleBadgeMs = 1000;
+constexpr uint32_t kHeartbeatIntervalMs = 1000;
 constexpr uint32_t kSampleIntervalMs = 40;
 constexpr uint32_t kSensorTimeoutMs = 1000;
 constexpr float kEnterNorth = 8.0f;
@@ -76,6 +77,7 @@ float filteredX = 0.0f;
 float filteredY = 0.0f;
 uint32_t lastSampleAt = 0;
 uint32_t lastMagnetometerAt = 0;
+uint32_t lastHeartbeatAt = 0;
 
 class TriggerReceiver : public BLECharacteristicCallbacks {
   void onWrite(BLECharacteristic* characteristic) override {
@@ -326,6 +328,7 @@ void setup() {
   startBluetooth();
   Serial.printf("[Atom BLE] Ready for 0x01 on %s.\n", kTriggerUuid);
   lastMagnetometerAt = millis();
+  lastHeartbeatAt = lastMagnetometerAt;
 }
 
 void loop() {
@@ -345,6 +348,10 @@ void loop() {
   updateBleBadge(now);
   if (M5.BtnA.wasPressed()) {
     handleCalibrationButton();
+  }
+  if (now - lastHeartbeatAt >= kHeartbeatIntervalMs) {
+    lastHeartbeatAt = now;
+    Serial.println('.');
   }
   // The motor can distort the magnetometer readings during and after a pulse.
   if (motorState != MotorState::Idle || now - lastSampleAt < kSampleIntervalMs) {

@@ -31,4 +31,4 @@ The cyan `BLE RX` badge appears for one second after any write to the trigger ch
 ## Debugging the connection
 
 - On Specs, look for `[North Haptics]` in the Lens Studio Logger. It reports scan and connection progress, heading accuracy, entry into the north window, and the GATT write acknowledgment or error.
-- On the AtomS3R, open the PlatformIO Serial Monitor at 115200 baud. Look for `[Atom BLE]` to confirm the connection and receipt of `0x01`, then `[Atom Motor]` to confirm the motor started and stopped or see why the command was dropped. Reset the board with the monitor open to see the startup logs.
+- On the AtomS3R, open the PlatformIO Serial Monitor at 115200 baud. A dot each second shows that the firmware loop is running. Look for `[Atom BLE]` to confirm the connection and receipt of `0x01`, then `[Atom Motor]` to confirm the motor started and stopped or see why the command was dropped. Reset the board with the monitor open to see the startup logs.

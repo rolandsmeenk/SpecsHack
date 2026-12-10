@@ -2415,6 +2415,7 @@
   Components:
     - !<own> 32136b31-cf29-4f84-8485-1047a9c4b2fa
     - !<own> 48152dc2-883c-411c-bc0a-1cfafccf5895
+    - !<own> 53b5f977-16a8-4132-b8a0-b3a1d8df45f5
 - !<ScriptComponent/2324f054-7b70-4861-8d12-6d49a1117657>
   PrefabRemaps:
     []
@@ -5388,7 +5389,7 @@
   PrefabRemaps:
     []
   Name: TripoUploadTest
-  Enabled: true
+  Enabled: false
   ScriptAsset: !<reference> 31e56130-725a-48fa-9f75-78b09e6c51b6
   ScriptInputsDefault:
     baseUrl: true
@@ -6424,6 +6425,41 @@
       _triggerStartAudioTrack: !<reference.AudioTrackAsset> edad7d53-55da-40b1-9025-fad0e7207862
       _playAudioOnTriggerEnd: true
       _triggerEndAudioTrack: !<reference.AudioTrackAsset> 82028831-1631-4d7b-b548-ff6be4e0a2ba
+  ScriptTypes:
+    "":
+      {}
+- !<ScriptComponent/53b5f977-16a8-4132-b8a0-b3a1d8df45f5>
+  PrefabRemaps:
+    []
+  Name: MeshyUploadTest
+  Enabled: true
+  ScriptAsset: !<reference> 565385c6-23b7-4193-bc4b-35a469ee0888
+  ScriptInputsDefault:
+    meshyApiKey: true
+    useMeshyTestKey: true
+    apiVersion: true
+    aiModel: true
+    texture: true
+    targetPolycount: true
+    modelSizeCm: true
+    spin: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      meshyApiKey: ""
+      useMeshyTestKey: false
+      apiVersion: v1
+      aiModel: ""
+      texture: true
+      targetPolycount: !<float> 0.000000
+      frontPhoto: !<reference.Texture> 1184607f-4b6f-44ad-b5a3-aae390e40154
+      leftPhoto: !<reference.Texture> cded56a2-c164-413d-9be5-9e798585358c
+      backPhoto: !<reference.Texture> 11207e28-3c22-4877-806d-51451d6c730f
+      rightPhoto: !<reference.Texture> 15967fc5-89ca-4375-8584-80f6c32d0732
+      gltfMaterial: !<reference.Material> 75e645ff-b713-4df8-9957-9ceb78363c15
+      modelSizeCm: !<float> 30.000000
+      spin: true
   ScriptTypes:
     "":
       {}

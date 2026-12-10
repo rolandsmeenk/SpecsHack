@@ -1,0 +1,83 @@
+- !<AssetImportMetadata/5221c06f-53be-43d1-920e-b4ca49042c68>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 565385c6-23b7-4193-bc4b-35a469ee0888
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 565385c6-23b7-4193-bc4b-35a469ee0888
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> cc2f3cb6-0096-4fbc-bcd1-90d733952c3e
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/cc2f3cb6-0096-4fbc-bcd1-90d733952c3e>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 929b29b4-d05f-4345-a791-58674cea04b8
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    aiModel: false
+    apiVersion: false
+    backPhoto: false
+    frontPhoto: false
+    gltfMaterial: false
+    leftPhoto: false
+    meshyApiKey: false
+    modelSizeCm: false
+    rightPhoto: false
+    spin: false
+    targetPolycount: false
+    texture: false
+    useMeshyTestKey: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - meshyApiKey: ""
+      useMeshyTestKey: false
+      apiVersion: v1
+      aiModel: ""
+      texture: true
+      targetPolycount: !<float> 0.000000
+      frontPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      leftPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      backPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      rightPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      gltfMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      modelSizeCm: !<float> 30.000000
+      spin: true
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input string meshyApiKey {"hint":"Meshy API key (starts with msy_). Saved in the scene, so keep the repo private"}'
+    - "// @input bool useMeshyTestKey {\"hint\":\"Use Meshy's free public test key instead: returns a sample model, not your photos\"}"
+    - '// @input string apiVersion = "v1" {"hint":"Meshy API version: v1 or v2"}'
+    - "// @input string aiModel {\"hint\":\"Meshy model, e.g. meshy-6 or latest. Leave empty for Meshy's default\"}"
+    - '// @input bool texture = true {"hint":"Ask Meshy for a textured model (off = geometry only)"}'
+    - '// @input float targetPolycount {"hint":"Target polycount (remeshes the model). 0 = Meshy default"}'
+    - '// @input Asset.Texture frontPhoto {"hint":"Front view (required)"}'
+    - // @input Asset.Texture leftPhoto
+    - // @input Asset.Texture backPhoto
+    - // @input Asset.Texture rightPhoto
+    - '// @input Asset.Material gltfMaterial {"hint":"Base PBR material used when instantiating the downloaded GLB"}'
+    - '// @input float modelSizeCm = 30 {"hint":"Longest side of the downloaded model (cm)"}'
+    - '// @input bool spin = true {"hint":"Slowly turn the downloaded model"}'
