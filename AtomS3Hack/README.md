@@ -8,7 +8,7 @@ pio run -t upload
 
 For the first calibration, hold the display face up and level, turn the unit through a full circle, then press the display button to save. Press the button again from the compass screen to recalibrate. Keep the motor in its intended position relative to the AtomS3R while calibrating. If the heading is unstable, move the motor farther from the AtomS3R and recalibrate.
 
-The colored tip points toward magnetic north. Align it with the top of the display to feel a 200 ms pulse. Turn away by at least 15° to re-arm the trigger.
+The colored tip points toward magnetic north and turns green when the AtomS3R is aligned. The motor pulses only when it receives the BLE command below.
 
 ## BLE vibration trigger
 
@@ -20,4 +20,6 @@ The colored tip points toward magnetic north. Align it with the top of the displ
 | Payload | One binary byte `0x01` |
 | Write type | Write with response |
 
-Use the advertised service UUID to scan and connect. A valid write triggers the same 200 ms pulse, including during compass calibration. Wait at least 500 ms between writes to give the motor time to stop and the magnetometer time to settle. The AtomS3R resumes advertising after disconnect.
+The Specs Lens sends one command when the wearer faces within 8° of north. Turn at least 15° away before facing north again to trigger another pulse. Enable location and Extended Permissions in the SPECS app for on-device testing. In Lens Studio, Bluetooth uses Experimental APIs.
+
+A valid write triggers a 200 ms pulse, including during compass calibration. Wait at least 500 ms between writes to give the motor time to stop and the magnetometer time to settle. The AtomS3R resumes advertising after disconnect.

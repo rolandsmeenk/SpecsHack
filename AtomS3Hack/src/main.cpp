@@ -106,11 +106,11 @@ void startBluetooth() {
   BLEDevice::startAdvertising();
 }
 
-void startPulse(uint32_t now, const char* source) {
+void startPulse(uint32_t now) {
   pulseStart = now;
   motorState = MotorState::Vibrating;
   ledcWrite(kMotorChannel, 512);  // 50% duty with 10-bit PWM.
-  Serial.printf("Vibration pulse (%s)\n", source);
+  Serial.println("Vibration pulse (BLE)");
 }
 
 void updateMotor(uint32_t now) {
@@ -234,7 +234,6 @@ void sampleCompass(uint32_t now) {
   }
   if (!northLatched && error <= kEnterNorth) {
     northLatched = true;
-    startPulse(now, "compass");
   }
   drawNeedle(northAngle);
 }
@@ -284,7 +283,7 @@ void loop() {
   updateMotor(now);
 
   if (blePulseRequested.exchange(false) && motorState == MotorState::Idle) {
-    startPulse(now, "BLE");
+    startPulse(now);
   }
   if (M5.BtnA.wasPressed()) {
     handleCalibrationButton();
