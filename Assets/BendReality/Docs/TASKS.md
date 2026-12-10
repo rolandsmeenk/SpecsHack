@@ -64,13 +64,14 @@ Plan: [components/02_Generation.md](components/02_Generation.md), [components/03
 | SC3 | Edge function `meshy` (`shape` / `skin` / `status`, copies GLBs into storage), `MESHY_API_KEY` secret | Harry | ✅ | deployed; end-to-end test `tools/meshy-bench/e2e-snapcloud.mjs` passes (about 65 s) |
 | SC4 | Lens → function config: `SnapCloudConfig.ts` (URL + public anon key) | Harry | ✅ | |
 | G5 | `SnapCloudProvider.ts` (`IGenerationProvider` via the function) | Harry | ✅ | the test panel (`MeshyUploadTest`) uses it by default (`useSnapCloud`) |
-| G8 | On Specs: panel Run → Snap Cloud → model, then with `skinPhoto` = brick | Harry | ⬜ | **next** |
+| G8 | Preview: panel Run → Snap Cloud → model, then with `skinPhoto` = brick | Harry | ✅ | works in Preview (skin sent as PNG: Meshy rejects Lens JPEGs). Meshy's retexture took 15–97 s. Still to try on Specs |
+| G9 | Test panel **Skin only** button + function `reskin` action (reskins a stored shape, 10 credits) | Claude | ✅ | remembers the last shape between sessions |
 | G3 | `GenerationService.ts`: two-stage, queued skin, polling, timeout | Harry | ⬜ | |
 | D1 | `ModelLoader.ts` (RemoteMedia GLB from the Snap Cloud URL) | Harry | ⬜ | |
 | D2 | `ModelNormalizer.ts` (bounds, centre, 35 cm) → `ModelResult` | Harry | ⬜ | move the code out of `MeshyUploadTest.fitModel` |
 | G7 | File size: measure, then apply the Meshy levers; glTF Transform fallback for demo GLBs | Harry + Claude | ✅ | shape 0.73 MB / 21 s, skin 4.26 MB / 16 s. Settings in `supabase/functions/meshy/meshy.ts`, data in `tools/meshy-bench/RESULTS.md` |
 | G4 | Demo provider + `Models/DemoHybrid.glb` (bundled and in Snap Cloud) | Harry | ⬜ | demo insurance |
-| D3 | `TriplanarSkinPreview` material: the photo skin on the shape model | Harry | ⬜ | stretch; fallback if retexture fails |
+| D3 | `TriplanarSkinPreview` material: the photo skin on the shape model | Harry + Claude | ⬜ | **next**. Plan: the default skin, shown as soon as the shape loads (instant, free, real brick rows); the Meshy reskin becomes an optional upgrade. Needs the Lens Studio MCP connection to build the Shader Graph |
 | G6 | `MeshyUploadTest` test panel | Claude | ✅ | keep for testing. `TripoUploadTest` is disabled (no balance) |
 
 ## 4 Wall detection + display (Sofya)
