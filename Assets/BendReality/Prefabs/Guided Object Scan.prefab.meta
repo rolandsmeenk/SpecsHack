@@ -26,16 +26,20 @@
   Enabled: true
   ScriptAsset: !<reference> f5bd1402-8599-415b-85e4-bf5e1d48e240
   ScriptInputsDefault:
+    generator: true
     tripo: true
     previewDemo: true
+    framing: true
     guideModel: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
     "":
       pipeMaterial: !<reference.Material> 96da39a0-c5ad-4680-b172-71a39915bbed
-      tripo: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      generator: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      tripo: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
       previewDemo: false
+      framing: 1.200000
       guideModel: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
   ScriptTypes:
     "":
