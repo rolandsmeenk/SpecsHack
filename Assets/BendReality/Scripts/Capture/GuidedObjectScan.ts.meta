@@ -51,6 +51,7 @@
       {}
   InputLines:
     - // @input Asset.Material pipeMaterial
-    - // @input AssignableType_1 tripo
+    - '// @input AssignableType_1 generator {"hint":"Where Generate sends the photos: the Photos → 3D test panel (MeshyUploadTest, Snap Cloud). The model shows on that panel wearing its Skin Photo. Empty = the first enabled one in the scene"}'
+    - "// @input AssignableType_2 tripo {\"hint\":\"Old Tripo uploader: used only when there's no MeshyUploadTest\"}"
     - // @input bool previewDemo
     - // @input Asset.ObjectPrefab guideModel

@@ -8,6 +8,7 @@ import {CanvasController} from "UIKit.lspkg/Scripts/Utility/CanvasController"
 import {createChildSceneObjectWithParentLayer as child} from "UIKit.lspkg/Scripts/Utility/SceneUtilities"
 import WorldCameraFinder from "InteractionKit.lspkg/Providers/CameraProvider/WorldCameraFinderProvider"
 import {CapturedView, VIEW_ORDER, ViewName} from "../Core/BendRealityTypes"
+import {MeshyUploadTest} from "../Generation/MeshyUploadTest"
 import {TripoUploadTest} from "../Generation/TripoUploadTest"
 import {makePipe} from "./GuidedScanPipe"
 import {GuidedScanViewfinder} from "./GuidedScanViewfinder"
@@ -18,7 +19,14 @@ type Pose = {position: vec3; forward: vec3}
 type Control = {object: SceneObject; button: Button; label: ReturnType<typeof addContentToElement>}
 type WalkAnchor = {center: vec3; front: vec3; rotation: quat; size: number}
 type WalkPosition = "left" | "right" | "centre" | "close" | "ready"
-
+/**
+ * Where Generate sends the four photos: MeshyUploadTest (Snap Cloud) or TripoUploadTest. `sample` says they're
+ * Preview's bundled photos, not a real scan. Interim until P7 hands off through AppController.
+ */
+type PhotoReceiver = {
+  hasUploadCredentials(): boolean
+  submitCapturedViews(views: CapturedView[], sample?: boolean): Promise<boolean>
+}
 const STEP_SECONDS = 0.68
 const INTRO_SECONDS_PER_VIEW = 1.3
 const MODEL_TRANSITION_SECONDS = 0.26
@@ -49,6 +57,12 @@ export class GuidedObjectScan extends BaseScriptComponent {
   pipeMaterial!: Material
 
   @input
+  @hint("Where Generate sends the photos: the Photos → 3D test panel (MeshyUploadTest, Snap Cloud). The model shows on that panel wearing its Skin Photo. Empty = the first enabled one in the scene")
+  @allowUndefined
+  generator?: MeshyUploadTest
+
+  @input
+  @hint("Old Tripo uploader: used only when there's no MeshyUploadTest")
   @allowUndefined
   tripo?: TripoUploadTest
 
@@ -650,44 +664,54 @@ export class GuidedObjectScan extends BaseScriptComponent {
   }
 
   private async generate(): Promise<void> {
-    if (this.editor) {
+    const receiver = this.receiver()
+    if (!receiver) {
+      this.status.text = "No generator in the scene: add the Photos → 3D test panel"
+      return
+    }
+    // Preview's photos are the bundled samples. MeshyUploadTest never spends credits on them; Tripo would.
+    if (this.editor && receiver.name === "Tripo") {
       this.status.text = "Preview uses sample photos. Generate on Specs."
       return
     }
-    const tripo = this.tripo ?? this.findTripoReceiver()
-    if (!tripo) {
-      this.status.text = "The shared Tripo uploader is missing"
-      return
-    }
-    if (!tripo.hasUploadCredentials()) {
-      this.status.text = "A collaborator needs to configure Tripo credentials"
+    if (!receiver.target.hasUploadCredentials()) {
+      this.status.text = "A collaborator needs to configure " + receiver.name + " credentials"
       return
     }
     this.state = "sending"
-    this.status.text = "Sending four photos to Tripo…"
+    this.status.text = "Generating with " + receiver.name + ": progress on the test panel…"
     this.controls("", "")
+    print("[GuidedScan] Sending four photos to " + receiver.name + (this.editor ? " (Preview sample photos)" : ""))
     let completed = false
     try {
-      completed = await tripo.submitCapturedViews(this.photos.slice())
+      completed = await receiver.target.submitCapturedViews(this.photos.slice(), this.editor)
     } catch (error) {
-      print("[GuidedScan] Tripo handoff failed: " + String(error))
+      print("[GuidedScan] " + receiver.name + " hand-off failed: " + String(error))
     }
     if (this.disposed) return
     if (completed) this.photos = []
     this.state = completed ? "done" : "confirmed"
-    this.status.text = completed ? "Model ready" : "Tripo did not finish. Try again."
+    this.status.text = completed ? "Model ready on the test panel" : "Not generated: see the test panel, then try again."
     this.controls(completed ? "New scan" : "Generate", completed ? "" : "Review again")
   }
 
-  private findTripoReceiver(): TripoUploadTest | undefined {
+  /** The Photos → 3D panel (MeshyUploadTest) if there is one, else the old Tripo uploader. */
+  private receiver(): {target: PhotoReceiver; name: string} | undefined {
+    const meshy = this.generator ?? this.findEnabled(MeshyUploadTest.getTypeName()) as MeshyUploadTest | undefined
+    if (meshy) return {target: meshy, name: "Snap Cloud"}
+    const tripo = this.tripo ?? this.findEnabled(TripoUploadTest.getTypeName()) as TripoUploadTest | undefined
+    return tripo ? {target: tripo, name: "Tripo"} : undefined
+  }
+
+  private findEnabled(typeName: ReturnType<typeof TripoUploadTest.getTypeName>): BaseScriptComponent | undefined {
     const pending: SceneObject[] = []
     for (let i = 0; i < global.scene.getRootObjectsCount(); i++) {
       pending.push(global.scene.getRootObject(i))
     }
     while (pending.length > 0) {
       const object = pending.pop()!
-      const receiver = object.getComponent(TripoUploadTest.getTypeName()) as TripoUploadTest | null
-      if (receiver?.enabled && object.enabled) return receiver
+      const component = object.getComponent(typeName) as BaseScriptComponent | null
+      if (component?.enabled && object.isEnabledInHierarchy) return component
       for (let i = 0; i < object.getChildrenCount(); i++) pending.push(object.getChild(i))
     }
     return undefined
