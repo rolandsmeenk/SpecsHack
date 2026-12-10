@@ -5,12 +5,12 @@
     - !<own> 0005641c-028d-459a-0000-000000014b4d
     - !<own> d029bf48-19f5-41ef-add6-c6cc721f8ad4
     - !<own> 87c4cfa6-5013-4b1b-8f11-f1ae4cb801bf
-    - !<own> cab3e57c-2ee4-4512-a615-b6ce858c7eeb
     - !<own> a3a0ec91-b892-403c-aacb-c87e70994b50
     - !<own> 2c269ccd-a4b3-43db-adcc-c6111f187d62
     - !<own> b18a1d43-53a6-4ca8-a8c6-91a609ba1a3d
     - !<own> d8b0d2c3-2cf6-4cf9-8f6a-5e3f2ef50821
     - !<own> 22a324b2-255e-4423-b0e8-ef9168655d8e
+    - !<own> 75df09b2-7dea-4f0d-ae3e-e48b83d199f6
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       - id: 1
@@ -2414,7 +2414,6 @@
     - !<own> 40b0ee85-92ae-4181-8525-e52529fdc98e
   Components:
     - !<own> 32136b31-cf29-4f84-8485-1047a9c4b2fa
-    - !<own> 48152dc2-883c-411c-bc0a-1cfafccf5895
     - !<own> 53b5f977-16a8-4132-b8a0-b3a1d8df45f5
 - !<ScriptComponent/2324f054-7b70-4861-8d12-6d49a1117657>
   PrefabRemaps:
@@ -5385,38 +5384,6 @@
   ScriptTypes:
     "":
       {}
-- !<ScriptComponent/48152dc2-883c-411c-bc0a-1cfafccf5895>
-  PrefabRemaps:
-    []
-  Name: TripoUploadTest
-  Enabled: false
-  ScriptAsset: !<reference> 31e56130-725a-48fa-9f75-78b09e6c51b6
-  ScriptInputsDefault:
-    baseUrl: true
-    modelVersion: true
-    texture: true
-    faceLimit: true
-    modelSizeCm: true
-    spin: true
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      apiKey: tsk_Z8Y-zJaQVXVlnRt_p3AIrcD1ese7w58-6Tzy2A4dl4O
-      baseUrl: "https://openapi.tripo3d.ai/v3"
-      modelVersion: v3.1-20260211
-      texture: true
-      faceLimit: !<float> 0.000000
-      frontPhoto: !<reference.Texture> 1184607f-4b6f-44ad-b5a3-aae390e40154
-      leftPhoto: !<reference.Texture> cded56a2-c164-413d-9be5-9e798585358c
-      backPhoto: !<reference.Texture> 15967fc5-89ca-4375-8584-80f6c32d0732
-      rightPhoto: !<reference.Texture> 11207e28-3c22-4877-806d-51451d6c730f
-      gltfMaterial: !<reference.Material> 75e645ff-b713-4df8-9957-9ceb78363c15
-      modelSizeCm: !<float> 30.000000
-      spin: true
-  ScriptTypes:
-    "":
-      {}
 - !<SceneObject/48a719fe-74c1-42f1-a9d8-d845c0abac79>
   PrefabRemaps:
     []
@@ -5457,22 +5424,6 @@
     []
   Components:
     - !<own> 8550c2c9-6be5-4936-ad07-f23312501958
-- !<ScriptComponent/49303230-cdf1-44fc-a45f-1e58c0f3c4f2>
-  PrefabRemaps:
-    []
-  Name: AgentInspectScript
-  Enabled: true
-  ScriptAsset: !<reference> 0b25079c-f5bf-4c6d-96c4-f43b89dfa213
-  ScriptInputsDefault:
-    {}
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      {}
-  ScriptTypes:
-    "":
-      {}
 - !<SceneObject/49603135-9b47-46e9-9d10-8b76f7de786d>
   PrefabRemaps:
     []
@@ -6435,16 +6386,23 @@
   Enabled: true
   ScriptAsset: !<reference> 565385c6-23b7-4193-bc4b-35a469ee0888
   ScriptInputsDefault:
+    useSnapCloud: true
+    meshyApiKey: true
     useMeshyTestKey: true
     apiVersion: true
     aiModel: true
     texture: true
+    skinTiling: true
+    aiSkinUpgrade: true
+    reuseGenerationId: true
+    reskinGenerationId: true
     modelSizeCm: true
     spin: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
     "":
+      useSnapCloud: true
       meshyApiKey: ""
       useMeshyTestKey: false
       apiVersion: v1
@@ -6456,6 +6414,12 @@
       leftPhoto: !<reference.Texture> cded56a2-c164-413d-9be5-9e798585358c
       backPhoto: !<reference.Texture> 11207e28-3c22-4877-806d-51451d6c730f
       rightPhoto: !<reference.Texture> 15967fc5-89ca-4375-8584-80f6c32d0732
+      skinPhoto: !<reference.Texture> 36e86eec-f8a0-4fe1-a639-488619d88962
+      skinPreviewMaterial: !<reference.Material> 98b89367-8724-4361-9b07-a0d6ed40a25e
+      skinTiling: !<float> 2.000000
+      aiSkinUpgrade: false
+      reuseGenerationId: ""
+      reskinGenerationId: ""
       gltfMaterial: !<reference.Material> 75e645ff-b713-4df8-9957-9ceb78363c15
       modelSizeCm: !<float> 30.000000
       spin: true
@@ -9036,6 +9000,21 @@
   BlendNormals: false
   BlendShapes:
     {}
+- !<SceneObject/75df09b2-7dea-4f0d-ae3e-e48b83d199f6>
+  PrefabRemaps:
+    []
+  Name: AiPreviewAgent Handler
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> bffbff04-14ee-48f6-bd8d-10b5e948e4b2
 - !<SceneObject/75f8edd3-c83d-4d64-a512-e976b9f93b38>
   PrefabRemaps:
     []
@@ -14952,6 +14931,22 @@
   ScriptTypes:
     "":
       {}
+- !<ScriptComponent/bffbff04-14ee-48f6-bd8d-10b5e948e4b2>
+  PrefabRemaps:
+    []
+  Name: AgentInspectScript
+  Enabled: true
+  ScriptAsset: !<reference> 0b25079c-f5bf-4c6d-96c4-f43b89dfa213
+  ScriptInputsDefault:
+    {}
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      {}
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/bffdadc2-8d5e-4c75-b832-6d8e10f6bc81>
   PrefabRemaps:
     []
@@ -15828,21 +15823,6 @@
     - !<own> e126da40-b904-46a4-934d-8efee9075214
   Components:
     []
-- !<SceneObject/cab3e57c-2ee4-4512-a615-b6ce858c7eeb>
-  PrefabRemaps:
-    []
-  Name: AiPreviewAgent Handler
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> 49303230-cdf1-44fc-a45f-1e58c0f3c4f2
 - !<ScriptComponent/cc25c15b-801e-41d5-bf1a-347ee002a0ca>
   PrefabRemaps:
     []
@@ -16886,7 +16866,7 @@
     - 4cc6012c-2cbc-445d-86f5-7589655fde46: 2f1145e8-5e06-46b1-75c5-95fdb5f63dd4
     - d8b0d2c3-2cf6-4cf9-8f6a-5e3f2ef50821: 7e860952-52cf-44bc-713c-fe7c06c8de3c
   Name: BR_GuidedScan
-  Enabled: true
+  Enabled: false
   Layers: 1
   LocalTransform: !<TransformEntity>
     Position: {x: 0.000000, y: 0.000000, z: 0.000000}

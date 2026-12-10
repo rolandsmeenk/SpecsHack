@@ -30,6 +30,7 @@
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
     aiModel: false
+    aiSkinUpgrade: false
     apiVersion: false
     backPhoto: false
     frontPhoto: false
@@ -38,9 +39,12 @@
     meshyApiKey: false
     modelSizeCm: false
     reskinGenerationId: false
+    reuseGenerationId: false
     reuseTaskId: false
     rightPhoto: false
     skinPhoto: false
+    skinPreviewMaterial: false
+    skinTiling: false
     spin: false
     targetPolycount: false
     texture: false
@@ -68,6 +72,10 @@
       backPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       rightPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       skinPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      skinPreviewMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      skinTiling: !<float> 2.000000
+      aiSkinUpgrade: false
+      reuseGenerationId: ""
       reskinGenerationId: ""
       gltfMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       modelSizeCm: !<float> 30.000000
@@ -88,8 +96,12 @@
     - // @input Asset.Texture leftPhoto
     - // @input Asset.Texture backPhoto
     - // @input Asset.Texture rightPhoto
-    - "// @input Asset.Texture skinPhoto {\"hint\":\"Snap Cloud only. Skin photo (e.g. Textures/TestPhotos/brick.png): retextures the shape once it's ready. Leave empty for shape only\"}"
-    - '// @input string reskinGenerationId {"hint":"Skin only button: generation id whose shape to reskin. Empty = the last shape this Lens made (remembered between sessions)"}'
+    - '// @input Asset.Texture skinPhoto {"hint":"Skin photo (e.g. Textures/TestPhotos/brick.png): shown on the shape the moment it loads (photo skin). Leave empty for shape only"}'
+    - '// @input Asset.Material skinPreviewMaterial {"hint":"Photo skin material: Materials/TriplanarSkinPreview. Empty = no photo skin (untextured shape)"}'
+    - "// @input float skinTiling = 2 {\"hint\":\"Photo skin: how many times the photo repeats across the model's longest side\"}"
+    - "// @input bool aiSkinUpgrade {\"hint\":\"Snap Cloud only. Optional upgrade: also send Skin Photo to Meshy's retexture (10 credits, 15–97 s); the AI-skinned model replaces the photo skin when it's ready. Also turns Skin only into AI skin only (Meshy, 10 credits)\"}"
+    - '// @input string reuseGenerationId {"hint":"Snap Cloud only. Stored generation id to download instead of generating (no credits): shows its shape with the photo skin"}'
+    - '// @input string reskinGenerationId {"hint":"Skin only button: generation id whose shape to skin. Empty = Reuse Generation Id, else the shape on screen, else the last shape this Lens made (remembered between sessions)"}'
     - '// @input Asset.Material gltfMaterial {"hint":"Base PBR material used when instantiating the downloaded GLB"}'
     - '// @input float modelSizeCm = 30 {"hint":"Longest side of the downloaded model (cm)"}'
     - '// @input bool spin = true {"hint":"Slowly turn the downloaded model"}'
