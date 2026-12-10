@@ -1,19 +1,27 @@
+import { createVibrationTestButtons } from "./VibrationTestButton";
+
 require("LensStudio:RawLocationModule");
 
-const deviceName = "AtomS3R Compass";
+const phoneTestName = "SpecsBLE";
 const serviceUuid = "09f23cbd-8ebe-4784-bb6b-ef88bca10341";
 const characteristicUuid = "09f23cbd-8ebe-4784-bb6b-ef88bca10342";
+const defaultRumbleIntensity = 50;
+// Match the Atom's pattern order when putting a mode into the BLE payload.
+const rumbleModes = ["pulse", "double", "ramp", "heartbeat"];
 const enterNorthDegrees = 8;
 const leaveNorthDegrees = 15;
-const pulseCooldownSeconds = 0.55; // The firmware needs 500 ms to pulse and settle.
+const pulseCooldownSeconds = 0.55;
 const reconnectDelaySeconds = 3;
 const scanTimeoutSeconds = 12;
+const connectWarningSeconds = 12;
 const headingLogIntervalSeconds = 2;
 const headingStartupTimeoutSeconds = 10;
 
 type PulseLink = {
+    attempt: number;
     gatt: Bluetooth.BluetoothGatt;
     trigger: Bluetooth.BluetoothGattCharacteristic;
+    writeWithResponse: boolean;
     disconnectRegistration: EventRegistration;
 };
 
@@ -22,13 +30,43 @@ export class SpecsBleTestSender extends BaseScriptComponent {
     @input
     bluetoothModule!: Bluetooth.BluetoothCentralModule;
 
+    @input
+    @label("Atom Wi-Fi IP")
+    @hint("Enter the Atom's IPv4 address from the serial monitor.")
+    atomWifiIp: string = "";
+
+    @input
+    @label("Use BLE Test")
+    @hint("Enable only for direct Bluetooth testing.")
+    useBleTest: boolean = false;
+
+    @input
+    @label("Prefer BLE Write Without Response")
+    @hint("Enable for the second BLE test when the Atom advertises both write modes.")
+    preferBleWriteWithoutResponse: boolean = false;
+
+    @input
+    @label("Rumble Intensity")
+    @hint("PWM strength from 0 to 100. At 0, the motor stays quiet.")
+    rumbleIntensity: number = 50;
+
+    @input
+    @label("Rumble Mode")
+    @hint("Pattern for the north trigger: pulse, double, ramp, or heartbeat.")
+    rumbleMode: string = "pulse";
+
     private locationService?: LocationService;
     private headingRegistration?: EventRegistration;
     private reconnectEvent!: DelayedCallbackEvent;
+    private connectWarning!: DelayedCallbackEvent;
     private headingStartupTimeout!: DelayedCallbackEvent;
     private link?: PulseLink;
+    private internetModule?: InternetModule;
+    private wifiRumbleUrl?: string;
+    private readyForRumble = false;
     private running = false;
     private connecting = false;
+    private bleAttempt = 0;
     private scanning = false;
     private writing = false;
     private nextPulseAt = 0;
@@ -39,6 +77,10 @@ export class SpecsBleTestSender extends BaseScriptComponent {
     onAwake(): void {
         this.reconnectEvent = this.createEvent("DelayedCallbackEvent");
         this.reconnectEvent.bind(() => void this.connect());
+        this.connectWarning = this.createEvent("DelayedCallbackEvent");
+        this.connectWarning.bind(() => {
+            this.logBle(this.bleAttempt, `connectGatt still pending after ${connectWarningSeconds} s. Waiting for the native request to finish.`);
+        });
         this.headingStartupTimeout = this.createEvent("DelayedCallbackEvent");
         this.headingStartupTimeout.bind(() => {
             print("[North Haptics] No usable heading after 10 s. Check Location and Extended Permissions on Specs.");
@@ -55,31 +97,78 @@ export class SpecsBleTestSender extends BaseScriptComponent {
     }
 
     private start(): void {
-        if (!this.bluetoothModule) {
-            print("[North Haptics] BluetoothCentralModule input is missing.");
-            return;
+        const isPreview = global.deviceInfoSystem.isEditor();
+        try {
+            createVibrationTestButtons(this.sceneObject, rumbleModes, (mode) => this.testRumble(mode));
+        } catch (error) {
+            print(`[North Haptics] Could not create the rumble test buttons: ${String(error)}`);
         }
-        if (global.deviceInfoSystem.isEditor()) {
-            print("[North Haptics] Ready. Heading and BLE require Specs hardware.");
-            return;
+        if (this.useBleTest === true) {
+            if (isPreview) {
+                print("[North Haptics] Turn off Use BLE Test to test rumble over Wi-Fi in Preview. Test Bluetooth on Specs.");
+                return;
+            }
+            if (!this.bluetoothModule) {
+                print("[North Haptics] BLE test selected. Assign the BluetoothCentralModule input.");
+                return;
+            }
+            print("[North Haptics] BLE test mode selected.");
+        } else {
+            const wifiIp = (this.atomWifiIp ?? "").trim();
+            if (!wifiIp) {
+                print("[North Haptics] Wi-Fi rumble needs the Atom IP. Enter it in Atom Wi-Fi IP in the Inspector.");
+                return;
+            }
+            const octets = wifiIp.split(".");
+            if (octets.length !== 4 || octets.some((octet) => !/^(0|[1-9]\d{0,2})$/.test(octet) || Number(octet) > 255)) {
+                print("[North Haptics] Enter the Atom's IPv4 address in Atom Wi-Fi IP, for example 192.168.1.50.");
+                return;
+            }
+            try {
+                const atomUrl = `http://${wifiIp}`;
+                this.internetModule = require("LensStudio:InternetModule");
+                this.wifiRumbleUrl = `${atomUrl}/specs-rumble?pulse=1`;
+                void this.checkWifiHealth(this.internetModule, `${atomUrl}/health`);
+            } catch (error) {
+                print(`[North Haptics] Could not start Wi-Fi rumble: ${String(error)}.`);
+                return;
+            }
+            print(`[North Haptics] Wi-Fi rumble configured for ${this.wifiRumbleUrl}.`);
         }
 
-        this.locationService = GeoLocation.createLocationService();
-        this.locationService.accuracy = GeoLocationAccuracy.Navigation;
-        this.headingRegistration = this.locationService.onNorthAlignedOrientationUpdate.add(
-            (orientation, accuracy) => this.onHeading(orientation, accuracy),
-        );
-        print("[North Haptics] Waiting for a reliable Specs heading.");
+        if (isPreview) {
+            print("[North Haptics] Preview Wi-Fi test ready. Click a rumble button to send a command.");
+        } else {
+            this.startHeadingUpdates();
+        }
+        this.readyForRumble = true;
         this.resume();
     }
 
+    private startHeadingUpdates(): void {
+        try {
+            this.locationService = GeoLocation.createLocationService();
+            this.locationService.accuracy = GeoLocationAccuracy.Navigation;
+            this.headingRegistration = this.locationService.onNorthAlignedOrientationUpdate.add(
+                (orientation, accuracy) => this.onHeading(orientation, accuracy),
+            );
+            print("[North Haptics] Waiting for a reliable Specs heading.");
+        } catch (error) {
+            print(`[North Haptics] Could not start heading updates: ${String(error)}`);
+        }
+    }
+
     private resume(): void {
-        if (this.locationService && !this.running) {
+        if (this.readyForRumble && !this.running) {
             this.running = true;
             this.hasUsableHeading = false;
             this.nextHeadingLogAt = 0;
-            this.headingStartupTimeout.reset(headingStartupTimeoutSeconds);
-            void this.connect();
+            if (this.headingRegistration) {
+                this.headingStartupTimeout.reset(headingStartupTimeoutSeconds);
+            }
+            if (!this.wifiRumbleUrl) {
+                void this.connect();
+            }
         }
     }
 
@@ -90,14 +179,12 @@ export class SpecsBleTestSender extends BaseScriptComponent {
         this.running = false;
         this.northVisit = "outside";
         this.reconnectEvent.cancel();
+        this.connectWarning.cancel();
         this.headingStartupTimeout.cancel();
         if (this.scanning) {
             void this.bluetoothModule.stopScan().catch(() => {
                 // The scan may have already finished by the time stopScan runs.
             });
-        }
-        if (this.link) {
-            print("[North Haptics] Closing the AtomS3R connection.");
         }
         this.closeLink();
     }
@@ -107,48 +194,83 @@ export class SpecsBleTestSender extends BaseScriptComponent {
             return;
         }
         this.connecting = true;
+        const attempt = ++this.bleAttempt;
+        const scanStartedAt = getTime();
         let gatt: Bluetooth.BluetoothGatt | undefined;
         let stage = "scan";
         try {
-            const filter = new Bluetooth.ScanFilter();
-            filter.serviceUUID = serviceUuid;
+            const serviceFilter = new Bluetooth.ScanFilter();
+            serviceFilter.serviceUUID = serviceUuid;
+            const phoneTestFilter = new Bluetooth.ScanFilter();
+            phoneTestFilter.deviceName = phoneTestName;
             const settings = new Bluetooth.ScanSettings();
             settings.timeoutSeconds = scanTimeoutSeconds;
             this.scanning = true;
-            print(`[North Haptics] Scanning for ${deviceName} (${scanTimeoutSeconds} s timeout).`);
+            this.logBle(attempt, `Scan started for service ${serviceUuid} or test device ${phoneTestName}, timeout ${scanTimeoutSeconds} s.`);
             const peer = await this.bluetoothModule.startScan(
-                [filter], settings, (result) => result.deviceName === deviceName,
+                [serviceFilter, phoneTestFilter], settings, () => true,
             );
             this.scanning = false;
             if (!this.running) {
                 return;
             }
 
-            stage = "connect";
+            stage = "connectGatt";
+            const peerName = peer.deviceName || "unnamed peripheral";
             const signal = peer.rssi == null ? "RSSI unavailable" : `RSSI ${peer.rssi} dBm`;
-            print(`[North Haptics] Found ${deviceName} (${signal}). Connecting.`);
+            const connectStartedAt = getTime();
+            const scanElapsedMs = Math.round((connectStartedAt - scanStartedAt) * 1000);
+            this.logBle(attempt, `Scan found ${peerName} after ${scanElapsedMs} ms (${signal}, connectable=${peer.isConnectable}).`);
+            this.logBle(attempt, "Calling connectGatt.");
+            this.connectWarning.reset(connectWarningSeconds);
             gatt = await this.bluetoothModule.connectGatt(peer.deviceAddress);
+            this.connectWarning.cancel();
             if (!this.running) {
                 return;
             }
-            stage = "GATT discovery";
-            const trigger = gatt.getService(serviceUuid)?.getCharacteristic(characteristicUuid);
-            if (!trigger) {
-                throw new Error("AtomS3R trigger characteristic is missing.");
+            stage = "service lookup";
+            const connectElapsedMs = Math.round((getTime() - connectStartedAt) * 1000);
+            this.logBle(attempt, `connectGatt resolved after ${connectElapsedMs} ms. Looking up service ${serviceUuid}.`);
+            const service = gatt.getService(serviceUuid);
+            if (!service) {
+                const available = gatt.getServices().map((entry) => entry.uuid).join(", ");
+                throw new Error(`Rumble service missing. Discovered services: ${available || "none"}.`);
             }
+            stage = "characteristic lookup";
+            this.logBle(attempt, `Rumble service found. Looking up characteristic ${characteristicUuid}.`);
+            const trigger = service.getCharacteristic(characteristicUuid);
+            if (!trigger) {
+                const available = service.getCharacteristics().map((entry) => entry.uuid).join(", ");
+                throw new Error(`Rumble characteristic missing. Discovered characteristics: ${available || "none"}.`);
+            }
+            stage = "characteristic write properties";
+            const properties = trigger.properties;
+            const supportsRead = properties.includes(Bluetooth.CharacteristicProperty.Read);
+            const supportsWrite = properties.includes(Bluetooth.CharacteristicProperty.Write);
+            const supportsWriteWithoutResponse = properties.includes(Bluetooth.CharacteristicProperty.WriteWithoutResponse);
+            const supportsNotify = properties.includes(Bluetooth.CharacteristicProperty.Notify);
+            this.logBle(attempt, `${peerName} rumble characteristic properties: Read=${supportsRead}, Write=${supportsWrite}, WriteWithoutResponse=${supportsWriteWithoutResponse}, Notify=${supportsNotify}.`);
+            if (!supportsWrite && !supportsWriteWithoutResponse) {
+                throw new Error("Rumble characteristic advertises neither write mode");
+            }
+            const preferUnacknowledgedWrite = this.preferBleWriteWithoutResponse || peerName === phoneTestName;
+            const useWriteWithoutResponse = supportsWriteWithoutResponse && (preferUnacknowledgedWrite || !supportsWrite);
+            stage = "disconnect registration";
             const disconnectRegistration = gatt.onDisconnectedEvent.add(() => {
                 if (this.link?.gatt === gatt) {
-                    print(`[North Haptics] AtomS3R disconnected. Retrying in ${reconnectDelaySeconds} s.`);
+                    this.logBle(attempt, `${peerName} disconnected. Retrying in ${reconnectDelaySeconds} s.`);
                     this.reconnect();
                 }
             });
-            this.link = { gatt, trigger, disconnectRegistration };
-            print("[North Haptics] AtomS3R connected.");
+            this.link = { attempt, gatt, trigger, writeWithResponse: !useWriteWithoutResponse, disconnectRegistration };
+            const mode = useWriteWithoutResponse ? "without response" : "with response";
+            this.logBle(attempt, `Connected to ${peerName}. Rumble characteristic ready for writes ${mode}.`);
         } catch (error) {
             if (this.running) {
-                print(`[North Haptics] AtomS3R ${stage} failed: ${String(error)}. Retrying in ${reconnectDelaySeconds} s.`);
+                this.logBle(attempt, `${stage} failed: ${String(error)}. Retrying in ${reconnectDelaySeconds} s.`);
             }
         } finally {
+            this.connectWarning.cancel();
             this.scanning = false;
             this.connecting = false;
             if (gatt && this.link?.gatt !== gatt) {
@@ -164,6 +286,7 @@ export class SpecsBleTestSender extends BaseScriptComponent {
         const link = this.link;
         this.link = undefined;
         if (link) {
+            this.logBle(link.attempt, "Closing the GATT handle.");
             link.gatt.onDisconnectedEvent.remove(link.disconnectRegistration);
             link.gatt.close();
         }
@@ -215,31 +338,133 @@ export class SpecsBleTestSender extends BaseScriptComponent {
         }
         if (this.northVisit === "outside") {
             this.northVisit = "pending";
-            const status = this.link ? "BLE connected" : "waiting for BLE connection";
+            const status = this.wifiRumbleUrl ? "Wi-Fi configured" : this.link ? "BLE connected" : "waiting for BLE connection";
             print(`[North Haptics] Entered north window at ${error.toFixed(1)}° (${status}).`);
         }
-        if (this.northVisit === "pending" && this.link && !this.writing && now >= this.nextPulseAt) {
+        if (this.northVisit === "pending" && (this.wifiRumbleUrl || this.link) && this.canPulse(now)) {
             this.northVisit = "sent";
-            void this.sendPulse(this.link);
+            this.queueRumble("north heading");
         }
     }
 
-    private async sendPulse(link: PulseLink): Promise<void> {
-        this.writing = true;
-        const startedAt = getTime();
-        print("[North Haptics] Sending rumble command 0x01.");
+    private testRumble(mode: string): void {
+        print(`[North Haptics] Rumble test button pressed (${mode}).`);
+        if (!this.running) {
+            print("[North Haptics] Rumble is unavailable. Check the startup log for the Wi-Fi or BLE setup.");
+            return;
+        }
+        if (!this.wifiRumbleUrl && !this.link) {
+            this.logBle(this.bleAttempt, "The rumble characteristic is unavailable. Wait for the Atom to connect.");
+            return;
+        }
+        if (!this.canPulse(getTime())) {
+            print("[North Haptics] Give the previous rumble request a moment to finish.");
+            return;
+        }
+        this.queueRumble(`${mode} test button`, undefined, mode);
+    }
+
+    /** Returns true when the Lens starts sending the command. */
+    requestRumble(intensity: number, mode: string): boolean {
+        if (!this.running || (!this.wifiRumbleUrl && !this.link) || !this.canPulse(getTime())) {
+            return false;
+        }
+        return this.queueRumble("external command", intensity, mode);
+    }
+
+    private queueRumble(
+        source: string,
+        intensity: number = this.rumbleIntensity ?? defaultRumbleIntensity,
+        pattern: string = this.rumbleMode ?? "pulse",
+    ): boolean {
+        if (!Number.isFinite(intensity) || intensity < 0 || intensity > 100) {
+            print("[North Haptics] Rumble intensity must be between 0 and 100.");
+            return false;
+        }
+        const mode = rumbleModes.indexOf(typeof pattern === "string" ? pattern.trim().toLowerCase() : "");
+        if (mode < 0) {
+            print("[North Haptics] Rumble mode must be pulse, double, ramp, or heartbeat.");
+            return false;
+        }
+        void this.sendPulse(source, Math.round(intensity), mode);
+        return true;
+    }
+
+    private canPulse(now: number): boolean {
+        return !this.writing && now >= this.nextPulseAt;
+    }
+
+    private async checkWifiHealth(internet: InternetModule, url: string): Promise<void> {
         try {
-            await link.trigger.writeValue(new Uint8Array([0x01]));
-            const elapsedMs = Math.round((getTime() - startedAt) * 1000);
-            print(`[North Haptics] AtomS3R acknowledged the BLE write in ${elapsedMs} ms.`);
+            const response = await internet.fetch(new Request(url, { method: "GET" }));
+            const body = await response.text();
+            if (response.status === 200 && body.trim() === "AtomS3R rumble server ready") {
+                print(`[North Haptics] Atom Wi-Fi health check passed at ${url}.`);
+            } else {
+                print(`[North Haptics] Unexpected response from ${url}, HTTP ${response.status}. ${body.trim().slice(0, 160)}`);
+            }
         } catch (error) {
-            print(`[North Haptics] BLE write failed: ${String(error)}`);
-            if (this.link === link) {
-                this.reconnect();
+            print(`[North Haptics] Atom Wi-Fi health check failed at ${url}: ${String(error)}.`);
+        }
+    }
+
+    private async sendPulse(source: string, intensity: number, mode: number): Promise<void> {
+        this.writing = true;
+        const useLegacyCommand = intensity === defaultRumbleIntensity && mode === 0;
+        try {
+            if (this.wifiRumbleUrl && this.internetModule) {
+                const url = useLegacyCommand ? this.wifiRumbleUrl
+                    : `${this.wifiRumbleUrl}&intensity=${intensity}&mode=${rumbleModes[mode]}`;
+                const startedAt = getTime();
+                print(`[North Haptics] GET ${url} (${source}).`);
+                try {
+                    const request = new Request(url, { method: "GET" });
+                    const response = await this.internetModule.fetch(request);
+                    const elapsedMs = Math.round((getTime() - startedAt) * 1000);
+                    if (response.status === 202) {
+                        print(`[North Haptics] Atom queued the Wi-Fi rumble command in ${elapsedMs} ms.`);
+                    } else {
+                        const body = await response.text().catch(() => "");
+                        print(`[North Haptics] Rumble request returned HTTP ${response.status} after ${elapsedMs} ms. ${body.trim().slice(0, 160)}`);
+                    }
+                } catch (error) {
+                    print(`[North Haptics] Wi-Fi rumble request failed: ${String(error)}. Check the Atom IP and local network.`);
+                }
+            } else if (this.link) {
+                const payload = new Uint8Array(useLegacyCommand ? [0x01] : [0x01, intensity, mode]);
+                await this.sendBlePulse(this.link, source, payload);
             }
         } finally {
             this.nextPulseAt = getTime() + pulseCooldownSeconds;
             this.writing = false;
         }
+    }
+
+    private async sendBlePulse(link: PulseLink, source: string, payload: Uint8Array): Promise<void> {
+        const startedAt = getTime();
+        const mode = link.writeWithResponse ? "with response" : "without response";
+        const bytes = Array.from(payload, (byte) => `0x${byte.toString(16).padStart(2, "0")}`).join(" ");
+        this.logBle(link.attempt, `Writing ${bytes} ${mode} (${source}).`);
+        try {
+            if (link.writeWithResponse) {
+                await link.trigger.writeValue(payload);
+            } else {
+                await link.trigger.writeValueWithoutResponse(payload);
+            }
+            const elapsedMs = Math.round((getTime() - startedAt) * 1000);
+            this.logBle(link.attempt, link.writeWithResponse
+                ? `Peer acknowledged the BLE write in ${elapsedMs} ms.`
+                : `BLE write without response submitted in ${elapsedMs} ms. Check the peripheral to confirm receipt.`);
+        } catch (error) {
+            const elapsedMs = Math.round((getTime() - startedAt) * 1000);
+            this.logBle(link.attempt, `BLE write ${mode} failed after ${elapsedMs} ms: ${String(error)}.`);
+            if (this.link === link) {
+                this.reconnect();
+            }
+        }
+    }
+
+    private logBle(attempt: number, message: string): void {
+        print(`[North Haptics] [BLE attempt ${attempt}] t=${Math.round(getTime() * 1000)} ms ${message}`);
     }
 }

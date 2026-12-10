@@ -29,7 +29,12 @@
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
+    atomWifiIp: false
     bluetoothModule: false
+    preferBleWriteWithoutResponse: false
+    rumbleIntensity: false
+    rumbleMode: false
+    useBleTest: false
   ScriptTypesHidden:
     {}
   ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
@@ -40,8 +45,18 @@
     []
   DefaultScriptInputs:
     - bluetoothModule: !<reference.BluetoothCentralModule> 00000000-0000-0000-0000-000000000000
+      atomWifiIp: ""
+      useBleTest: false
+      preferBleWriteWithoutResponse: false
+      rumbleIntensity: !<float> 0.000000
+      rumbleMode: pulse
   ScriptTypes:
     -
       {}
   InputLines:
     - // @input Asset.BluetoothCentralModule bluetoothModule
+    - "// @input string atomWifiIp {\"label\":\"Atom Wi-Fi IP\", \"hint\":\"Enter the Atom's IPv4 address from the serial monitor.\"}"
+    - '// @input bool useBleTest {"label":"Use BLE Test", "hint":"Enable only for direct Bluetooth testing."}'
+    - '// @input bool preferBleWriteWithoutResponse {"label":"Prefer BLE Write Without Response", "hint":"Enable for the second BLE test when the Atom advertises both write modes."}'
+    - '// @input float rumbleIntensity = 50 {"label":"Rumble Intensity", "hint":"PWM strength from 0 to 100. At 0, the motor stays quiet."}'
+    - '// @input string rumbleMode = "pulse" {"label":"Rumble Mode", "hint":"Pattern for the north trigger: pulse, double, ramp, or heartbeat."}'

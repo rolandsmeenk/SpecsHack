@@ -30,7 +30,6 @@
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
     aiModel: false
-    aiSkinUpgrade: false
     apiVersion: false
     backPhoto: false
     frontPhoto: false
@@ -38,18 +37,12 @@
     leftPhoto: false
     meshyApiKey: false
     modelSizeCm: false
-    reskinGenerationId: false
-    reuseGenerationId: false
     reuseTaskId: false
     rightPhoto: false
-    skinPhoto: false
-    skinPreviewMaterial: false
-    skinTiling: false
     spin: false
     targetPolycount: false
     texture: false
     useMeshyTestKey: false
-    useSnapCloud: false
   ScriptTypesHidden:
     {}
   ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
@@ -59,8 +52,7 @@
   Attachments:
     []
   DefaultScriptInputs:
-    - useSnapCloud: true
-      meshyApiKey: ""
+    - meshyApiKey: ""
       useMeshyTestKey: false
       apiVersion: v1
       aiModel: ""
@@ -71,12 +63,6 @@
       leftPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       backPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       rightPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
-      skinPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
-      skinPreviewMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
-      skinTiling: !<float> 2.000000
-      aiSkinUpgrade: false
-      reuseGenerationId: ""
-      reskinGenerationId: ""
       gltfMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       modelSizeCm: !<float> 30.000000
       spin: true
@@ -84,24 +70,17 @@
     -
       {}
   InputLines:
-    - '// @input bool useSnapCloud = true {"hint":"Generate through our Snap Cloud function (holds the Meshy key; settings are server-side). Off = call Meshy directly with the fields below (tests only)"}'
-    - '// @input string meshyApiKey {"hint":"Direct mode only. Meshy API key (msy_…). Saved in Scene.scene and the repo is PUBLIC: never commit a real key"}'
-    - "// @input bool useMeshyTestKey {\"hint\":\"Direct mode only. Meshy's free public test key: returns a sample model, not your photos\"}"
-    - '// @input string apiVersion = "v1" {"hint":"Direct mode only. Meshy API version: v1 or v2"}'
-    - "// @input string aiModel {\"hint\":\"Direct mode only. Meshy model, e.g. meshy-6 or latest. Leave empty for Meshy's default\"}"
-    - '// @input bool texture = true {"hint":"Direct mode only. Ask Meshy for a textured model (off = geometry only)"}'
-    - '// @input float targetPolycount = 30000 {"hint":"Direct mode only. Target polycount (remeshes the model). 0 = Meshy default (much larger file)"}'
-    - '// @input string reuseTaskId {"hint":"Direct mode only. Finished Meshy task id to download instead of generating (no credits)"}'
+    - '// @input string meshyApiKey {"hint":"Meshy API key (starts with msy_). Saved in the scene, so keep the repo private"}'
+    - "// @input bool useMeshyTestKey {\"hint\":\"Use Meshy's free public test key instead: returns a sample model, not your photos\"}"
+    - '// @input string apiVersion = "v1" {"hint":"Meshy API version: v1 or v2"}'
+    - "// @input string aiModel {\"hint\":\"Meshy model, e.g. meshy-6 or latest. Leave empty for Meshy's default\"}"
+    - '// @input bool texture = true {"hint":"Ask Meshy for a textured model (off = geometry only)"}'
+    - '// @input float targetPolycount = 30000 {"hint":"Target polycount (remeshes the model, keeps the GLB small enough for Specs). 0 = Meshy default (much larger file)"}'
+    - '// @input string reuseTaskId {"hint":"Finished Meshy task id to download instead of generating (no credits). Leave empty to generate a new model"}'
     - '// @input Asset.Texture frontPhoto {"hint":"Front view (required)"}'
     - // @input Asset.Texture leftPhoto
     - // @input Asset.Texture backPhoto
     - // @input Asset.Texture rightPhoto
-    - '// @input Asset.Texture skinPhoto {"hint":"Skin photo (e.g. Textures/TestPhotos/brick.png): shown on the shape the moment it loads (photo skin). Leave empty for shape only"}'
-    - '// @input Asset.Material skinPreviewMaterial {"hint":"Photo skin material: Materials/TriplanarSkinPreview. Empty = no photo skin (untextured shape)"}'
-    - "// @input float skinTiling = 2 {\"hint\":\"Photo skin: how many times the photo repeats across the model's longest side\"}"
-    - "// @input bool aiSkinUpgrade {\"hint\":\"Snap Cloud only. Optional upgrade: also send Skin Photo to Meshy's retexture (10 credits, 15–97 s); the AI-skinned model replaces the photo skin when it's ready. Also turns Skin only into AI skin only (Meshy, 10 credits)\"}"
-    - '// @input string reuseGenerationId {"hint":"Snap Cloud only. Stored generation id to download instead of generating (no credits): shows its shape with the photo skin"}'
-    - '// @input string reskinGenerationId {"hint":"Skin only button: generation id whose shape to skin. Empty = Reuse Generation Id, else the shape on screen, else the last shape this Lens made (remembered between sessions)"}'
     - '// @input Asset.Material gltfMaterial {"hint":"Base PBR material used when instantiating the downloaded GLB"}'
     - '// @input float modelSizeCm = 30 {"hint":"Longest side of the downloaded model (cm)"}'
     - '// @input bool spin = true {"hint":"Slowly turn the downloaded model"}'
