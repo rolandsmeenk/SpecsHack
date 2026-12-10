@@ -1,61 +1,46 @@
 # 05 Vertical wall detection + wall placement
 
-Folder: `Assets/BendReality/Scripts/Wall/` · Owner: ____ · Spec: F6
+Folder: `Assets/BendReality/Scripts/Wall/` · Spec: F6
 
-## Goal
-While in `FindWall`, measure the distance to the vertical surface the user is facing, drive the haptic
-pulse rate, lock at ≤ 2 m, then mount the model on the wall.
+## Current test implementation
 
-## Key APIs
-```ts
-const WorldQueryModule = require("LensStudio:WorldQueryModule")
-const opts = HitTestSessionOptions.create()
-opts.filter = true
-const session = WorldQueryModule.createHitTestSessionWithOptions(opts)
-session.start()                       // REQUIRED, or no results
-session.hitTest(rayStart, rayEnd, (r: WorldQueryHitTestResult | null) => {
-  // r.position: vec3, r.normal: vec3; r is null when there's no hit or the ray is outside the camera FOV
-})
-session.stop()                        // when leaving FindWall/Placing
-```
-Results update at about 5 Hz and come from the depth map, so the range is limited. Expect reliable hits
-within about 3–4 m and gaps beyond that (measure in spike S3).
+`WallPortalController.ts` uses a filtered `WorldQueryModule` and samples five rays in a small fan around
+the wearer's gaze, up to 600 cm. It rejects surfaces whose normalized normal has `abs(y) >= 0.25`.
+`BR_WallGuidance` follows the camera and tells the wearer to find a wall, move within **300 cm**, hold
+gaze steady while the hit stabilizes, then pinch to resize or twist to rotate.
 
-## WallFinder.ts
-- Each update (throttled to 5 Hz): head = camera world transform. Cast 3 rays from the head, length
-  `maxRayCm` (600): forward, and forward yawed ±`sideRayDeg` (15°). Camera forward is **−Z** of the
-  camera transform (`transform.back` in Lens terms).
-- Hit is **vertical** when `Math.abs(normal.normalize().y) < TUNING.wall.verticalNormalMaxY` (0.25).
-- Use the nearest vertical hit. Filter its distance with the median of the last 3 samples.
-- Fire `onWallSample(WallSample)`.
-- Lock: `distance ≤ lockDistanceCm (200)` → `onLockChanged(true)`. Unlock at `> unlockDistanceCm (230)`.
-- No vertical hit for 1.5 s → `WallSample{hit:false}`, so AppController sends a slow "searching" pulse
-  (`Proximity` at 1500 ms) or Stop.
+Four consecutive vertical hits are averaged before locking. The model hides beyond **330 cm** or after
+1.5 s without a vertical hit. The imported model measured about 10 cm wide, so its scene scale and local
+offset were adjusted to make it about **89 cm wide** and center its bounds in the portal. The grab
+collider was enlarged to match. The portal is a flat, organic silhouette inspired by the Nest reference,
+without extra linework. Once four stable wall hits confirm a placement, the controller copies the current
+Device Camera Texture frame and assigns that frozen image to the portal shader. The shader inverts this
+single image in screen space and fades back toward its original colors across a 7 cm edge band. The
+portal uses normal alpha blending: the center is more opaque, with a softly varying watery distortion,
+and the edges become increasingly transparent so the live scene shows through. Its sampled image and
+organic edge ripple gently over time, with a pale mint highlight around the edge. The portal plane sits
+on the wall behind the model. The world Y position is doubled as the current
+approximation of twice the wall hit's height above the tracking origin. The model root and portal are
+wired on `BR_WallPortal`. `BR_WallAnchorRoot` is placed once at the averaged wall hit and holds the
+portal; the interactable `BR_ModelGrabRoot` is its child, with its pivot at the model center. Pinching
+and twisting the model changes only that child transform, leaving the anchor and portal fixed.
+When a wall is confirmed, the portal opening grows from its center over about 0.9 seconds with a small,
+settling horizontal and vertical ripple. A pale mint glow brightens the inside edge of the captured-image
+inversion; the portal remains fixed after the reveal completes.
 
-Pulse mapping (in `BendRealityTypes.ts`): `proximityIntervalMs(d)` gives 1000 ms at ≥ 600 cm, falling
-linearly to 120 ms at 200 cm. AppController → `HapticsLink.send({command: Proximity, intervalMs, strength})`.
+The model's InteractionKit `Interactable` is active only while the model root is enabled.
+`InteractableManipulation` allows scale from 0.5× to 3× and rotation around all axes; translation is
+disabled so the model stays anchored in the portal while it can be turned in the hand.
 
-### Range fallback
-If World Query rarely returns hits beyond 3 m, use one of these:
-1. Start the pulses from the first vertical hit instead (rarely a problem indoors).
-2. Use `DeviceTracking` world mesh hit tests (`hitTestWorldMesh`), if available on the device build, for longer range.
+## Device requirement
 
-## WallPlacer.ts
-- In `Placing`: run a hit test from the IK targeting ray (the user points at the wall), or head-forward if
-  there's no hand.
-- Show the `WallGhost` prefab (outline of the model's footprint plus a translucent model) at the hit.
-- Orientation: the model faces out of the wall. `rot = quat.lookAt(normal, vec3.up())`; if the wall normal is
-  nearly vertical, it isn't a wall, so reject it.
-- Position: `hit.position + normal * (halfDepthCm + wallGapCm)`, where half-depth comes from ModelNormalizer.
-- Pinch → `place()`: reparent the model to a world-space `BR_WallAnchor`, play the reveal effect, stop the
-  session, and send `Stop` haptics.
+World Query is Specs-only and returns no surface hits in Lens Studio Preview. The editor displays a
+fixed 2.5 m camera-relative pose for the test model and portal; it does not simulate wall detection or
+change the 3 m device interaction threshold. Verify live inversion and the real scan on Specs.
 
-## Editor / Preview
-World Query gives partial results in Preview with a simulated room. Add a `debugDistanceCm` slider input
-that overrides the sample, so the haptics and UI can be tested without walking.
+## Next steps
 
-## Done when
-- [ ] On device: facing a wall from 5 m gives samples with `isVertical = true`, and the distance drops while walking.
-- [ ] The floor and tables never count as walls.
-- [ ] It locks at about 2 m with no flicker (hysteresis works).
-- [ ] The placed model sits flush, upright, and faces the user.
+- [ ] Add the flow UI and haptic proximity feedback when the full FindWall stage is connected.
+- [ ] On device: confirm floors and tables are rejected and the 3 m / 3.3 m hysteresis feels stable.
+- [ ] Confirm pinching scales and rotates the model while the portal remains fixed.
+- [ ] Confirm the frozen camera image, inversion, and edge fade on Specs.

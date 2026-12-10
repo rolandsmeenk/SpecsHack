@@ -1,0 +1,83 @@
+- !<AssetImportMetadata/0de21e21-0f1c-4a8a-b655-81e2ca52562a>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> c513a101-013f-4a37-9918-a5b61551f893
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> c513a101-013f-4a37-9918-a5b61551f893
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> c0e7ec69-a7e8-4a62-b668-ad1cd644a4dc
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/c0e7ec69-a7e8-4a62-b668-ad1cd644a4dc>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: ccd0082a-9ed5-4c76-89b6-9106b48c7f51
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    camera: false
+    cameraTexture: false
+    guidanceLabel: false
+    interactionDistanceCm: false
+    maxRayCm: false
+    modelHalfDepthCm: false
+    modelRoot: false
+    portalFrame: false
+    portalInversionMaterial: false
+    unlockDistanceCm: false
+    verticalNormalMaxY: false
+    wallAnchorRoot: false
+    wallGapCm: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - camera: !<reference.Camera> 00000000-0000-0000-0000-000000000000
+      modelRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      wallAnchorRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      portalFrame: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      portalInversionMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      cameraTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      guidanceLabel: !<reference.Text> 00000000-0000-0000-0000-000000000000
+      maxRayCm: !<float> 600.000000
+      interactionDistanceCm: !<float> 300.000000
+      verticalNormalMaxY: 0.250000
+      wallGapCm: !<float> 3.000000
+      modelHalfDepthCm: 17.500000
+      unlockDistanceCm: !<float> 330.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Component.Camera camera {"hint":"Main world-tracked camera"}'
+    - '// @input SceneObject modelRoot {"hint":"Scene root for the test model"}'
+    - '// @input SceneObject wallAnchorRoot {"hint":"Fixed wall pose that holds the portal and model pivot"}'
+    - '// @input SceneObject portalFrame {"hint":"Flat maze-shaped portal frame"}'
+    - '// @input Asset.Material portalInversionMaterial {"hint":"Shader material that inverts the captured camera image inside the portal"}'
+    - '// @input Asset.Texture cameraTexture {"hint":"Live camera texture copied once when the wall pose is confirmed"}'
+    - '// @input Component.Text guidanceLabel {"hint":"On-camera instructions for wall finding and manipulation"}'
+    - '// @input float maxRayCm = 600 {"hint":"Maximum distance used for wall scanning, in centimetres"}'
+    - '// @input float interactionDistanceCm = 300 {"hint":"Distance at which the model becomes available to pinch, in centimetres"}'
+    - '// @input float verticalNormalMaxY = 0.25 {"hint":"A surface is treated as vertical when the absolute Y of its normal is below this value"}'
+    - '// @input float wallGapCm = 3 {"hint":"Small offset from the wall, in centimetres"}'
+    - '// @input float modelHalfDepthCm = 26.5 {"hint":"Half depth of the normalized test model, in centimetres"}'
+    - '// @input float unlockDistanceCm = 330 {"hint":"Distance hysteresis prevents the model flickering at the interaction boundary"}'
