@@ -16,6 +16,7 @@ metaInfo:
   lensName: Examples
   lensDescriptors:
     - AI_MUTATED
+    - EXPERIMENTAL_API
   lensApplicableContext:
     - live_camera
     - reply_camera
