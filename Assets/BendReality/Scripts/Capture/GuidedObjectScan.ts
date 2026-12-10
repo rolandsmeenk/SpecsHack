@@ -50,8 +50,6 @@ const GALLERY_HEIGHT = PHOTO_ROW_HEIGHT * 2 + 0.6
 const REVIEW_HEIGHT = REVIEW_CONTROLS_HEIGHT + GALLERY_HEIGHT + 0.6
 const COUNTDOWN_SECONDS = 3
 const VIEWFINDER_DISTANCE = 65
-// Starting estimate of the still camera's offset from the tracked eye position.
-const CAPTURE_CAMERA_RIGHT_CM = 5
 const FACE_WINDOW = Math.cos(18 * Math.PI / 180)
 const FRAME_WINDOW = Math.cos(12 * Math.PI / 180)
 /** A cube's corner distance from its centre, per unit of side. */
@@ -416,7 +414,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
     }
     if (this.editor) {
       const aim = this.pose()
-      this.placeWalkAnchor(aim, this.captureOrigin(aim).add(aim.forward.uniformScale(VIEWFINDER_DISTANCE)))
+      this.placeWalkAnchor(aim, aim.position.add(aim.forward.uniformScale(VIEWFINDER_DISTANCE)))
       return
     }
     this.state = "anchor"
@@ -430,8 +428,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
       const search = (attempt: number) => {
         if (this.disposed || this.state !== "anchor" || this.ray !== ray) return
         const aim = this.pose()
-        const camera = this.captureOrigin(aim)
-        ray.hitTest(camera, camera.add(aim.forward.uniformScale(300)), (hit) => {
+        ray.hitTest(aim.position, aim.position.add(aim.forward.uniformScale(300)), (hit) => {
           if (this.disposed || this.ray !== ray) return
           if (!hit && attempt < 6) {
             this.after(0.3, () => search(attempt + 1))
@@ -626,7 +623,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
     }
     const anchored = this.mode === "walk" ? this.walkAnchor : undefined
     const target = anchored?.center
-      ?? this.captureOrigin(pose).add(pose.forward.uniformScale(VIEWFINDER_DISTANCE))
+      ?? pose.position.add(pose.forward.uniformScale(VIEWFINDER_DISTANCE))
     const towardViewer = pose.position.sub(target)
     if (towardViewer.dot(pose.forward) >= 0 || towardViewer.length < 15) {
       this.viewfinder.hide()
@@ -655,8 +652,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
     if (viewer.dot(desired) < FACE_WINDOW) {
       return viewer.cross(desired).y <= 0.001 ? "left" : "right"
     }
-    const cameraToObject = anchor.center.sub(this.captureOrigin(pose))
-    return cameraToObject.normalize().dot(pose.forward) >= FRAME_WINDOW ? "ready" : "centre"
+    return anchor.center.sub(pose.position).normalize().dot(pose.forward) >= FRAME_WINDOW ? "ready" : "centre"
   }
 
   private async capture(): Promise<void> {
@@ -885,21 +881,18 @@ export class GuidedObjectScan extends BaseScriptComponent {
     }
     const pose = this.pose()
     const cube = GuidedScanViewfinder.sizeAtDistance(VIEWFINDER_DISTANCE)
-    // The object sits on the line from the eyes through the box, wherever the box is drawn.
-    const box = this.captureOrigin(pose).add(pose.forward.uniformScale(VIEWFINDER_DISTANCE))
-    const boxDistance = box.distance(pose.position)
-    const sight = box.sub(pose.position).normalize()
+    // The box sits on the gaze line; the crop, not the box, makes up for the camera being on the right.
     const session = this.startDepth()
-    const depth = session && await measureDepth(session, pose.position, sight,
-      cube / 4 / boxDistance, (seconds, callback) => this.after(seconds, callback))
-    const distance = depth?.distance ?? boxDistance
+    const depth = session && await measureDepth(session, pose.position, pose.forward,
+      cube / 4 / VIEWFINDER_DISTANCE, (seconds, callback) => this.after(seconds, callback))
+    const distance = depth?.distance ?? VIEWFINDER_DISTANCE
     return {
       // The box covers the same angle at any depth: the wearer fits the object to it by eye.
-      points: sphereOutline(pose.position.add(sight.uniformScale(distance)),
-        cube * distance / boxDistance * HALF_DIAGONAL, this.camera().getTransform().getWorldRotation()),
+      points: sphereOutline(pose.position.add(pose.forward.uniformScale(distance)),
+        cube * distance / VIEWFINDER_DISTANCE * HALF_DIAGONAL, this.camera().getTransform().getWorldRotation()),
       source: depth
         ? "depth " + Math.round(distance) + " cm (" + depth.hits + "/" + depth.rays + " rays)"
-        : "no depth, assuming the box's " + Math.round(boxDistance) + " cm",
+        : "no depth, assuming the box's " + VIEWFINDER_DISTANCE + " cm",
     }
   }
 
@@ -928,10 +921,6 @@ export class GuidedObjectScan extends BaseScriptComponent {
     const camera = this.camera()
     const position = camera.getWorldPosition()
     return {position, forward: camera.getForwardPosition(1).sub(position).normalize(), up: camera.up(), right: camera.right()}
-  }
-
-  private captureOrigin(pose: Pose): vec3 {
-    return pose.position.add(pose.right.uniformScale(CAPTURE_CAMERA_RIGHT_CM))
   }
 
   private horizontal(vector: vec3): vec3 {
