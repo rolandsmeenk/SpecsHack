@@ -283,3 +283,6 @@ Packages/**/*.worldmesh !filter !diff !merge text eol=lf linguist-language=yaml 
 *.otf filter=lfs diff=lfs merge=lfs -text
 *.bin filter=lfs diff=lfs merge=lfs -text
 *.onnx filter=lfs diff=lfs merge=lfs -text
+
+CameraCapturePrototype/Assets/**/* filter=lfs diff=lfs merge=lfs -text
+CameraCapturePrototype/Packages/**/* filter=lfs diff=lfs merge=lfs -text
