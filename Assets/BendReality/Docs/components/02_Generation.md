@@ -130,7 +130,7 @@ calls need the project's public anon key; without it they get 401.
 | `shape` | `images: base64[]` (front, left, back, right) | Reserves a row (caps below), calls multi-image-to-3d, saves the photos | `{generationId}` |
 | `skin` | `generationId`, `image: base64` | Saves the skin. Starts the retexture if the shape is ready, otherwise it waits for it | status view |
 | `status` | `generationId` | Checks Meshy **once**. When a task finishes, copies its GLB into `models/` and starts a waiting retexture | `{status, shape:{state, progress, url?}, skin:{…}, error?}` |
-| `reskin` | `image: base64`, `fromGenerationId?` | Skin only (testing): a new generation that reuses a stored shape (that one's, or the latest) and starts the retexture. 10 credits, ~20 s | status view + `reskinOf` |
+| `reskin` | `image: base64`, `fromGenerationId` | Skin only (testing): a new generation that reuses that generation's stored shape and starts the retexture. 10 credits, ~20 s. No "latest" fallback: the anon key is public, so that would hand anyone the newest model | status view + `reskinOf` |
 
 - Each call has to stay within the limits: **2 s CPU** (async I/O doesn't count), 150 s wall clock, 256 MB.
   So the function never waits for Meshy. The Lens polls `status` every 3 s.
@@ -150,8 +150,8 @@ calls need the project's public anon key; without it they get 401.
   realtime.
 - The test panel (`MeshyUploadTest` on `BR_TripoTestPanel`) uses it by default (`useSnapCloud`). Set `skinPhoto`
   to test the skin as well. The skin is sent as PNG (see the ⚠️ under step 3). Two buttons: **Shape + skin** (the
-  full run, 30 credits) and **Skin only** (retextures the last shape shown, or `reskinGenerationId`, or the latest in
-  Snap Cloud: 10 credits, ~20 s). Laptop equivalent: `tools/meshy-bench/e2e-snapcloud.mjs --reskin`. `MeshyProvider.ts` (direct to Meshy) stays for quick tests with the free test key.
+  full run, 30 credits) and **Skin only** (retextures `reskinGenerationId`, else the last shape this Lens showed, kept in
+  persistent storage: 10 credits, ~20 s). Laptop equivalent: `tools/meshy-bench/e2e-snapcloud.mjs --reskin --from <id>`. `MeshyProvider.ts` (direct to Meshy) stays for quick tests with the free test key.
 - `GenerationService.ts` exposes this public surface (everyone codes against it):
   ```ts
   startShape(views: CapturedView[]): void   // right after the 4th view

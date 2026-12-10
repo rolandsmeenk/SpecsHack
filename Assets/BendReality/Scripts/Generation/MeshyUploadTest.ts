@@ -26,6 +26,8 @@ import {MESHY_TEST_MODE_KEY, MeshyProvider} from "./MeshyProvider"
 import {SnapCloudProvider} from "./SnapCloudProvider"
 
 const TAG = "[MeshyTest]"
+/** Persistent storage key: the last Snap Cloud generation whose shape this Lens showed (what Skin only reskins). */
+const LAST_SHAPE_KEY = "br.meshyTest.lastShapeGenerationId"
 
 /** Signed URLs grant access to the file, so only the path goes in the log. */
 function stripQuery(url: string): string {
@@ -90,7 +92,7 @@ export class MeshyUploadTest extends BaseScriptComponent {
   skinPhoto: Texture
 
   @input
-  @hint("Skin only button: generation id whose shape to reskin. Empty = the last shape made this session, else the latest shape in Snap Cloud")
+  @hint("Skin only button: generation id whose shape to reskin. Empty = the last shape this Lens made (remembered between sessions)")
   reskinGenerationId: string = ""
 
   @input
@@ -113,7 +115,7 @@ export class MeshyUploadTest extends BaseScriptComponent {
   private running = false
   /** A finished task whose download failed: the next Run press retries the download only. */
   private pendingDownloadTaskId = ""
-  /** Snap Cloud generation whose shape was shown last: what Skin only reskins by default. */
+  /** Snap Cloud generation whose shape was shown last: what Skin only reskins by default. Kept between sessions. */
   private lastShapeGenerationId = ""
 
   onAwake(): void {
@@ -271,7 +273,7 @@ export class MeshyUploadTest extends BaseScriptComponent {
       this.pendingDownloadTaskId = ""
       const shapeSeconds = Math.round(getTime() - startedAt)
       print(`${TAG} Shape shown after ${shapeSeconds}s`)
-      if (this.useSnapCloud) this.lastShapeGenerationId = taskId
+      if (this.useSnapCloud) this.rememberShape(taskId)
 
       if (skinSent) {
         // The shape is on screen; a failed skin leaves it there rather than failing the whole run.
@@ -315,8 +317,8 @@ export class MeshyUploadTest extends BaseScriptComponent {
 
   /**
    * Skin only (Snap Cloud): retexture a shape that's already stored with skinPhoto, skipping the shape generation.
-   * 10 credits and ~15–20 s instead of 30 credits. Shape: reskinGenerationId, else the last one shown this session,
-   * else the latest in Snap Cloud.
+   * 10 credits and ~15–20 s instead of 30 credits. Shape: reskinGenerationId, else the last one this Lens showed
+   * (kept in persistent storage, so it survives a restart).
    */
   private async runSkinOnly(): Promise<boolean> {
     if (this.running) {
@@ -330,7 +332,13 @@ export class MeshyUploadTest extends BaseScriptComponent {
       return false
     }
     const fromInspector = this.reskinGenerationId ? this.reskinGenerationId.trim() : ""
-    const from = fromInspector.length > 0 ? fromInspector : this.lastShapeGenerationId
+    const from = fromInspector.length > 0 ? fromInspector : this.rememberedShape()
+    if (from.length === 0) {
+      const message = "No shape to reskin yet: press Shape + skin once, or set Reskin Generation Id"
+      this.setStatus(message)
+      print(`${TAG} Skin only not started: ${message}`)
+      return false
+    }
 
     this.running = true
     this.panel?.setBusy(true)
@@ -338,8 +346,8 @@ export class MeshyUploadTest extends BaseScriptComponent {
     try {
       const provider = new SnapCloudProvider(this.internetModule, (m) => print(m))
       this.setStatus("Sending the skin photo…")
-      const generationId = await provider.startReskin({texture: this.skinPhoto}, from.length > 0 ? from : undefined)
-      print(`${TAG} Skin only: generation ${generationId}, shape from ${from.length > 0 ? from : "the latest stored shape"}`)
+      const generationId = await provider.startReskin({texture: this.skinPhoto}, from)
+      print(`${TAG} Skin only: generation ${generationId}, shape from ${from}`)
 
       const job = await this.pollUntilDone(provider, generationId, startedAt, GenerationPhase.Skin)
       if (job.status !== GenerationStatus.Succeeded || !job.glbUrl) {
@@ -361,6 +369,26 @@ export class MeshyUploadTest extends BaseScriptComponent {
       this.running = false
       this.panel?.setBusy(false)
     }
+  }
+
+  private rememberShape(generationId: string): void {
+    this.lastShapeGenerationId = generationId
+    try {
+      global.persistentStorageSystem.store.putString(LAST_SHAPE_KEY, generationId)
+    } catch (error) {
+      print(`${TAG} Could not save the last shape id: ${String(error)}`)
+    }
+  }
+
+  private rememberedShape(): string {
+    if (this.lastShapeGenerationId.length > 0) return this.lastShapeGenerationId
+    try {
+      const store = global.persistentStorageSystem.store
+      this.lastShapeGenerationId = store.has(LAST_SHAPE_KEY) ? store.getString(LAST_SHAPE_KEY) : ""
+    } catch (error) {
+      print(`${TAG} Could not read the last shape id: ${String(error)}`)
+    }
+    return this.lastShapeGenerationId
   }
 
   private async pollUntilDone(

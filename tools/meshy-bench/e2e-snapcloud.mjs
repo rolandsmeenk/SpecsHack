@@ -6,11 +6,11 @@
  *   3. status : polls every 3 s until done or failed, printing each change
  *   4. downloads both GLBs from the public `models` bucket and checks them (GLB magic, size)
  * Costs about 30 Meshy credits (shape 20 + skin 10).
- * --reskin [--from <generationId>]: skin only instead (the Lens's Skin only button). Retextures that generation's
- * stored shape, or the latest one, with the skin image. About 10 credits.
+ * --reskin --from <generationId>: skin only instead (the Lens's Skin only button). Retextures that generation's
+ * stored shape with the skin image. About 10 credits.
  *
  * Usage (from the repo root):
- *   SNAPCLOUD_ANON_KEY=… node tools/meshy-bench/e2e-snapcloud.mjs [--reskin [--from <id>]] [skinImage] [outDir]
+ *   SNAPCLOUD_ANON_KEY=… node tools/meshy-bench/e2e-snapcloud.mjs [--reskin --from <id>] [skinImage] [outDir]
  * The anon key is public (it ships in the Lens): `supabase --profile snap projects api-keys --project-ref <ref>`.
  */
 import {readFileSync, writeFileSync, mkdirSync} from "node:fs"
@@ -24,6 +24,7 @@ const PHOTOS = "Assets/BendReality/Textures/TestPhotos"
 const args = process.argv.slice(2)
 const RESKIN = args[0] === "--reskin" ? args.shift() !== undefined : false
 const FROM = RESKIN && args[0] === "--from" ? (args.shift(), args.shift()) : undefined
+if (RESKIN && !FROM) throw new Error("--reskin needs --from <generationId>")
 const skinPath = args[0] ?? join(PHOTOS, "brick.png")
 const outDir = args[1] ?? "/tmp/meshy-e2e"
 mkdirSync(outDir, {recursive: true})
@@ -50,7 +51,7 @@ const secs = () => ((Date.now() - t0) / 1000).toFixed(1).padStart(5) + " s"
 
 let id
 if (RESKIN) {
-  const reskin = await call({action: "reskin", image: dataUri(skinPath), ...(FROM ? {fromGenerationId: FROM} : {})})
+  const reskin = await call({action: "reskin", image: dataUri(skinPath), fromGenerationId: FROM})
   id = reskin.json.generationId
   console.log(`${secs()}  reskin: generation ${id}, shape of ${reskin.json.reskinOf}, sent ${skinPath} → skin ${reskin.json.skin.state} (${reskin.ms} ms)`)
 } else {

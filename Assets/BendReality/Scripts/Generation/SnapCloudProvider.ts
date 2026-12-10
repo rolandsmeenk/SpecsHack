@@ -6,7 +6,7 @@
  *   startShape(views)        → POST {action:"shape", images:[4 data URIs]}         → generationId
  *   startSkin(id, skin)      → POST {action:"skin", generationId, image}           (queued until the shape is ready)
  *   poll(id, Shape | Skin)   → POST {action:"status", generationId}                → that phase's state + GLB URL
- *   startReskin(skin, from?) → POST {action:"reskin", image, fromGenerationId?}    → new generationId (skin only)
+ *   startReskin(skin, from)  → POST {action:"reskin", image, fromGenerationId}     → new generationId (skin only)
  * The GLB URLs point to our public `models` bucket: stable, and they don't expire (unlike Meshy's).
  */
 import {
@@ -78,14 +78,13 @@ export class SnapCloudProvider implements IGenerationProvider {
   }
 
   /**
-   * Skin only, for testing: retextures a shape already in Snap Cloud (fromGenerationId's, or the latest stored one)
-   * without generating a new shape. 10 credits. Returns a new generation id: poll it with GenerationPhase.Skin.
+   * Skin only, for testing: retextures fromGenerationId's stored shape without generating a new shape. 10 credits.
+   * Returns a new generation id: poll it with GenerationPhase.Skin.
    */
-  async startReskin(skin: SkinCapture, fromGenerationId?: string): Promise<string> {
+  async startReskin(skin: SkinCapture, fromGenerationId: string): Promise<string> {
+    if (!fromGenerationId) throw new Error("Skin only needs the generation id of a stored shape")
     const {image, kb} = await this.encodeSkin(skin)
-    const body: Record<string, unknown> = {action: "reskin", image}
-    if (fromGenerationId) body.fromGenerationId = fromGenerationId
-    const view = (await this.call(body)) as StatusView & {reskinOf?: string}
+    const view = (await this.call({action: "reskin", image, fromGenerationId})) as StatusView & {reskinOf?: string}
     const id = view && typeof view.generationId === "string" ? view.generationId : ""
     if (!id) throw new Error(`Snap Cloud returned no generationId: ${snippet(view)}`)
     this.log(`[SnapCloud] Reskin ${id} of ${view.reskinOf ?? "?"}'s shape, skin sent (${kb} KB): ${view.skin?.state ?? "?"}`)

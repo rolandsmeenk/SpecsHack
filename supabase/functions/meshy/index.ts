@@ -7,8 +7,8 @@
  *   {action:"skin",   generationId, image}             → stores the skin; the retexture starts when the shape is ready
  *   {action:"status", generationId}                    → checks Meshy once, copies finished GLBs into the `models`
  *                                                         bucket, starts a waiting retexture. Returns the view below
- *   {action:"reskin", image, fromGenerationId?}        → skin only: a new generation that reuses a stored shape
- *                                                         (that generation's, or the latest) and retextures it.
+ *   {action:"reskin", image, fromGenerationId}         → skin only: a new generation that reuses that generation's
+ *                                                         stored shape and retextures it.
  *                                                         Returns the view plus reskinOf. 10 credits, no shape
  * Images are data URIs (data:image/jpeg;base64,…) or bare base64 JPEG.
  *
@@ -160,7 +160,10 @@ async function submitSkin(body: Record<string, unknown>) {
 /** Skin only: a new generation with a stored shape (no shape credits), then the usual skin step. */
 async function reskin(body: Record<string, unknown>) {
   const photo = parseImage(body.image, "image")
-  const source = body.fromGenerationId ? await load(body.fromGenerationId) : await latestShape()
+  // Always named by the caller, never "the latest": the anon key is public, so a fallback would hand anyone the
+  // most recent generation's id and model.
+  if (!body.fromGenerationId) throw new HttpError(400, "fromGenerationId is required: the generation whose shape to reskin")
+  const source = await load(body.fromGenerationId)
   if (!source.shape_glb_path || !source.shape_task_id) {
     throw new HttpError(409, `Generation ${source.id} has no stored shape to reskin`)
   }
@@ -347,15 +350,6 @@ async function load(generationId: unknown): Promise<Generation> {
   const {data, error} = await db.from("generations").select("*").eq("id", generationId).maybeSingle()
   if (error) throw new Error(`Could not read generation: ${error.message}`)
   if (!data) throw new HttpError(404, `No generation ${generationId}`)
-  return data as Generation
-}
-
-/** The most recent generation with a shape GLB in our bucket. */
-async function latestShape(): Promise<Generation> {
-  const {data, error} = await db.from("generations").select("*").not("shape_glb_path", "is", null)
-    .order("created_at", {ascending: false}).limit(1).maybeSingle()
-  if (error) throw new Error(`Could not find the latest shape: ${error.message}`)
-  if (!data) throw new HttpError(404, "No stored shape to reskin yet: run a full generation first")
   return data as Generation
 }
 

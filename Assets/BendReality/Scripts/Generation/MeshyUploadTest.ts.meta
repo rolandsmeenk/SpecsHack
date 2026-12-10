@@ -37,6 +37,7 @@
     leftPhoto: false
     meshyApiKey: false
     modelSizeCm: false
+    reskinGenerationId: false
     reuseTaskId: false
     rightPhoto: false
     skinPhoto: false
@@ -67,6 +68,7 @@
       backPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       rightPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       skinPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      reskinGenerationId: ""
       gltfMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       modelSizeCm: !<float> 30.000000
       spin: true
@@ -87,6 +89,7 @@
     - // @input Asset.Texture backPhoto
     - // @input Asset.Texture rightPhoto
     - "// @input Asset.Texture skinPhoto {\"hint\":\"Snap Cloud only. Skin photo (e.g. Textures/TestPhotos/brick.png): retextures the shape once it's ready. Leave empty for shape only\"}"
+    - '// @input string reskinGenerationId {"hint":"Skin only button: generation id whose shape to reskin. Empty = the last shape this Lens made (remembered between sessions)"}'
     - '// @input Asset.Material gltfMaterial {"hint":"Base PBR material used when instantiating the downloaded GLB"}'
     - '// @input float modelSizeCm = 30 {"hint":"Longest side of the downloaded model (cm)"}'
     - '// @input bool spin = true {"hint":"Slowly turn the downloaded model"}'
