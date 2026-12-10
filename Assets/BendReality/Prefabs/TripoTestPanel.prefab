@@ -62,6 +62,7 @@
     aiModel: true
     texture: true
     targetPolycount: true
+    reuseTaskId: true
     frontPhoto: true
     leftPhoto: true
     backPhoto: true
@@ -79,6 +80,7 @@
       aiModel: ""
       texture: true
       targetPolycount: !<float> 0.000000
+      reuseTaskId: ""
       frontPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       leftPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       backPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000

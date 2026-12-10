@@ -18,6 +18,12 @@ import {MESHY_TEST_MODE_KEY, MeshyProvider} from "./MeshyProvider"
 
 const TAG = "[MeshyTest]"
 
+/** Signed URLs grant access to the file, so only the path goes in the log. */
+function stripQuery(url: string): string {
+  const i = url.indexOf("?")
+  return i >= 0 ? url.substring(0, i) : url
+}
+
 @component
 export class MeshyUploadTest extends BaseScriptComponent {
   @input
@@ -41,8 +47,12 @@ export class MeshyUploadTest extends BaseScriptComponent {
   texture: boolean = true
 
   @input
-  @hint("Target polycount (remeshes the model). 0 = Meshy default")
-  targetPolycount: number = 0
+  @hint("Target polycount (remeshes the model, keeps the GLB small enough for Specs). 0 = Meshy default (much larger file)")
+  targetPolycount: number = 30000
+
+  @input
+  @hint("Finished Meshy task id to download instead of generating (no credits). Leave empty to generate a new model")
+  reuseTaskId: string = ""
 
   @input
   @hint("Front view (required)")
@@ -79,6 +89,8 @@ export class MeshyUploadTest extends BaseScriptComponent {
   private panel: TripoTestPanelUI | null = null
   private loadedModel: SceneObject | null = null
   private running = false
+  /** A finished task whose download failed: the next Run press retries the download only. */
+  private pendingDownloadTaskId = ""
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => this.start())
@@ -114,6 +126,9 @@ export class MeshyUploadTest extends BaseScriptComponent {
     if (!this.hasUploadCredentials()) {
       return "Add the Meshy API key in the Inspector (or turn on Use Meshy test key)"
     }
+    if (this.reuseTaskTarget()) {
+      return "Press Run Meshy test to download the finished Meshy task (no credits)"
+    }
     if (!this.frontPhoto) {
       return "Assign the front photo in the Inspector"
     }
@@ -124,6 +139,12 @@ export class MeshyUploadTest extends BaseScriptComponent {
 
   private setStatus(message: string): void {
     if (this.panel) this.panel.setStatus(message)
+  }
+
+  /** Task to download instead of generating: the Inspector id, else a task whose download failed. */
+  private reuseTaskTarget(): string {
+    const fromInspector = this.reuseTaskId ? this.reuseTaskId.trim() : ""
+    return fromInspector.length > 0 ? fromInspector : this.pendingDownloadTaskId
   }
 
   private activeKey(): string {
@@ -155,7 +176,9 @@ export class MeshyUploadTest extends BaseScriptComponent {
       return false
     }
     const message = this.readyMessage()
-    if (!this.hasUploadCredentials() || (!capturedViews && !this.frontPhoto)) {
+    // Photos handed over by the guided scan always generate; the Run button may re-download instead.
+    const reuse = capturedViews ? "" : this.reuseTaskTarget()
+    if (!this.hasUploadCredentials() || (!reuse && !capturedViews && !this.frontPhoto)) {
       this.setStatus(message)
       print(`${TAG} Not started: ${message}`)
       return false
@@ -164,6 +187,7 @@ export class MeshyUploadTest extends BaseScriptComponent {
     this.running = true
     this.panel?.setBusy(true)
     const startedAt = getTime()
+    let finishedTaskId = ""
     try {
       const provider = new MeshyProvider(
         this.internetModule,
@@ -177,30 +201,45 @@ export class MeshyUploadTest extends BaseScriptComponent {
         (m) => print(m)
       )
 
-      const views = capturedViews ?? this.collectViews()
-      this.setStatus(`Sending ${views.length} photos to Meshy…`)
-      const taskId = await provider.startShape(views)
-      print(`${TAG} Task created: ${taskId}`)
+      let taskId: string
+      if (reuse) {
+        taskId = reuse
+        this.setStatus("Fetching the finished Meshy task…")
+        print(`${TAG} Re-using task ${taskId} (download only, no credits)`)
+      } else {
+        const views = capturedViews ?? this.collectViews()
+        this.setStatus(`Sending ${views.length} photos to Meshy…`)
+        taskId = await provider.startShape(views)
+        print(`${TAG} Task created: ${taskId}`)
+      }
 
       const job = await this.pollUntilDone(provider, taskId, startedAt)
       if (job.status !== GenerationStatus.Succeeded || !job.glbUrl) {
         throw new Error(job.error ?? `Task ended with ${job.status} and no model URL`)
       }
+      finishedTaskId = taskId
 
       const genSeconds = Math.round(getTime() - startedAt)
-      print(`${TAG} Model ready after ${genSeconds}s: ${job.glbUrl}`)
-      if (job.thumbnailUrl) print(`${TAG} Preview image: ${job.thumbnailUrl}`)
+      print(`${TAG} Model ready after ${genSeconds}s: ${stripQuery(job.glbUrl)}`)
+      if (job.thumbnailUrl) print(`${TAG} Preview image: ${stripQuery(job.thumbnailUrl)}`)
 
-      this.setStatus("Downloading model…")
-      await this.loadModel(job.glbUrl)
+      await this.downloadWithRetry(provider, taskId, job.glbUrl)
+      this.pendingDownloadTaskId = ""
       const total = Math.round(getTime() - startedAt)
       this.setStatus(`Done in ${total}s`)
       print(`${TAG} Done in ${total}s`)
       return true
     } catch (error) {
       const text = error instanceof Error ? error.message : String(error)
-      this.setStatus("Failed: " + text.substring(0, 90))
-      print(`${TAG} Failed: ${text}`)
+      if (finishedTaskId) {
+        // The model exists at Meshy: let the next Run press retry only the download.
+        this.pendingDownloadTaskId = finishedTaskId
+        this.setStatus("Download failed: " + text.substring(0, 70) + ". Press Run to retry the download (no credits)")
+        print(`${TAG} Download failed for task ${finishedTaskId}: ${text}`)
+      } else {
+        this.setStatus("Failed: " + text.substring(0, 90))
+        print(`${TAG} Failed: ${text}`)
+      }
       return false
     } finally {
       this.running = false
@@ -239,6 +278,58 @@ export class MeshyUploadTest extends BaseScriptComponent {
       delayMs = Math.min(TUNING.generation.pollMaxMs, delayMs + 500)
     }
     throw new Error(`Timed out after ${timeoutSeconds}s (task ${taskId})`)
+  }
+
+  /** Check the file, load it, and on failure retry once with a freshly signed URL from Meshy. */
+  private async downloadWithRetry(provider: MeshyProvider, taskId: string, firstUrl: string): Promise<void> {
+    let url = firstUrl
+    const attempts = 2
+    for (let attempt = 1; attempt <= attempts; attempt++) {
+      const info = await this.probeFile(url)
+      print(`${TAG} Model file (attempt ${attempt}): ${info}`)
+      this.setStatus(`Downloading model… ${info}`)
+      try {
+        await this.loadModel(url)
+        return
+      } catch (error) {
+        const text = error instanceof Error ? error.message : String(error)
+        print(`${TAG} Download attempt ${attempt} failed: ${text} [${info}]`)
+        if (attempt === attempts) throw new Error(`${text} [${info}]`)
+        await this.wait(1000)
+        try {
+          const fresh = await provider.poll(taskId, GenerationPhase.Shape)
+          if (fresh.glbUrl) url = fresh.glbUrl
+        } catch (pollError) {
+          print(`${TAG} Could not refresh the model URL: ${String(pollError)}`)
+        }
+      }
+    }
+  }
+
+  /**
+   * Fetch the first bytes of the model file to report HTTP status, total size, type and GLB magic.
+   * Never throws: the result is only for the log and the status line.
+   */
+  private async probeFile(url: string): Promise<string> {
+    try {
+      const response = await this.internetModule.fetch(
+        new Request(url, {method: "GET", headers: {Range: "bytes=0-15"}})
+      )
+      const type = response.headers.get("Content-Type") ?? "?"
+      const range = response.headers.get("Content-Range") ?? ""
+      const length = response.headers.get("Content-Length") ?? ""
+      const totalText = range.indexOf("/") >= 0 ? range.substring(range.indexOf("/") + 1) : length
+      const total = Number(totalText)
+      const size = total > 0 ? `${(total / (1024 * 1024)).toFixed(1)} MB` : "size ?"
+      let magic = ""
+      if (response.status === 206) {
+        const bytes = await response.bytes()
+        magic = bytes.length >= 4 ? String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]) : ""
+      }
+      return `HTTP ${response.status}, ${size}, ${type}${magic ? ", " + magic : ""}`
+    } catch (error) {
+      return `probe failed: ${String(error)}`
+    }
   }
 
   private loadModel(url: string): Promise<void> {

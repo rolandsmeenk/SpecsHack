@@ -37,6 +37,7 @@
     leftPhoto: false
     meshyApiKey: false
     modelSizeCm: false
+    reuseTaskId: false
     rightPhoto: false
     spin: false
     targetPolycount: false
@@ -57,6 +58,7 @@
       aiModel: ""
       texture: true
       targetPolycount: !<float> 0.000000
+      reuseTaskId: ""
       frontPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       leftPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       backPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
@@ -73,7 +75,8 @@
     - '// @input string apiVersion = "v1" {"hint":"Meshy API version: v1 or v2"}'
     - "// @input string aiModel {\"hint\":\"Meshy model, e.g. meshy-6 or latest. Leave empty for Meshy's default\"}"
     - '// @input bool texture = true {"hint":"Ask Meshy for a textured model (off = geometry only)"}'
-    - '// @input float targetPolycount {"hint":"Target polycount (remeshes the model). 0 = Meshy default"}'
+    - '// @input float targetPolycount = 30000 {"hint":"Target polycount (remeshes the model, keeps the GLB small enough for Specs). 0 = Meshy default (much larger file)"}'
+    - '// @input string reuseTaskId {"hint":"Finished Meshy task id to download instead of generating (no credits). Leave empty to generate a new model"}'
     - '// @input Asset.Texture frontPhoto {"hint":"Front view (required)"}'
     - // @input Asset.Texture leftPhoto
     - // @input Asset.Texture backPhoto
