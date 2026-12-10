@@ -1,0 +1,77 @@
+- !<AssetImportMetadata/148e2dd9-118f-4aae-b65f-a62cddbc9e52>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> d1c43d8e-40ca-4006-b3c5-aa6b86739d9b
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> d1c43d8e-40ca-4006-b3c5-aa6b86739d9b
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 2b57a97d-1bcd-40c9-8c31-6eed8b2cf6f3
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/2b57a97d-1bcd-40c9-8c31-6eed8b2cf6f3>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 123a12f1-81ee-4bfc-a0b3-a5bb66fc372d
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    body: false
+    distanceCm: false
+    heightOffsetCm: false
+    modelSpot: false
+    panelHeightCm: false
+    panelWidthCm: false
+    photosText: false
+    runButtonHost: false
+    sideOffsetCm: false
+    statusText: false
+    titleText: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - body: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      titleText: !<reference.Text> 00000000-0000-0000-0000-000000000000
+      photosText: !<reference.Text> 00000000-0000-0000-0000-000000000000
+      statusText: !<reference.Text> 00000000-0000-0000-0000-000000000000
+      runButtonHost: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      modelSpot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      panelWidthCm: !<float> 34.000000
+      panelHeightCm: !<float> 24.000000
+      distanceCm: !<float> 65.000000
+      heightOffsetCm: !<float> -8.000000
+      sideOffsetCm: !<float> 42.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input SceneObject body {"hint":"Flex column host holding the rows"}'
+    - // @input Component.Text titleText
+    - // @input Component.Text photosText
+    - // @input Component.Text statusText
+    - '// @input SceneObject runButtonHost {"hint":"Empty host the Run button is created on"}'
+    - '// @input SceneObject modelSpot {"hint":"Parent for the downloaded model"}'
+    - '// @input float panelWidthCm = 34 {"hint":"Panel content width (cm)"}'
+    - '// @input float panelHeightCm = 24 {"hint":"Panel content height (cm)"}'
+    - '// @input float distanceCm = 65 {"hint":"Distance in front of the user at start (cm)"}'
+    - '// @input float heightOffsetCm = -8 {"hint":"Height relative to eye level at start (cm)"}'
+    - '// @input float sideOffsetCm = 42 {"hint":"Sideways offset at start (cm, + = right) so it clears the guided-scan panel"}'

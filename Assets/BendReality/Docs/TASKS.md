@@ -38,7 +38,7 @@ Keep tasks small (≤ 2 h). Update this file as you go; it syncs to everyone.
 | G3 | `GenerationService.ts` (pipeline, polling, timeout) | | ⬜ | |
 | G4 | `DemoProvider.ts` + `Models/DemoHybrid.glb` | | ⬜ | demo insurance |
 | G5 | Decide the key handling (A/B/C) and build the proxy if B | | ⬜ | |
-| G6 | `TripoProvider.ts` + `TripoUploadTest.ts` (scene: `BendReality/BR_TripoUploadTest`) | Claude | 🟨 | compiles and runs in Preview; first live call needs the API key + 4 dog photos |
+| G6 | `TripoProvider.ts` + `TripoUploadTest.ts` on the `Prefabs/TripoTestPanel` panel (scene: `BR_TripoTestPanel`, UI in `Scripts/UI/TripoTestPanelUI.ts`) | Claude | 🟨 | runs in Preview; first live call needs the API key + 4 dog photos. GuidedObjectScan hands its photos to this same component |
 
 ## Download (03)
 | # | Task | Owner | Status | Notes |

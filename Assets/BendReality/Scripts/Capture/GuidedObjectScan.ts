@@ -113,8 +113,10 @@ export class GuidedObjectScan extends BaseScriptComponent {
     if (flat.length < 0.01) return
     const forward = flat.normalize()
     const right = forward.cross(vec3.up())
+    const showPhotoReview = this.state === "review" || this.state === "sending" || this.state === "done"
+    const sideOffset = showPhotoReview ? 0 : -12
     const target = pose.position.add(forward.uniformScale(80))
-      .add(right.uniformScale(-12)).add(new vec3(0, -13, 0))
+      .add(right.uniformScale(sideOffset)).add(new vec3(0, -13, 0))
     const facing = quat.lookAt(this.horizontal(pose.position.sub(target)).normalize(), vec3.up())
     const transform = this.sceneObject.getTransform()
     const blend = this.panelPlaced ? 1 - Math.exp(-5 * getDeltaTime()) : 1

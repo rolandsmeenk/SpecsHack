@@ -32,7 +32,6 @@
     apiKey: false
     backPhoto: false
     baseUrl: false
-    distanceCm: false
     faceLimit: false
     frontPhoto: false
     gltfMaterial: false
@@ -40,7 +39,6 @@
     modelSizeCm: false
     modelVersion: false
     rightPhoto: false
-    sideOffsetCm: false
     spin: false
     texture: false
   ScriptTypesHidden:
@@ -62,8 +60,6 @@
       backPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       rightPhoto: !<reference.Texture> 00000000-0000-0000-0000-000000000000
       gltfMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
-      distanceCm: !<float> 80.000000
-      sideOffsetCm: !<float> 40.000000
       modelSizeCm: !<float> 30.000000
       spin: true
   ScriptTypes:
@@ -80,7 +76,5 @@
     - // @input Asset.Texture backPhoto
     - // @input Asset.Texture rightPhoto
     - '// @input Asset.Material gltfMaterial {"hint":"Base PBR material used when instantiating the downloaded GLB"}'
-    - '// @input float distanceCm = 80 {"hint":"Distance of the test panel in front of the user (cm)"}'
-    - '// @input float sideOffsetCm = 40 {"hint":"Sideways offset of the test panel (cm, + = right) so it clears the IK Examples guide panel"}'
-    - '// @input float modelSizeCm = 30 {"hint":"Longest side of the downloaded model (cm)"}'
+    - '// @input float modelSizeCm = 20 {"hint":"Longest side of the downloaded model (cm)"}'
     - '// @input bool spin = true {"hint":"Slowly turn the downloaded model"}'

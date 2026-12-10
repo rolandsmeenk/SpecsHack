@@ -1,21 +1,15 @@
 /**
- * TripoUploadTest — first end-to-end Tripo test.
- * Press the "Run Tripo test" button: uploads the 4 test photos to Tripo (multiview → 3D),
- * polls the task, then downloads the GLB and shows it in front of you.
+ * TripoUploadTest — first end-to-end Tripo test (logic only; the UI is TripoTestPanelUI on the same object).
+ * Press "Run Tripo test" on the panel: uploads the test photos to Tripo (multiview → 3D),
+ * polls the task, then downloads the GLB and shows it above the panel.
  *
  * Nothing runs on Lens start, so preview refreshes never spend Tripo credits.
  * Paste the Tripo API key into the `apiKey` field in the Inspector. It is saved in the
  * scene, so never push this project to a public repo with the key in it.
  */
-import {RectangleButton} from "UIKit.lspkg/Scripts/Components/Button/RectangleButton"
-import WorldCameraFinderProvider from "InteractionKit.lspkg/Providers/CameraProvider/WorldCameraFinderProvider"
 import {CapturedView, GenerationJob, GenerationPhase, GenerationStatus, TUNING} from "../Core/BendRealityTypes"
+import {TripoTestPanelUI} from "../UI/TripoTestPanelUI"
 import {TripoProvider} from "./TripoProvider"
-
-const BUTTON_WIDTH = 22
-const BUTTON_HEIGHT = 5
-const LABEL_Z = 0.65
-const RENDER_ORDER = 20
 
 @component
 export class TripoUploadTest extends BaseScriptComponent {
@@ -61,16 +55,8 @@ export class TripoUploadTest extends BaseScriptComponent {
   gltfMaterial: Material
 
   @input
-  @hint("Distance of the test panel in front of the user (cm)")
-  distanceCm: number = 80
-
-  @input
-  @hint("Sideways offset of the test panel (cm, + = right) so it clears the IK Examples guide panel")
-  sideOffsetCm: number = 40
-
-  @input
   @hint("Longest side of the downloaded model (cm)")
-  modelSizeCm: number = 30
+  modelSizeCm: number = 20
 
   @input
   @hint("Slowly turn the downloaded model")
@@ -79,66 +65,64 @@ export class TripoUploadTest extends BaseScriptComponent {
   private internetModule: InternetModule = require("LensStudio:InternetModule")
   private remoteMedia: RemoteMediaModule = require("LensStudio:RemoteMediaModule")
 
-  private statusText: Text
-  private modelRoot: SceneObject
+  private panel: TripoTestPanelUI | null = null
   private loadedModel: SceneObject | null = null
   private running = false
 
   onAwake(): void {
-    this.createEvent("OnStartEvent").bind(() => this.build())
+    this.createEvent("OnStartEvent").bind(() => this.start())
     this.createEvent("UpdateEvent").bind(() => this.onUpdate())
   }
 
-  // ---------------------------------------------------------------------------
-  // UI
-  // ---------------------------------------------------------------------------
-
-  private build(): void {
-    this.placeInFrontOfUser()
-
-    const buttonObject = this.createChild(this.sceneObject, "RunTripoTestButton", new vec3(0, -6, 0))
-    const button = buttonObject.createComponent(RectangleButton.getTypeName()) as RectangleButton
-    button.size = new vec3(BUTTON_WIDTH, BUTTON_HEIGHT, 1)
-    button.renderOrder = RENDER_ORDER
-    button.initialize()
-    this.createText(buttonObject, "Label", "Run Tripo test", new vec3(0, 0, LABEL_Z), 56, BUTTON_WIDTH - 2, BUTTON_HEIGHT)
-    button.onTriggerUp.add(() => {
+  private start(): void {
+    this.panel = this.sceneObject.getComponent(TripoTestPanelUI.getTypeName()) as TripoTestPanelUI | null
+    if (!this.panel) {
+      print("[TripoTest] No TripoTestPanelUI on this object; add the TripoTestPanel prefab")
+      return
+    }
+    this.panel.onRunPressed.add(() => {
       void this.run()
     })
-
-    this.statusText = this.createText(this.sceneObject, "Status", "", new vec3(0, 1, 0), 60, 36, 8)
-    this.modelRoot = this.createChild(this.sceneObject, "TripoModelRoot", new vec3(0, 22, -10))
-
+    this.panel.setPhotos(this.photosLine())
     this.setStatus(this.readyMessage())
     print("[TripoTest] Ready. " + this.readyMessage())
   }
 
+  // ---------------------------------------------------------------------------
+  // Status
+  // ---------------------------------------------------------------------------
+
+  private photosLine(): string {
+    const mark = (t: Texture | undefined) => (t ? "✓" : "–")
+    return `Photos  front ${mark(this.frontPhoto)}   left ${mark(this.leftPhoto)}   back ${mark(this.backPhoto)}   right ${mark(this.rightPhoto)}`
+  }
+
   private readyMessage(): string {
-    const photos = this.collectViews().length
-    if (!this.apiKey || this.apiKey.trim().length === 0) {
+    if (!this.hasUploadCredentials()) {
       return "Add the Tripo API key in the Inspector"
     }
     if (!this.frontPhoto) {
       return "Assign the front photo in the Inspector"
     }
+    const photos = this.collectViews().length
     return `${photos} photo${photos === 1 ? "" : "s"} ready. Press Run Tripo test`
   }
 
   private setStatus(message: string): void {
-    if (this.statusText) {
-      this.statusText.text = message
-    }
+    if (this.panel) this.panel.setStatus(message)
   }
 
   // ---------------------------------------------------------------------------
   // Test run
   // ---------------------------------------------------------------------------
 
+  /** Used by GuidedObjectScan before it hands over its photos. */
   public hasUploadCredentials(): boolean {
     const key = this.apiKey?.trim()
     return !!key && !key.startsWith("[")
   }
 
+  /** Used by GuidedObjectScan: upload its 4 captured views instead of the Inspector photos. */
   public async submitCapturedViews(views: CapturedView[]): Promise<boolean> {
     if (views.length !== 4 || new Set(views.map(({view}) => view)).size !== 4) {
       throw new Error("Four distinct views are required")
@@ -159,6 +143,7 @@ export class TripoUploadTest extends BaseScriptComponent {
     }
 
     this.running = true
+    this.panel?.setBusy(true)
     const startedAt = getTime()
     try {
       const provider = new TripoProvider(
@@ -195,11 +180,12 @@ export class TripoUploadTest extends BaseScriptComponent {
       return true
     } catch (error) {
       const text = error instanceof Error ? error.message : String(error)
-      this.setStatus("Failed: " + text.substring(0, 80))
+      this.setStatus("Failed: " + text.substring(0, 90))
       print("[TripoTest] Failed: " + text)
       return false
     } finally {
       this.running = false
+      this.panel?.setBusy(false)
     }
   }
 
@@ -238,6 +224,11 @@ export class TripoUploadTest extends BaseScriptComponent {
 
   private loadModel(url: string): Promise<void> {
     return new Promise<void>((resolve, reject) => {
+      const parent = this.panel ? this.panel.modelParent : null
+      if (!parent) {
+        reject(new Error("Panel has no model spot"))
+        return
+      }
       // Tripo download URLs expire within minutes, so load straight away.
       const resource = this.internetModule.makeResourceFromUrl(url)
       this.remoteMedia.loadResourceAsGltfAsset(
@@ -250,11 +241,11 @@ export class TripoUploadTest extends BaseScriptComponent {
           const settings = GltfSettings.create()
           settings.convertMetersToCentimeters = true
           gltf.tryInstantiateAsync(
-            this.modelRoot,
+            parent,
             this.gltfMaterial,
             (obj: SceneObject) => {
               this.loadedModel = obj
-              this.fitModel(obj)
+              this.fitModel(obj, parent)
               resolve()
             },
             (err: string) => reject(new Error("GLB instantiate failed: " + err)),
@@ -267,39 +258,37 @@ export class TripoUploadTest extends BaseScriptComponent {
     })
   }
 
-  /** Scale the model so its longest side is modelSizeCm, and centre it on modelRoot. */
-  private fitModel(obj: SceneObject): void {
+  /** Scale the model so its longest side is modelSizeCm, and centre it on the model spot. */
+  private fitModel(obj: SceneObject, spot: SceneObject): void {
     const visuals: RenderMeshVisual[] = []
     this.collectVisuals(obj, visuals)
     if (visuals.length === 0) {
       print("[TripoTest] Model has no RenderMeshVisual to measure")
       return
     }
+    const size = this.measure(visuals)
+    const longest = Math.max(size.max.x - size.min.x, size.max.y - size.min.y, size.max.z - size.min.z)
+    if (!(longest > 0)) return
+
+    const transform = obj.getTransform()
+    transform.setLocalScale(transform.getLocalScale().uniformScale(this.modelSizeCm / longest))
+
+    // Re-measure after scaling and move the centre onto the spot.
+    const scaled = this.measure(visuals)
+    const centre = scaled.min.add(scaled.max).uniformScale(0.5)
+    const offset = spot.getTransform().getWorldPosition().sub(centre)
+    transform.setWorldPosition(transform.getWorldPosition().add(offset))
+    print(`[TripoTest] Model fitted: longest side ${longest.toFixed(1)} cm → ${this.modelSizeCm} cm`)
+  }
+
+  private measure(visuals: RenderMeshVisual[]): {min: vec3; max: vec3} {
     let min = new vec3(Number.MAX_VALUE, Number.MAX_VALUE, Number.MAX_VALUE)
     let max = new vec3(-Number.MAX_VALUE, -Number.MAX_VALUE, -Number.MAX_VALUE)
     for (const visual of visuals) {
       min = vec3.min(min, visual.worldAabbMin())
       max = vec3.max(max, visual.worldAabbMax())
     }
-    const size = max.sub(min)
-    const longest = Math.max(size.x, size.y, size.z)
-    if (!(longest > 0)) return
-
-    const transform = obj.getTransform()
-    const factor = this.modelSizeCm / longest
-    transform.setLocalScale(transform.getLocalScale().uniformScale(factor))
-
-    // Re-measure after scaling and move the centre onto modelRoot.
-    min = new vec3(Number.MAX_VALUE, Number.MAX_VALUE, Number.MAX_VALUE)
-    max = new vec3(-Number.MAX_VALUE, -Number.MAX_VALUE, -Number.MAX_VALUE)
-    for (const visual of visuals) {
-      min = vec3.min(min, visual.worldAabbMin())
-      max = vec3.max(max, visual.worldAabbMax())
-    }
-    const centre = min.add(max).uniformScale(0.5)
-    const offset = this.modelRoot.getTransform().getWorldPosition().sub(centre)
-    transform.setWorldPosition(transform.getWorldPosition().add(offset))
-    print(`[TripoTest] Model fitted: ${size.x.toFixed(1)} x ${size.y.toFixed(1)} x ${size.z.toFixed(1)} → ${this.modelSizeCm} cm`)
+    return {min, max}
   }
 
   private collectVisuals(obj: SceneObject, out: RenderMeshVisual[]): void {
@@ -311,8 +300,8 @@ export class TripoUploadTest extends BaseScriptComponent {
   }
 
   private onUpdate(): void {
-    if (this.spin && this.modelRoot) {
-      const t = this.modelRoot.getTransform()
+    if (this.spin && this.loadedModel && this.panel) {
+      const t = this.panel.modelParent.getTransform()
       t.setLocalRotation(t.getLocalRotation().multiply(quat.angleAxis(getDeltaTime() * 0.4, vec3.up())))
     }
   }
@@ -336,54 +325,5 @@ export class TripoUploadTest extends BaseScriptComponent {
       event.bind(() => resolve())
       event.reset(ms / 1000)
     })
-  }
-
-  private placeInFrontOfUser(): void {
-    const camera = WorldCameraFinderProvider.getInstance()
-    const position = camera.getWorldPosition()
-    let forward = camera.getForwardPositionParallelToGround(1).sub(position)
-    forward = forward.length > 0.0001 ? forward.normalize() : new vec3(0, 0, -1)
-    const right = forward.cross(vec3.up()).normalize()
-    const panelPosition = position
-      .add(forward.uniformScale(this.distanceCm))
-      .add(right.uniformScale(this.sideOffsetCm))
-      .add(new vec3(0, -10, 0))
-    let toUser = position.sub(panelPosition)
-    toUser = new vec3(toUser.x, 0, toUser.z)
-    toUser = toUser.length > 0.0001 ? toUser.normalize() : forward.uniformScale(-1)
-    const transform = this.getTransform()
-    transform.setWorldPosition(panelPosition)
-    transform.setWorldRotation(quat.lookAt(toUser, vec3.up()))
-  }
-
-  private createChild(parent: SceneObject, name: string, localPosition: vec3): SceneObject {
-    const child = global.scene.createSceneObject(name)
-    child.setParent(parent)
-    child.getTransform().setLocalPosition(localPosition)
-    return child
-  }
-
-  private createText(
-    parent: SceneObject,
-    name: string,
-    value: string,
-    localPosition: vec3,
-    size: number,
-    width: number,
-    height: number
-  ): Text {
-    const object = this.createChild(parent, name, localPosition)
-    const text = object.createComponent("Component.Text")
-    text.text = value
-    text.size = size
-    text.textFill.color = new vec4(1, 1, 1, 1)
-    text.horizontalAlignment = HorizontalAlignment.Center
-    text.verticalAlignment = VerticalAlignment.Center
-    text.horizontalOverflow = HorizontalOverflow.Wrap
-    text.verticalOverflow = VerticalOverflow.Shrink
-    text.layoutRect = Rect.create(-width / 2, width / 2, -height / 2, height / 2)
-    text.depthTest = true
-    text.renderOrder = RENDER_ORDER + 1
-    return text
   }
 }
