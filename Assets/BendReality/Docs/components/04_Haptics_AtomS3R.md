@@ -59,6 +59,30 @@ BLE **disables camera frames** unless Extended Permissions / Experimental APIs a
 camera + internet + BLE together on device in the first hour. If they won't coexist, connect BLE only after
 capture is finished (capture first, then switch BLE on before `Generating`).
 
+## Portal reveal effects
+
+Open the **Portal Reveal Effects** prefab to edit the shared composition, or edit its scene instance to try a variation. The starter cues use a blue expanding ring, a sweep, and a ramp rumble, followed by a gold ring, a chime, and a double rumble.
+
+Each enabled child with a **PortalEffectCue** can:
+
+- Start at its own time in seconds. Duplicate a child to add beats or offset a single track.
+- Play an expanding ring or a visual prefab. Adjust duration, start and end scale, and offset along the portal normal. The default ring also exposes its radius and color. Set visual duration to zero to skip it.
+- Play an audio clip at its own volume. Clear the track to skip audio.
+- Trigger an Atom `pulse`, `double`, `ramp`, or `heartbeat` at 0–100% intensity. Zero skips the tactile cue. The player's rumble grace period allows a short wait when the sender is busy.
+
+In Interactive Preview, look at the gold sphere for two seconds to reveal the portal. The sphere disappears, the discovery heartbeat stops, and the effect plays at the sphere's position. **Preview Gaze Hold (s)** on **Atom Rumble** controls the hold duration. Assign **Preview Cue** on the player to audition one child at time zero. **Preview Atom Rumble** controls physical rumble. Reset Preview to restore the sphere.
+
+When the experience controller confirms the reveal, it should stop discovery and play the effect at the final wall pose. The pose's local +Z axis faces into the room.
+
+```ts
+rumbleSender.clearDirectionCue();
+portalEffects.playAt(wallPosition, wallRotation);
+```
+
+Keep placement, generation, and reveal state in the experience controller. The effects player owns timing and playback, and shares the existing Atom sender for haptic writes. An accepted event gets the next motor slot ahead of the discovery heartbeat. The audio and visuals run on the authored schedule while the single motor serializes commands. Tune **Heartbeat Audio Delay (ms)** on **Atom Rumble** to give the motor a head start during discovery. **Master Rumble Scale (%)** on the same component scales every Atom effect. At 10%, a cue authored at 65% sends 7% to the motor. At 0%, audio and visuals still play.
+
+Discovery uses local heartbeat audio when rumble is turned off or the Atom is unreachable. The Lens resumes Atom-synced audio once the Atom acknowledges heartbeat commands again. Portal audio and visuals follow their authored timing even when a rumble cue cannot be delivered.
+
 ## Done when
 - [ ] Ping from the Lens buzzes the AtomS3R.
 - [ ] ModelReady buzzes when generation finishes (the real event, not a button).

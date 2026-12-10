@@ -89,7 +89,7 @@ Plan: [components/02_Generation.md](components/02_Generation.md), [components/03
 |---|---|---|---|---|
 | H1 | Motor on the AtomS3R, BLE write → buzz | Roland | ✅ | `AtomS3Hack/` (compass firmware, U059 motor) |
 | H2 | Firmware: command characteristic + pattern engine (`Stop`, `Ping`, `ModelReady`, `Proximity`, `WallLocked`, `Generating`) | Roland | ⬜ | protocol in 04; the UUIDs must match `BLE` in the types |
-| H3 | `HapticsLink.ts` (scan by service UUID, persistent GATT, queue, reconnect, mock) | Roland | ⬜ | start from `SpecsBleTestSender.ts` / `CompassTracking` |
+| H3 | `HapticsLink.ts` (scan by service UUID, persistent GATT, queue, reconnect, mock) | Roland | ⬜ | start from `AtomRumbleController.ts` / `CompassTracking` |
 | H4 | Audio + visual fallback cues | Roland | ⬜ | `Audio/` |
 | H5 | Align the advertised name (`AtomS3R Compass` vs `BLE.deviceName`) | Roland | ⬜ | scanning is by UUID, so this is cosmetic |
 

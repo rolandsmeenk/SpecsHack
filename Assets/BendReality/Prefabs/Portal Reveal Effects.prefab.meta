@@ -1,0 +1,152 @@
+- !<AssetImportMetadata/da9ab38b-7eb0-4054-ba54-20357dc7b059>
+  ImportedAssetIds:
+    ObjectPrefab: !<reference> 996593a8-2c43-4851-a8fc-553068ea883c
+  ImporterName: ObjectPrefabImporter
+  PrimaryAsset: !<reference> 996593a8-2c43-4851-a8fc-553068ea883c
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    ObjectPrefab: !<own> 2b3a6ab5-9fdf-48e6-bdac-d34978b4fa71
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<SceneObject/2aa20380-1f0f-4c59-550c-5fbcafe4fd33>
+  PrefabRemaps:
+    []
+  Name: Opening
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> d8b8dd32-43f4-438f-695b-1b163a8487c8
+- !<ObjectPrefabAssetData/2b3a6ab5-9fdf-48e6-bdac-d34978b4fa71>
+  Prototype: !<ObjectOwner/8dec4557-dce2-49bf-986e-60952343e478>
+    PackagePath: ""
+    objects:
+      - !<own> b7c9bb89-a1a7-4012-6c41-03b65c880ffb
+- !<ScriptComponent/4b15527c-a5ea-4ad2-443e-e1395e52a74a>
+  PrefabRemaps:
+    []
+  Name: PortalEffectCue
+  Enabled: true
+  ScriptAsset: !<reference> 1a772eaa-50aa-4ab7-94c4-000325fe11ad
+  ScriptInputsDefault:
+    visualPrefab: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      startSeconds: 1.040000
+      visualPrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      visualDuration: 0.560000
+      ringRadius: !<float> 30.000000
+      ringColor: !<Vec4> {x: 1.000000, y: 0.700000, z: 0.270000, w: 1.000000}
+      normalOffset: !<float> 2.000000
+      startScale: 0.670000
+      endScale: 1.150000
+      audioTrack: !<reference.AudioTrackAsset> 871884a4-9aa5-491d-880f-3955745a448a
+      audioVolume: 0.460000
+      rumblePattern: double
+      rumbleIntensity: !<float> 55.000000
+  ScriptTypes:
+    "":
+      {}
+- !<ScriptComponent/7b637d76-4859-436a-4354-728e746223b1>
+  PrefabRemaps:
+    []
+  Name: PortalRevealEffects
+  Enabled: true
+  ScriptAsset: !<reference> 451b9a43-404e-4fe6-af42-6cde51da1cb1
+  ScriptInputsDefault:
+    rumbleSender: true
+    rumbleGraceSeconds: true
+    previewCue: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      ringMaterial: !<reference.Material> 0b395495-0267-4bf5-8170-0135588483cc
+      rumbleSender: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      rumbleGraceSeconds: 0.650000
+      previewCue: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+  ScriptTypes:
+    "":
+      {}
+- !<SceneObject/b2557b8c-285c-40c5-4806-1310322972f8>
+  PrefabRemaps:
+    []
+  Name: Confirmation
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 4b15527c-a5ea-4ad2-443e-e1395e52a74a
+- !<SceneObject/b7c9bb89-a1a7-4012-6c41-03b65c880ffb>
+  PrefabRemaps:
+    []
+  Name: Portal Reveal Effects
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 2aa20380-1f0f-4c59-550c-5fbcafe4fd33
+    - !<own> b2557b8c-285c-40c5-4806-1310322972f8
+  Components:
+    - !<own> 7b637d76-4859-436a-4354-728e746223b1
+- !<ScriptComponent/d8b8dd32-43f4-438f-695b-1b163a8487c8>
+  PrefabRemaps:
+    []
+  Name: PortalEffectCue
+  Enabled: true
+  ScriptAsset: !<reference> 1a772eaa-50aa-4ab7-94c4-000325fe11ad
+  ScriptInputsDefault:
+    startSeconds: true
+    visualPrefab: true
+    visualDuration: true
+    ringRadius: true
+    ringColor: true
+    normalOffset: true
+    startScale: true
+    endScale: true
+    audioVolume: true
+    rumblePattern: true
+    rumbleIntensity: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      startSeconds: !<float> 0.000000
+      visualPrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      visualDuration: 0.950000
+      ringRadius: !<float> 42.000000
+      ringColor: !<Vec4> {x: 0.200000, y: 0.650000, z: 1.000000, w: 1.000000}
+      normalOffset: !<float> 1.000000
+      startScale: 0.180000
+      endScale: !<float> 1.000000
+      audioTrack: !<reference.AudioTrackAsset> 7d329201-fe7d-47f0-babe-b9e073a183c0
+      audioVolume: 0.600000
+      rumblePattern: ramp
+      rumbleIntensity: !<float> 65.000000
+  ScriptTypes:
+    "":
+      {}

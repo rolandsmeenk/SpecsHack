@@ -11,7 +11,7 @@
 #include <freertos/queue.h>
 
 namespace {
-constexpr char kFirmwareVersion[] = "v1.0.15";
+constexpr char kFirmwareVersion[] = "v1.0.17";
 constexpr char kDeviceName[] = "AtomS3R Compass";
 constexpr char kServiceUuid[] = "09f23cbd-8ebe-4784-bb6b-ef88bca10341";
 constexpr char kTriggerUuid[] = "09f23cbd-8ebe-4784-bb6b-ef88bca10342";
@@ -43,7 +43,7 @@ struct RumblePattern {
   uint8_t stepCount;
 };
 
-// Keep this order in sync with the BLE mode byte in SpecsBleTestSender.ts.
+// Keep this order in sync with the BLE mode byte in AtomRumbleController.ts.
 constexpr RumbleStep kPulseSteps[] = {{200, 100}};
 constexpr RumbleStep kDoubleSteps[] = {{100, 100}, {100, 0}, {100, 100}};
 constexpr RumbleStep kRampSteps[] = {{80, 25}, {80, 50}, {80, 75}, {140, 100}};
@@ -64,6 +64,13 @@ struct HeartbeatCommand {
   uint16_t intervalMs = 800;
   uint16_t leaseMs = 0;
   uint32_t receivedAt = 0;
+  uint32_t timingRequest = 0;
+};
+
+struct HeartbeatTiming {
+  uint32_t requestId;
+  uint16_t intervalMs;
+  uint16_t phaseMs;
 };
 
 StaticQueue_t rumbleQueueState;
@@ -72,9 +79,14 @@ QueueHandle_t rumbleQueue = nullptr;
 StaticQueue_t heartbeatQueueState;
 alignas(HeartbeatCommand) uint8_t heartbeatQueueStorage[sizeof(HeartbeatCommand)];
 QueueHandle_t heartbeatQueue = nullptr;
+StaticQueue_t heartbeatTimingQueueState;
+alignas(HeartbeatTiming) uint8_t heartbeatTimingQueueStorage[sizeof(HeartbeatTiming)];
+QueueHandle_t heartbeatTimingQueue = nullptr;
+uint32_t nextHeartbeatTimingRequest = 0;
 HeartbeatCommand heartbeat;
 uint32_t heartbeatCycleStart = 0;
 std::atomic<bool> rumbleBusy{false};
+std::atomic<bool> rumbleEnabled{true};
 const RumblePattern* activePattern = nullptr;
 uint32_t rumbleStart = 0;
 uint32_t stepEndMs = 0;
@@ -103,7 +115,7 @@ bool skipLineFeed = false;
 M5Canvas screen(&M5.Display);
 
 bool queueRumble(const RumbleRequest& request) {
-  if (rumbleBusy.exchange(true)) {
+  if (!rumbleEnabled.load() || rumbleBusy.exchange(true)) {
     return false;
   }
   if (xQueueSend(rumbleQueue, &request, 0) == pdTRUE) {
@@ -140,7 +152,9 @@ class TriggerReceiver : public BLECharacteristicCallbacks {
     }
     Serial.println("[Atom BLE] Received rumble command 0x01.");
     if (!queueRumble(request)) {
-      Serial.println("[Atom BLE] Ignored rumble command because a pattern is already queued or playing.");
+      Serial.println(rumbleEnabled.load()
+                         ? "[Atom BLE] Ignored rumble command because a pattern is already queued or playing."
+                         : "[Atom BLE] Ignored rumble command while rumble is off.");
     }
   }
 };
@@ -286,6 +300,12 @@ esp_err_t handleHealth(httpd_req_t* request) {
   return httpd_resp_sendstr(request, "AtomS3R rumble server ready\n");
 }
 
+esp_err_t sendRumbleDisabled(httpd_req_t* request) {
+  httpd_resp_set_hdr(request, "Cache-Control", "no-store");
+  httpd_resp_set_status(request, "423 Locked");
+  return httpd_resp_sendstr(request, "Rumble is off\n");
+}
+
 esp_err_t queueWifiPulse(httpd_req_t* request, bool requirePulseCommand) {
   char query[80]{};
   if (httpd_req_get_url_query_len(request) > 0 &&
@@ -325,6 +345,9 @@ esp_err_t queueWifiPulse(httpd_req_t* request, bool requirePulseCommand) {
 
   httpd_resp_set_hdr(request, "Cache-Control", "no-store");
   if (!queueRumble(rumble)) {
+    if (!rumbleEnabled.load()) {
+      return sendRumbleDisabled(request);
+    }
     httpd_resp_set_status(request, "409 Conflict");
     return httpd_resp_sendstr(request, "Rumble already queued or playing\n");
   }
@@ -375,12 +398,33 @@ esp_err_t handleHeartbeat(httpd_req_t* request) {
   if (!unsignedQuery(query, "leaseMs", leaseMs, true) || leaseMs > 10000) {
     return httpd_resp_send_err(request, HTTPD_400_BAD_REQUEST, "leaseMs must be an integer from 0 to 10000");
   }
+  if (intensity > 0 && !rumbleEnabled.load()) {
+    return sendRumbleDisabled(request);
+  }
   command.intensity = static_cast<uint8_t>(intensity);
   command.intervalMs = static_cast<uint16_t>(intervalMs);
   command.leaseMs = static_cast<uint16_t>(leaseMs);
+  char sync[2]{};
+  if (intensity > 0 && httpd_query_key_value(query, "sync", sync, sizeof(sync)) == ESP_OK && sync[0] == '1') {
+    if (++nextHeartbeatTimingRequest == 0) {
+      ++nextHeartbeatTimingRequest;
+    }
+    command.timingRequest = nextHeartbeatTimingRequest;
+    xQueueReset(heartbeatTimingQueue);
+  }
   command.receivedAt = millis();
   xQueueOverwrite(heartbeatQueue, &command);
   httpd_resp_set_hdr(request, "Cache-Control", "no-store");
+  char intervalHeader[8];
+  char phaseHeader[8];
+  HeartbeatTiming timing{};
+  if (command.timingRequest && xQueueReceive(heartbeatTimingQueue, &timing, pdMS_TO_TICKS(45)) == pdTRUE &&
+      timing.requestId == command.timingRequest && timing.intervalMs > 0) {
+    snprintf(intervalHeader, sizeof(intervalHeader), "%u", static_cast<unsigned>(timing.intervalMs));
+    snprintf(phaseHeader, sizeof(phaseHeader), "%u", static_cast<unsigned>(timing.phaseMs));
+    httpd_resp_set_hdr(request, "X-Atom-Beat-Interval-Ms", intervalHeader);
+    httpd_resp_set_hdr(request, "X-Atom-Beat-Phase-Ms", phaseHeader);
+  }
   return httpd_resp_sendstr(request, "Heartbeat updated\n");
 }
 
@@ -561,6 +605,20 @@ void writeMotor(uint8_t intensity, uint8_t strength) {
   ledcWrite(kMotorChannel, (kMaxMotorDuty * intensity * strength + 5000) / 10000);
 }
 
+void toggleRumble() {
+  const bool enabled = !rumbleEnabled.load();
+  rumbleEnabled.store(enabled);
+  if (!enabled) {
+    activePattern = nullptr;
+    heartbeat.intensity = 0;
+    writeMotor(0, 0);
+    xQueueReset(rumbleQueue);
+    xQueueReset(heartbeatQueue);
+    rumbleBusy.store(false);
+  }
+  Serial.printf("[Atom Motor] Rumble %s.\n", enabled ? "ON" : "OFF");
+}
+
 void applyRumbleStep() {
   writeMotor(activeIntensity, activePattern->steps[activeStep].strength);
 }
@@ -570,6 +628,9 @@ void updateHeartbeat() {
   HeartbeatCommand command;
   const bool received = xQueueReceive(heartbeatQueue, &command, 0) == pdTRUE;
   const uint32_t now = millis();
+  if (!rumbleEnabled.load()) {
+    return;
+  }
   if (received) {
     heartbeat = command;
     if (!wasActive) {
@@ -591,6 +652,10 @@ void updateHeartbeat() {
   const uint32_t elapsed = now - heartbeatCycleStart;
   const uint32_t phase = elapsed % heartbeat.intervalMs;
   heartbeatCycleStart += elapsed - phase;
+  if (received && command.timingRequest) {
+    const HeartbeatTiming timing{command.timingRequest, heartbeat.intervalMs, static_cast<uint16_t>(phase)};
+    xQueueOverwrite(heartbeatTimingQueue, &timing);
+  }
   uint32_t endOfStep = 0;
   for (const auto& step : kHeartbeatSteps) {
     endOfStep += step.durationMs;
@@ -603,6 +668,10 @@ void updateHeartbeat() {
 }
 
 void startRumble(const RumbleRequest& request, uint32_t now) {
+  if (!rumbleEnabled.load()) {
+    rumbleBusy.store(false);
+    return;
+  }
   if (request.intensity == 0) {
     Serial.printf("[Atom Motor] Rumble from %s skipped at 0%% intensity.\n", request.source);
     rumbleBusy.store(false);
@@ -641,11 +710,21 @@ void updateMotor(uint32_t now) {
 void drawScreen() {
   pairingShown = pairNextConnection.load();
   screen.fillScreen(TFT_BLACK);
+  const bool enabled = rumbleEnabled.load();
+  screen.setTextSize(2);
+  screen.setTextColor(enabled ? TFT_GREEN : TFT_RED);
+  screen.drawString(enabled ? "RUMBLE ON" : "RUMBLE OFF", 64, 44);
+  screen.setTextSize(1);
   screen.setTextColor(TFT_WHITE);
-  const char* idleText = pairingShown ? "BLE pairing ready" : "Tap to pair";
-  screen.drawString(heartbeat.intensity ? "Heartbeat" : activePattern ? "Rumbling" : idleText, 64, 64);
+  const char* status = enabled ? "Tap to turn off" : "Tap to turn on";
+  if (activePattern) {
+    status = "Rumbling";
+  } else if (heartbeat.intensity) {
+    status = "Heartbeat";
+  }
+  screen.drawString(status, 64, 71);
   if (pairingShown) {
-    screen.drawString("Connect BLE", 64, 84);
+    screen.drawString("BLE pairing ready", 64, 93);
   }
   screen.drawString(kFirmwareVersion, 64, 119);
   if (bleBadgeVisible) {
@@ -681,6 +760,7 @@ void setup() {
   ledcAttachPin(kMotorPin, kMotorChannel);
   rumbleQueue = xQueueCreateStatic(1, sizeof(RumbleRequest), rumbleQueueStorage, &rumbleQueueState);
   heartbeatQueue = xQueueCreateStatic(1, sizeof(HeartbeatCommand), heartbeatQueueStorage, &heartbeatQueueState);
+  heartbeatTimingQueue = xQueueCreateStatic(1, sizeof(HeartbeatTiming), heartbeatTimingQueueStorage, &heartbeatTimingQueueState);
 
   screen.setColorDepth(16);
   screen.createSprite(128, 128);
@@ -696,7 +776,11 @@ void loop() {
   M5.update();
   const bool wasRumbling = activePattern != nullptr;
   const bool hadHeartbeat = heartbeat.intensity > 0;
+  const bool wasEnabled = rumbleEnabled.load();
   const bool hadBleBadge = bleBadgeVisible;
+  if (M5.BtnA.wasPressed()) {
+    toggleRumble();
+  }
   updateMotor(millis());
   if (!activePattern) {
     readSerialCommands();
@@ -709,12 +793,9 @@ void loop() {
     startRumble(request, now);
   }
   updateHeartbeat();
-  if (M5.BtnA.wasPressed()) {
-    armPairRequest();
-  }
   updateBleBadge(now);
   if ((activePattern != nullptr) != wasRumbling || (heartbeat.intensity > 0) != hadHeartbeat ||
-      bleBadgeVisible != hadBleBadge ||
+      rumbleEnabled.load() != wasEnabled || bleBadgeVisible != hadBleBadge ||
       pairNextConnection.load() != pairingShown) {
     drawScreen();
   }

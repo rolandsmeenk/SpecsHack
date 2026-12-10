@@ -1,0 +1,56 @@
+- !<AssetImportMetadata/da061d3c-1d82-43e2-9410-38c820ad6ccf>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 451b9a43-404e-4fe6-af42-6cde51da1cb1
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 451b9a43-404e-4fe6-af42-6cde51da1cb1
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> e85d9a02-14a9-41bf-866c-63163c9c81fe
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/e85d9a02-14a9-41bf-866c-63163c9c81fe>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: f4026374-d618-491c-b961-c52cc38ccbda
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    previewCue: false
+    ringMaterial: false
+    rumbleGraceSeconds: false
+    rumbleSender: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - ringMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      rumbleSender: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      rumbleGraceSeconds: 0.650000
+      previewCue: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Asset.Material ringMaterial {"hint":"Material for cues with no visual prefab."}'
+    - '// @input AssignableType_1 rumbleSender {"hint":"Existing Atom sender. Without it, visual and audio cues still play."}'
+    - '// @input float rumbleGraceSeconds = 0.65 {"label":"Rumble Grace Period (s)", "hint":"How long a tactile cue may wait for the Atom sender. Visuals and audio keep their authored timing.", "widget":"slider", "min":0, "max":1.5}'
+    - '// @input AssignableType_2 previewCue {"hint":"Optional cue to audition on its own when the Preview target is found. Leave empty to play the full sequence."}'

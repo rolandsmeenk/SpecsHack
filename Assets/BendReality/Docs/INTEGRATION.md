@@ -60,7 +60,7 @@ want to change one, see §4.
 | Julia → Harry | 1 cropped square skin photo | `SkinCapture.onComplete` → AppController → `GenerationService.submitSkin(skin)`. Can come before **or** after the shape is done | `SkinCapture` whose `texture` is the cropped square (sent as PNG; `base64Jpeg` isn't used) | Harry: a test skin photo. Julia: show the crop on a quad |
 | Harry → UI | progress | `GenerationService.onJobUpdate` | `GenerationJob` (`phase` Shape or Skin, `progress` 0–100) | |
 | Harry → Sofya | the 3D model | `GenerationService.onModelReady` → AppController → `WallPlacer.beginGhost(result.object)`. Fires twice: the untextured **shape**, then the final **skinned** model, which replaces it in the same pose | `ModelResult` (**new**, below) | Sofya: any GLB or prefab, e.g. a cube, scaled so its longest side is 35 cm |
-| Harry → Roland | ready / generating | AppController → `HapticsLink.send({command: ModelReady})`, or `Generating` | `HapticMessage` | Roland: test buttons on his own panel |
+| Harry → Roland | ready / generating | AppController → `HapticsLink.send({command: ModelReady})`, or `Generating` | `HapticMessage` | Roland: heartbeat and gaze-triggered reveal in Preview |
 | Sofya → Roland | wall distance | `WallFinder.onWallSample` → AppController → `HapticsLink.send({command: Proximity, intervalMs: proximityIntervalMs(d)})`. `onLockChanged(true)` → `WallLocked` | `WallSample` | Roland: a debug distance slider. Sofya: log the samples |
 | AppController → everyone | stage | `AppController.onStageChanged` | `AppStage` | |
 

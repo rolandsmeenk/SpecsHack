@@ -1,5 +1,6 @@
 import WorldCameraFinder from "InteractionKit.lspkg/Providers/CameraProvider/WorldCameraFinderProvider";
-import { createDirectionPreviewSphere, PreviewSphereAssets } from "./DirectionPreviewSphere";
+import type { HeartbeatAudioClock, HeartbeatClock } from "../../../SpecsBleTest/Scripts/WifiHeartbeat";
+import { createDirectionPreviewSphere, PreviewSphereAssets, PreviewTargetSphere } from "./DirectionPreviewSphere";
 
 const degreesPerRadian = 180 / Math.PI;
 const previewBearingOffset = 55;
@@ -7,25 +8,38 @@ const enterCueDegrees = 40;
 const exitCueDegrees = 45;
 const fastestHeartbeatSeconds = 0.62;
 const slowestHeartbeatSeconds = 1.65;
+const audioBeatWindow = 0.12;
+
+export type PreviewTargetFound = { position: vec3; rotation: quat };
+type PreviewGaze = { holdSeconds: number; onFound: (target: PreviewTargetFound) => void };
 
 export class DirectionCueFinder {
     private targetYaw?: number;
     private pendingPreviewBearing = false;
     private previewAssets?: PreviewSphereAssets;
-    private previewSphere?: SceneObject;
+    private previewSphere?: PreviewTargetSphere;
+    private previewGaze?: PreviewGaze;
+    private gazeStartedAt?: number;
     private readonly preview = global.deviceInfoSystem.isEditor();
     private inCueRange = false;
     private lastHeartbeatAt = -Infinity;
+    private lastAudioAt = -Infinity;
+    private pendingAudio?: { at: number; volume: number };
     private audio?: AudioComponent;
     private triedLoadingAudio = false;
 
     constructor(
         private readonly host: SceneObject,
         private readonly rumble: (intensity: number, intervalMs: number, beatDue: boolean) => boolean,
+        private readonly audioDelaySeconds: number,
+        private readonly scaleRumbleIntensity: (intensity: number) => number,
+        private readonly heartbeatClock: (now: number) => HeartbeatAudioClock,
+        private readonly eventOwnsMotor: (now: number) => boolean,
     ) {}
 
-    startPreviewDemo(mesh?: RenderMesh, material?: Material): void {
+    startPreviewDemo(mesh: RenderMesh | undefined, material: Material | undefined, gaze: PreviewGaze): void {
         this.pendingPreviewBearing = this.targetYaw === undefined;
+        this.previewGaze = gaze;
         if (mesh && material) {
             this.previewAssets = { mesh, material };
         }
@@ -39,6 +53,7 @@ export class DirectionCueFinder {
         }
         this.pendingPreviewBearing = false;
         this.removePreviewSphere();
+        this.pendingAudio = undefined;
         this.targetYaw = yaw;
         return true;
     }
@@ -52,15 +67,23 @@ export class DirectionCueFinder {
     }
 
     pause(): void {
-        this.rumble(0, 0, false);
+        this.resetGaze();
+        this.stopHeartbeat();
         this.audio?.stop(false);
     }
 
+    private stopHeartbeat(): void {
+        this.pendingAudio = undefined;
+        this.rumble(0, 0, false);
+    }
+
     private removePreviewSphere(): void {
-        if (this.previewSphere && !isNull(this.previewSphere)) {
-            this.previewSphere.destroy();
+        const object = this.previewSphere?.object;
+        if (object && !isNull(object)) {
+            object.destroy();
         }
         this.previewSphere = undefined;
+        this.gazeStartedAt = undefined;
     }
 
     update(now: number): void {
@@ -71,20 +94,18 @@ export class DirectionCueFinder {
         const camera = WorldCameraFinder.getInstance().getComponent();
         // The camera looks along its local -Z axis, which Transform calls back.
         if (!camera) {
+            this.resetGaze();
+            this.stopHeartbeat();
             return;
         }
         const head = camera.getTransform();
         const headYaw = this.getYaw(head.back, 0.1);
-        if (headYaw === undefined) {
-            this.rumble(0, 0, false);
-            return;
-        }
-        if (this.pendingPreviewBearing) {
+        if (this.pendingPreviewBearing && headYaw !== undefined) {
             this.pendingPreviewBearing = false;
             if (this.previewAssets) {
                 try {
                     this.previewSphere = createDirectionPreviewSphere(this.host, camera, headYaw, this.previewAssets);
-                    print("[Direction Cues] Drag the gold sphere to change the heartbeat bearing.");
+                    print("[Direction Cues] Drag the gold sphere to change the bearing. Look at it to reveal the portal.");
                 } catch (error) {
                     print(`[Direction Cues] Could not create the draggable target: ${String(error)}`);
                 }
@@ -95,11 +116,15 @@ export class DirectionCueFinder {
             }
         }
         if (this.previewSphere) {
-            const position = this.previewSphere.getTransform().getWorldPosition();
-            this.targetYaw = this.getYaw(position.sub(head.getWorldPosition()));
+            const position = this.previewSphere.object.getTransform().getWorldPosition();
+            const offset = position.sub(head.getWorldPosition());
+            if (this.updatePreviewGaze(position, offset, head.back, now)) {
+                return;
+            }
+            this.targetYaw = this.getYaw(offset);
         }
-        if (this.targetYaw === undefined) {
-            this.rumble(0, 0, false);
+        if (this.targetYaw === undefined || headYaw === undefined) {
+            this.stopHeartbeat();
             return;
         }
 
@@ -110,7 +135,7 @@ export class DirectionCueFinder {
                 print("[Direction Cues] Outside the cue range. Audio and rumble paused.");
             }
             this.inCueRange = false;
-            this.rumble(0, 0, false);
+            this.stopHeartbeat();
             return;
         }
         const alignment = 1 - Math.min(1, error / enterCueDegrees);
@@ -119,18 +144,87 @@ export class DirectionCueFinder {
         const wait = this.inCueRange ? interval : fastestHeartbeatSeconds;
         this.inCueRange = true;
         const beatDue = now - this.lastHeartbeatAt >= wait;
-        const intensity = Math.round(30 + 50 * alignment);
+        const intensity = this.scaleRumbleIntensity(30 + 50 * alignment);
         const requestedRumble = this.rumble(intensity, Math.round(interval * 1000), beatDue);
-        if (!beatDue) {
-            return;
+        const clock = this.heartbeatClock(now);
+        const volume = 0.25 + 0.40 * alignment;
+        const delay = Math.min(0.4, Math.max(0, this.audioDelaySeconds));
+        const foregroundEvent = intensity > 0 && this.eventOwnsMotor(now);
+        if (beatDue) {
+            this.lastHeartbeatAt = now;
+            if ((!clock || clock === "waiting") && !foregroundEvent) {
+                const leadTime = requestedRumble && clock !== "waiting" ? delay : 0;
+                this.pendingAudio = { at: now + leadTime, volume };
+            }
+            if (this.preview && !foregroundEvent) {
+                const intervalMs = Math.round(interval * 1000);
+                const feedback = requestedRumble
+                    ? `Atom heartbeat requested at ${intensity}% every ${intervalMs} ms.`
+                    : `Audio-only heartbeat every ${intervalMs} ms.`;
+                print(`[Direction Cues] ${Math.round(error)}° off bearing. ${feedback}`);
+            }
+        }
+        if (foregroundEvent) {
+            this.pendingAudio = undefined;
+        } else if (clock && clock !== "waiting") {
+            this.pendingAudio = undefined;
+            this.playSyncedHeartbeat(clock, now, delay, volume);
+        } else if (clock !== "waiting" && this.pendingAudio && now >= this.pendingAudio.at) {
+            this.playScheduledHeartbeat(now, this.pendingAudio.volume);
+            this.pendingAudio = undefined;
+        }
+    }
+
+    private resetGaze(): void {
+        if (this.gazeStartedAt !== undefined) {
+            this.gazeStartedAt = undefined;
+            this.previewSphere?.showGazeProgress(0);
+        }
+    }
+
+    private updatePreviewGaze(position: vec3, offset: vec3, viewDirection: vec3, now: number): boolean {
+        const sphere = this.previewSphere;
+        const gaze = this.previewGaze;
+        if (!sphere || !gaze) {
+            return false;
+        }
+        const distanceAlongView = offset.dot(viewDirection.normalize());
+        const distanceFromViewSquared = offset.dot(offset) - distanceAlongView * distanceAlongView;
+        if (sphere.isBeingDragged() || distanceAlongView <= 0 || distanceFromViewSquared > sphere.radius ** 2) {
+            this.resetGaze();
+            return false;
         }
 
-        this.lastHeartbeatAt = now;
-        if (this.preview) {
-            const rumble = requestedRumble ? "Atom heartbeat requested at" : "Simulated heartbeat rumble";
-            print(`[Direction Cues] ${Math.round(error)}° off bearing. ${rumble} ${intensity}% every ${Math.round(interval * 1000)} ms.`);
+        this.gazeStartedAt ??= now;
+        const progress = (now - this.gazeStartedAt) / gaze.holdSeconds;
+        if (progress < 1) {
+            sphere.showGazeProgress(progress);
+            return false;
         }
-        this.playHeartbeat(0.25 + 0.40 * alignment);
+
+        const normal = offset.normalize().uniformScale(-1);
+        const up = Math.abs(normal.y) > 0.99 ? new vec3(0, 0, 1) : vec3.up();
+        const rotation = quat.lookAt(normal, up);
+        this.clearTarget();
+        print("[Direction Cues] Preview target found. Heartbeat stopped.");
+        gaze.onFound({ position, rotation });
+        return true;
+    }
+
+    private playSyncedHeartbeat(clock: HeartbeatClock, now: number, delay: number, volume: number): void {
+        const elapsed = now - (clock.beatAt + delay);
+        if (elapsed < 0 || elapsed % clock.interval > audioBeatWindow) {
+            return;
+        }
+        this.playScheduledHeartbeat(now, volume);
+    }
+
+    private playScheduledHeartbeat(now: number, volume: number): void {
+        // A fresh timing response can shift a beat by a few frames. Play each beat only once.
+        if (now - this.lastAudioAt >= fastestHeartbeatSeconds * 0.6) {
+            this.lastAudioAt = now;
+            this.playHeartbeat(volume);
+        }
     }
 
     private getYaw(direction: vec3, minimumHorizontalLength = 0.0001): number | undefined {

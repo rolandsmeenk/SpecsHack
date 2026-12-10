@@ -1,0 +1,83 @@
+- !<AssetImportMetadata/82a4543c-53ae-430b-acb5-6f25010dd2ec>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 1a772eaa-50aa-4ab7-94c4-000325fe11ad
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 1a772eaa-50aa-4ab7-94c4-000325fe11ad
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 361afada-6f6c-40fd-b42f-094f767f56ee
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/361afada-6f6c-40fd-b42f-094f767f56ee>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: f2f9d8b8-e2ae-424d-91ec-f443d8855da4
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    audioTrack: false
+    audioVolume: false
+    endScale: false
+    normalOffset: false
+    ringColor: false
+    ringRadius: false
+    rumbleIntensity: false
+    rumblePattern: false
+    startScale: false
+    startSeconds: false
+    visualDuration: false
+    visualPrefab: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - startSeconds: !<float> 0.000000
+      visualPrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      visualDuration: 0.950000
+      ringRadius: !<float> 42.000000
+      ringColor: !<Vec4> {x: 0.200000, y: 0.650000, z: 1.000000, w: 1.000000}
+      normalOffset: !<float> 1.000000
+      startScale: 0.180000
+      endScale: !<float> 1.000000
+      audioTrack: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      audioVolume: 0.600000
+      rumblePattern: ramp
+      rumbleIntensity: !<float> 65.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input float startSeconds {"label":"Start Time (s)", "hint":"Seconds after the portal reveal starts. Add more cue objects to layer or stagger channels."}'
+    - '// @ui {"widget":"separator"}'
+    - '// @input Asset.ObjectPrefab visualPrefab {"hint":"Optional visual prefab. Leave empty to use the expanding ring."}'
+    - '// @input float visualDuration = 0.95 {"label":"Visual Duration (s)", "hint":"Set to zero for a sound-only or rumble-only cue."}'
+    - '// @input float ringRadius = 42 {"label":"Ring Radius (cm)"}'
+    - '// @input vec4 ringColor = {0.2,0.65,1,1} {"widget":"color"}'
+    - '// @input float normalOffset = 1 {"label":"Normal Offset (cm)", "hint":"Distance in front of the portal along its local +Z normal."}'
+    - '// @input float startScale = 0.18 {"label":"Visual Start Scale"}'
+    - '// @input float endScale = 1 {"label":"Visual End Scale"}'
+    - '// @ui {"widget":"separator"}'
+    - '// @input Asset.AudioTrackAsset audioTrack {"hint":"Audio clip for this cue. Leave empty to disable audio."}'
+    - '// @input float audioVolume = 0.6 {"widget":"slider", "min":0, "max":1}'
+    - '// @ui {"widget":"separator"}'
+    - '// @input string rumblePattern = "ramp" {"widget":"combobox", "values":[{"label":"Pulse", "value":"pulse"}, {"label":"Double", "value":"double"}, {"label":"Ramp", "value":"ramp"}, {"label":"Heartbeat", "value":"heartbeat"}]}'
+    - '// @input float rumbleIntensity = 65 {"label":"Rumble Intensity (%)", "hint":"Set to zero to disable rumble for this cue.", "widget":"slider", "min":0, "max":100}'
