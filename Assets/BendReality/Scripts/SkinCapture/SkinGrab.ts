@@ -135,6 +135,8 @@ interface SpecimenCard {
 }
 
 const TAG = "[SkinGrab]"
+/** The shutter click is louder than the landing and splice, so it plays at this share of sfxVolume (30% down). */
+const SHUTTER_GAIN = 0.7
 const DEG = Math.PI / 180
 /** Frames to wait after re-pointing the crop provider before its output is valid. */
 const CROP_SETTLE_FRAMES = 2
@@ -961,11 +963,11 @@ export class SkinGrab extends BaseScriptComponent {
     this.soundLevel = 0
   }
 
-  private playOneShot(audio: AudioComponent | null): void {
+  private playOneShot(audio: AudioComponent | null, gain = 1): void {
     if (!audio) return
     try {
       if (audio.isPlaying()) audio.stop(false)
-      audio.volume = this.sfxVolume
+      audio.volume = this.sfxVolume * gain
       audio.play(1)
     } catch (error) {
       print(`${TAG} Sound failed: ${String(error)}`)
@@ -1295,7 +1297,7 @@ export class SkinGrab extends BaseScriptComponent {
       return result
     })
     this.setState(GrabState.Shutter)
-    this.playOneShot(this.shutterAudio)
+    this.playOneShot(this.shutterAudio, SHUTTER_GAIN)
     this.flash()
     if (!this.manualSave()) void this.save()
   }
