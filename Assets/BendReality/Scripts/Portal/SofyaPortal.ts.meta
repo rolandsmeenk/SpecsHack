@@ -1,0 +1,65 @@
+- !<AssetImportMetadata/28e661aa-07ce-4158-9118-c3f7bcdc41b2>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 1b292214-8ed6-419e-9be1-cec1a6480c38
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 1b292214-8ed6-419e-9be1-cec1a6480c38
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 8d9c72aa-0f6b-436d-8a38-0293b666a379
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/8d9c72aa-0f6b-436d-8a38-0293b666a379>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 4ae173be-b8dd-4438-a421-82e2ecd2d9c4
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    frameTexture: false
+    frameTextureOnDevice: false
+    portalMaterial: false
+    revealSeconds: false
+    sizeScale: false
+    stillFromCamera: false
+    stillTimeoutSeconds: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - portalMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      frameTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      frameTextureOnDevice: false
+      stillFromCamera: true
+      stillTimeoutSeconds: 1.500000
+      revealSeconds: 0.900000
+      sizeScale: !<float> 1.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - "// @input Asset.Material portalMaterial {\"hint\":\"Sofya's Portal Screen Inversion material (PortalInversion shader), cloned for every portal\"}"
+    - '// @input Asset.Texture frameTexture {"hint":"Optional frame, e.g. Render/Device Camera Texture: copied once with copyFrame() at open()"}'
+    - '// @input bool frameTextureOnDevice {"hint":"Use frameTexture on Specs too. Off: frameTexture is Preview only and Specs takes a still from the camera"}'
+    - "// @input bool stillFromCamera = true {\"hint\":\"Specs: take one still from the camera at open() (released straight after) when frameTexture isn't used\"}"
+    - '// @input float stillTimeoutSeconds = 1.5 {"hint":"Seconds to wait for the still before using the hybrid skin instead (0.3–2.5)"}'
+    - "// @input float revealSeconds = 0.9 {\"hint\":\"Seconds of Sofya's liquid reveal; done(anchor) fires when it ends (0.2–1.4)\"}"
+    - "// @input float sizeScale = 1 {\"hint\":\"Portal size: 1 = Sofya's, about 1.2 m across (PortalLite stays inside 70 cm)\"}"
