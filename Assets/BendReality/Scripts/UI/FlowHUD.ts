@@ -182,7 +182,7 @@ const ORDER_FX = 36
 /** Stages where say() lines show (the strip is FlowHUD's there). */
 const LINE_STAGES: AppStage[] = [AppStage.Title, AppStage.Catch, AppStage.Splice, AppStage.Brewing, AppStage.Caught]
 /** Stages where the strip must stay clear: the dial owns copy (Signal, Hunt), the rift owns the view. */
-const QUIET_STAGES: AppStage[] = [AppStage.Signal, AppStage.Hunt, AppStage.Portal, AppStage.Emerge, AppStage.Payoff]
+const QUIET_STAGES: AppStage[] = [AppStage.Intro, AppStage.Signal, AppStage.Hunt, AppStage.Portal, AppStage.Emerge, AppStage.Payoff]
 const RIFT_STAGES: AppStage[] = [AppStage.Portal, AppStage.Emerge, AppStage.Payoff]
 /** Not Error: a ticking BREWING under "That didn't bend" contradicts the card. The chip's state is kept for after. */
 const CHIP_STAGES: AppStage[] = [AppStage.Catch, AppStage.Splice, AppStage.Brewing, AppStage.Signal]

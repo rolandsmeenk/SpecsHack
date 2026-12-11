@@ -1,0 +1,335 @@
+SchemaVersion: 1
+Nodes:
+  ChildNodes:
+    Node0:
+      DependencyIndex: 0
+      LevelID: 1
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        DepthMap:
+          Variable: false
+        ExtraOutputs:
+          Variable: false
+        Group:
+          String: ""
+        PixelSize:
+          IOType: 1
+          Variable: [0.0, 0.0]
+        ScriptName:
+          String: smokeTex
+        SortIndex:
+          Variable: 0
+        Texture:
+          ClassType2: TEXTURE_OBJECT_2D
+          IOType: 1
+        TextureSize:
+          IOType: 1
+          Variable: [0.0, 0.0]
+        Title:
+          String: Smoke Tile
+        Tooltip:
+          String: ""
+      PositionX: -380
+      PositionY: 0
+      TemplateID: nodes_inputs_parameters_texture2d_object
+      TemplateVersionMinor: 1
+      Title1: Texture 2D Object Parameter
+      Title2: Smoke Tile
+    Node1:
+      DependencyIndex: 1
+      LevelID: 2
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: 0.0
+        EnableMax:
+          Variable: false
+        EnableMin:
+          Variable: false
+        Group:
+          String: ""
+        Max:
+          Variable: 1.0
+        Min:
+          Variable: 0.0
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: introTime
+        SortIndex:
+          Variable: 1
+        Step:
+          Variable: 0.009999999776482582
+        Title:
+          String: Intro Time
+        Tooltip:
+          String: ""
+      PositionX: -313
+      PositionY: 155
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: Intro Time
+    Node2:
+      DependencyIndex: 2
+      LevelID: 3
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: 0.0
+        EnableMax:
+          Variable: false
+        EnableMin:
+          Variable: false
+        Group:
+          String: ""
+        Max:
+          Variable: 1.0
+        Min:
+          Variable: 0.0
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: visibility
+        SortIndex:
+          Variable: 1
+        Step:
+          Variable: 0.009999999776482582
+        Title:
+          String: Visibility
+        Tooltip:
+          String: ""
+      PositionX: -313
+      PositionY: 310
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: Visibility
+    Node3:
+      DependencyIndex: 3
+      LevelID: 4
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Code:
+          ClassType1: TEXT
+          String: |-
+            input_texture_2d smokeTex;
+            input_float introTime;
+            input_float visibility;
+            input_float riseProgress;
+            output_vec4 result;
+
+            vec2 mirroredTile(vec2 uv)
+            {
+                return 1.0 - abs(fract(uv * 0.5) * 2.0 - 1.0);
+            }
+
+            void main()
+            {
+                vec2 uv = system.getSurfaceUVCoord0();
+                vec2 p = uv * 2.0 - 1.0;
+                float circle = 1.0 - smoothstep(-0.21, 0.035, length(p) - 0.91);
+                float time = introTime;
+
+                // Advect two smoke scales upward at different speeds, with a widening curl.
+                float sway = sin(uv.y * 8.0 - time * 0.87) * (0.02 + 0.10 * uv.y);
+                vec2 coarseUV = vec2((uv.x + sway) * 1.92, uv.y * 1.57 - time * 0.40);
+                vec2 fineUV = vec2(uv.x * 3.08 - sway * 1.4 + time * 0.055, uv.y * 2.41 - time * 0.67);
+                float coarse = smokeTex.sample(mirroredTile(coarseUV)).r;
+                float fine = smokeTex.sample(mirroredTile(fineUV)).r;
+                float vapor = smoothstep(0.14, 0.71, coarse * 0.75 + fine * 0.25);
+
+                float center = p.x + sway * 1.7;
+                float spread = mix(0.43, 0.80, uv.y);
+                float column = exp(-pow(center / spread, 2.0));
+                float floorFalloff = smoothstep(0.045, 0.18, uv.y);
+                float topFalloff = 1.0 - smoothstep(0.64, 1.0, uv.y);
+                float flowFront = mix(-0.09, 1.28, riseProgress);
+                float rise = 1.0 - smoothstep(flowFront - 0.24, flowFront + 0.025, uv.y);
+                float light = circle * column * floorFalloff * topFalloff * rise * vapor * visibility * 0.34;
+                vec3 vaporColor = mix(vec3(0.64, 0.72, 0.76), vec3(0.95, 0.93, 0.88), vapor);
+                result = vec4(vaporColor * light, light);
+            }
+        CustomCodeNodeAsset:
+          ClassType1: REFUID
+          String: ""
+        Description:
+          ClassType1: TEXT
+          String: ""
+        Examples:
+          ItemIndex: 0
+          ItemList: "Custom : Input/Output/Global Types : Extra Functions : Procedural Execution : Lighting Loop : System Built-In Values/Functions"
+        ID:
+          Variable: 0
+        Locked:
+          Variable: false
+        Stage:
+          ItemIndex: 1
+          ItemList: "Vertex : Pixel"
+        Title:
+          String: Custom Code
+        UseExternalFile:
+          Variable: false
+        smokeTex:
+          ClassType2: TEXTURE_OBJECT_2D
+          Connection0:
+            NodeLevelID: 1
+            PortID: Texture
+        introTime:
+          ClassType1: FLOAT
+          Connection0:
+            NodeLevelID: 2
+            PortID: Output
+          Variable: 0.0
+        visibility:
+          ClassType1: FLOAT
+          Connection0:
+            NodeLevelID: 3
+            PortID: Output
+          Variable: 0.0
+        riseProgress:
+          ClassType1: FLOAT
+          Connection0:
+            NodeLevelID: 6
+            PortID: Output
+          Variable: 0.0
+        ngs_Height:
+          Variable: 400
+        ngs_Version:
+          String: 0.1.0
+        result:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+      PositionX: -59
+      PositionY: 91
+      TemplateID: node_util_custom
+      TemplateVersionMinor: 2
+      Title1: Custom Code
+    Node4:
+      CommentSizeX: 0
+      CommentSizeY: 0
+      DependencyIndex: 4
+      LevelID: 5
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Depth:
+          Variable: 1.0
+        DepthMode:
+          ItemIndex: 0
+          ItemList: "Non-Linear - Normalized [0 to 1] : Linear - Normalized [-1 to 1] : View Space - Non-Normalized [-near to -far]"
+        DontFreezeSpec:
+          Variable: false
+        FinalColor:
+          ClassType1: COLOR
+          Connection0:
+            NodeLevelID: 4
+            PortID: result
+          Variable: [1.0, 1.0, 1.0, 1.0]
+        FinalColor1:
+          ClassType1: COLOR
+          Variable: [1.0, 1.0, 1.0, 1.0]
+        FinalColor2:
+          ClassType1: COLOR
+          Variable: [1.0, 1.0, 1.0, 1.0]
+        FinalColor3:
+          ClassType1: COLOR
+          Variable: [1.0, 1.0, 1.0, 1.0]
+        GSplatPointSize:
+          Variable: 0.0
+        GSplatRotation:
+          Variable: [0.0, 0.0, 0.0, 1.0]
+        GSplatScale:
+          Variable: [0.0, 0.0, 0.0]
+        Motion Vector Pass:
+          ItemIndex: 0
+          ItemList: "Write Velocity and Depth : Discard Velocity but Write Depth : Discard Velocity and Depth"
+        Negative:
+          Variable: false
+        PrevWorldPosition:
+          Variable: [0.0, 0.0, 0.0]
+        RayDirection:
+          Variable: [0.0, 1.0, 0.0]
+        RayOrigin:
+          Variable: [0.0, 0.0, 0.0]
+        ShowPrevPos:
+          Variable: false
+        Targets:
+          ItemIndex: 0
+          ItemList: "1 : 2 : 3 : 4"
+        Type:
+          ItemIndex: 0
+          ItemList: "3D : Post Effect : Hair : Gaussian Splatting"
+        WorldNormal:
+          Variable: [0.0, 1.0, 0.0]
+        WorldPosition:
+          Variable: [0.0, 0.0, 0.0]
+        WorldTangent:
+          Variable: [0.0, 0.0, 1.0]
+        WriteDepth:
+          Variable: false
+      PositionX: 220
+      PositionY: 90
+      TemplateID: nodes_main_graph
+      Title1: Shader
+      Title2: 3D
+    Node5:
+      DependencyIndex: 5
+      LevelID: 6
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 5
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: 0.0
+        EnableMax:
+          Variable: false
+        EnableMin:
+          Variable: false
+        Group:
+          String: ""
+        Max:
+          Variable: 1.0
+        Min:
+          Variable: 0.0
+        Output:
+          IOType: 1
+          Variable: 0.0
+        ScriptName:
+          String: riseProgress
+        SortIndex:
+          Variable: 1
+        Step:
+          Variable: 0.009999999776482582
+        Title:
+          String: Rise Progress
+        Tooltip:
+          String: ""
+      PositionX: -313
+      PositionY: 465
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: Rise Progress
+  IsSubGraph0: true
+  IsSubGraph1: true
+  IsSubGraph2: true
+  IsSubGraph3: true
+  LevelID: 0
+  NodeType: 3
+  PositionX: 0
+  PositionY: 0
+  TemplateID: nodes_main_subgraph
+  Title1: ""
+SystemID: dev.snap.shaders

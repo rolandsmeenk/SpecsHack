@@ -13,6 +13,7 @@ import {
   wrapModel
 } from "./SkinAssembly"
 import {FlowHUD} from "../UI/FlowHUD"
+import {CompassIntro} from "../../Intro/CompassIntro"
 import {PortalLite} from "../Portal/PortalLite"
 import {Emerge} from "../Portal/Emerge"
 import {TilePayoff} from "../Payoff/TilePayoff"
@@ -31,7 +32,7 @@ import {PlaceholderSound} from "../Sound/PlaceholderSound"
 /**
  * AppController: the one place the game loop lives.
  *
- * Title → ScanShape → Catch → Splice → (Brewing) → Signal → Hunt → Portal → Emerge → Payoff → Caught → Again.
+ * Title → Intro → ScanShape → Catch → Splice → (Brewing) → Signal → Hunt → Portal → Emerge → Payoff → Caught → Again.
  * Only this script changes the stage. Every module is driven through its public API; every Director button lands on
  * the same entry points the flow uses (Docs: INTEGRATION.md §10, components/06_UI_UX.md, DAY2_PLAN.md). Logs exactly
  * one `[BR] <from> → <to>: <why>` line per hand-off, plus a few `[BR]` info lines (shape loaded, join, failures).
@@ -230,6 +231,7 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
 
   private currentStage: AppStage = AppStage.Idle
   private stageToken = 0
+  private readonly compassIntro = new CompassIntro()
   private started = false
   private destroyed = false
   private unsubscribers: (() => void)[] = []
@@ -291,6 +293,7 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
     // Only bindings here: lower objects aren't awake yet, so every module is touched from OnStart.
     this.createEvent("OnStartEvent").bind(() => this.onStart())
     this.createEvent("UpdateEvent").bind(() => this.updateRumbleAim())
+    this.createEvent("LateUpdateEvent").bind(() => this.updateCompassIntro())
     this.createEvent("OnDestroyEvent").bind(() => this.onDestroyed())
   }
 
@@ -333,10 +336,10 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
     return Promise.resolve(true)
   }
 
-  /** Title → ScanShape. */
+  /** Play the compass reveal before opening the scan. */
   start(): void {
     if (!this.expect("start", AppStage.Title)) return
-    this.setStage(AppStage.ScanShape, "start")
+    this.setStage(AppStage.Intro, "start")
   }
 
   /** Caught → Catch with the same shape (no credits). */
@@ -772,6 +775,7 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
    * whoomp plays out.
    */
   private applyObjects(stage: AppStage, from: AppStage): void {
+    if (from === AppStage.Intro) this.compassIntro.stop()
     if (from === AppStage.ScanShape && stage !== AppStage.ScanShape) this.resetGuidedScan()
     this.setGuidedScan(stage === AppStage.ScanShape)
     this.stopSkinGrab()
@@ -780,6 +784,14 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
 
   private enter(stage: AppStage): void {
     switch (stage) {
+      case AppStage.Intro:
+        try {
+          this.compassIntro.begin()
+        } catch (error) {
+          print("[BR] Compass intro unavailable: " + String(error))
+          this.setStage(AppStage.ScanShape, "intro unavailable")
+        }
+        break
       case AppStage.Catch:
         this.enterCatch()
         break
@@ -811,6 +823,16 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
         // Title, ScanShape, Hunt: FlowHUD's showStage and the objects above are the whole entry.
         break
     }
+  }
+
+  private updateCompassIntro(): void {
+    if (this.currentStage !== AppStage.Intro) return
+    try {
+      if (!this.compassIntro.update()) return
+    } catch (error) {
+      print("[BR] Compass intro stopped: " + String(error))
+    }
+    this.setStage(AppStage.ScanShape, "intro finished")
   }
 
   private enterCatch(): void {
@@ -1863,6 +1885,7 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
 
   private onDestroyed(): void {
     this.destroyed = true
+    this.guard("compass intro cleanup", () => this.compassIntro.stop())
     this.guard("atom.clearDirectionCue", () => this.atomRumble?.clearDirectionCue())
     this.guard("portal feedback.stop", () => this.portalFeedback?.stop())
     for (const unsubscribe of this.unsubscribers) {

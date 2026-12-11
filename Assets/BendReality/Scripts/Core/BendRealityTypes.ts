@@ -18,6 +18,7 @@ export enum AppStage {
   Error = "Error",
   // Game loop (v0.3, 11 Dec): scan → catch 2 textures → splice → signal → hunt → rift → emerge → payoff.
   Title = "Title",
+  Intro = "Intro",
   ScanShape = "ScanShape",
   Catch = "Catch",
   Splice = "Splice",

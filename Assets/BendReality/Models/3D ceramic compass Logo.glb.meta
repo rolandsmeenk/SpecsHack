@@ -1,0 +1,153 @@
+- !<AssetImportMetadata/9f7460d7-fe1a-4646-be5b-e5394f05082d>
+  ImportedAssetIds:
+    .hidden/Material.001: !<reference> eea2e66f-ee4f-4b0a-8078-2acc110480f5
+    26ba073d67b9d0dd: !<reference> 33048a48-4bd2-4966-a163-bee1c5c6a87f
+    398cd3497d7a2b7b: !<reference> fed72d67-6a05-442e-b4ab-562c51eb070c
+    657c264db4d38ac9: !<reference> b6a8b609-25ac-497a-b6e7-25bd2da28da1
+    88ab437fd121cc69: !<reference> 213592ee-667b-4a3a-8312-0c70aa01ba42
+    Materials/Material.001: !<reference> 587586af-0450-4aee-aa82-ee234c5a92a0
+    Materials/Material.001|Material.001|GraphPassInfo: !<reference> 7574c94a-2dae-47c2-918d-cbb7544d078b
+    Materials/SVGMat: !<reference> af901cb2-9232-4884-a08e-617b4b92cdf9
+    Materials/SVGMat|SVGMat|GraphPassInfo: !<reference> f5f28378-b969-4835-8bfe-980ec146cf66
+    Meshes/Curve.001: !<reference> 0b082d9f-506f-4260-bb51-398233ca37a1
+    Meshes/Curve1.001: !<reference> 572dab9a-8dbb-4fbd-9e27-1b371f9bab0c
+    Scene: !<reference> 363a60b3-fd70-4983-8a1a-a49531c46884
+    b530c4242e40a810: !<reference> f074d349-2f50-4eb4-9f65-ad04d858cb8a
+    cbb103fac9328899: !<reference> 44c17341-a7b7-43cb-9bd1-f926bc3dfa54
+  ImporterName: GltfImporter
+  PrimaryAsset: !<reference> 363a60b3-fd70-4983-8a1a-a49531c46884
+  PackageType: LegacyPackage
+  LegacyPackagePolicy: CanBeUnpackedTransparent
+  ExtraData:
+    {}
+  AssetDataMap:
+    Scene: !<own> bc42d767-8d3b-4b8c-9e9e-35f06c3e9097
+  DependentFiles:
+    []
+  ImporterSettings: !<GltfImporterSettings>
+    UseLegacyImporter: false
+    WithMaterials: true
+    NamingConvention: ByCategorySanitizeV2
+    PersistentIdGenerationAlgorithm: DescriptorBasedV2
+    AnimationCurveOptimization: true
+    CustomAnimationSamplingRate: 30.000000
+    ImportVertexColor: true
+    ImportTangents: true
+    ImportMorphTargetAnimation: true
+    ConvertMetersToCentimeters: true
+    RegenerateTangents: false
+    OptimizeMesh: true
+  CompressionSettings: !<ComplexCompressionSettings>
+    Presets:
+      None Compression: !<FileCompressionSettings>
+        {}
+    ExtensionMappings:
+      mesh: None Compression
+    Overrides:
+      {}
+- !<SceneObject/213592ee-667b-4a3a-7ced-f38f55fe45bd>
+  PrefabRemaps:
+    []
+  Name: Scenes
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> b6a8b609-25ac-497a-4918-da42d25d725e
+  Components:
+    []
+- !<SceneObject/33048a48-4bd2-4966-5e9c-411e3a395780>
+  PrefabRemaps:
+    []
+  Name: 3D ceramic compass Logo
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 100.000000, y: 100.000000, z: 100.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 213592ee-667b-4a3a-7ced-f38f55fe45bd
+  Components:
+    []
+- !<SceneObject/44c17341-a7b7-43cb-642e-06d943c205ab>
+  PrefabRemaps:
+    []
+  Name: Curve.001
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.004731, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> fed72d67-6a05-442e-4b54-a9d3ae14f8f3
+    - !<own> f074d349-2f50-4eb4-609a-52fb27a73475
+- !<SceneObject/b6a8b609-25ac-497a-4918-da42d25d725e>
+  PrefabRemaps:
+    []
+  Name: Scene
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 44c17341-a7b7-43cb-642e-06d943c205ab
+  Components:
+    []
+- !<ObjectPrefabAssetData/bc42d767-8d3b-4b8c-9e9e-35f06c3e9097>
+  Prototype: !<ObjectOwner/5c611f79-d2cb-4a20-9986-bae9f8fa4359>
+    PackagePath: ""
+    objects:
+      - !<own> 33048a48-4bd2-4966-5e9c-411e3a395780
+- !<RenderMeshVisual/f074d349-2f50-4eb4-609a-52fb27a73475>
+  PrefabRemaps:
+    []
+  Name: Curve.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> 587586af-0450-4aee-aa82-ee234c5a92a0
+  Mesh: !<reference> 572dab9a-8dbb-4fbd-9e27-1b371f9bab0c
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
+- !<RenderMeshVisual/fed72d67-6a05-442e-4b54-a9d3ae14f8f3>
+  PrefabRemaps:
+    []
+  Name: Curve.001
+  Enabled: true
+  RenderOrder: 0
+  StretchMode: Stretch
+  VerticalAlignment: Center
+  HorizontalAlignment: Center
+  MeshShadowMode: None
+  ShadowColor: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+  ShadowDensity: 1.000000
+  Materials:
+    - !<reference> af901cb2-9232-4884-a08e-617b4b92cdf9
+  Mesh: !<reference> 0b082d9f-506f-4260-bb51-398233ca37a1
+  Skin: !<reference> 00000000-0000-0000-0000-000000000000
+  BlendShapesEnabled: true
+  BlendNormals: false
+  BlendShapes:
+    {}
