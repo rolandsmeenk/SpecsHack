@@ -1,20 +1,20 @@
-- !<AssetImportMetadata/200bdf8f-90de-4b15-8977-cf61419f8bd5>
+- !<AssetImportMetadata/16caff4c-3a5b-4cf7-8508-828b7812a772>
   ImportedAssetIds:
-    TypeScriptAsset: !<reference> d6d78ede-ef56-43b5-930d-66d8d7d3d52b
+    TypeScriptAsset: !<reference> f6f2b77e-22e5-4db2-96eb-031d3192ce82
   ImporterName: TypeScriptAssetImporter
-  PrimaryAsset: !<reference> d6d78ede-ef56-43b5-930d-66d8d7d3d52b
+  PrimaryAsset: !<reference> f6f2b77e-22e5-4db2-96eb-031d3192ce82
   PackageType: NotAPackage
   LegacyPackagePolicy: ~
   ExtraData:
     {}
   AssetDataMap:
-    TypeScriptAsset: !<own> 89b1274e-64ab-4031-a117-2e492720d926
+    TypeScriptAsset: !<own> 0b7cc9ed-9af5-4f7b-8ba6-8945a69f54df
   DependentFiles:
     []
   ImporterSettings: !<AssetImporterSettings>
     {}
   CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
-- !<TypeScriptAssetData/89b1274e-64ab-4031-a117-2e492720d926>
+- !<TypeScriptAssetData/0b7cc9ed-9af5-4f7b-8ba6-8945a69f54df>
   SvgIcon: ""
   SetupScript:
     code: ""
@@ -25,11 +25,11 @@
   VersionPrerelease: ""
   UpdateOrder: 0
   RunInEditor: false
-  ComponentUid: 815a5674-e1df-400e-bc4e-17f01122e2fc
+  ComponentUid: a82bcd82-4f8b-47c0-ae33-a38dc04e74dd
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
-    bluetoothModule: false
+    {}
   ScriptTypesHidden:
     {}
   ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
@@ -39,9 +39,10 @@
   Attachments:
     []
   DefaultScriptInputs:
-    - bluetoothModule: !<reference.BluetoothCentralModule> 00000000-0000-0000-0000-000000000000
+    -
+      {}
   ScriptTypes:
     -
       {}
   InputLines:
-    - // @input Asset.BluetoothCentralModule bluetoothModule
+    []
