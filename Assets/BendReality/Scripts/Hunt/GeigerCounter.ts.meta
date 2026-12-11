@@ -1,0 +1,117 @@
+- !<AssetImportMetadata/a0bf78b8-2808-4866-b6ce-449eff92ba00>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 10a1b0ed-dbac-4bfc-8be2-c362c4743486
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 10a1b0ed-dbac-4bfc-8be2-c362c4743486
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> b089b42f-e477-4a42-88ed-b3505ddb5eb8
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/b089b42f-e477-4a42-88ed-b3505ddb5eb8>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 914e0ce8-9440-473c-86a5-9a6d0819b2d2
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    alarmClip: false
+    clickClips: false
+    debugFakeWallCm: false
+    debugLog: false
+    dialDistanceCm: false
+    dialDropDeg: false
+    geigerTarget: false
+    hapticMirror: false
+    lockClip: false
+    lockCm: false
+    monoFont: false
+    playPortalSound: false
+    portalOpenClip: false
+    rMaxFar: false
+    rMaxNear: false
+    roarClip: false
+    showCopyLine: false
+    showDosimeter: false
+    sigmaDeg: false
+    simDistanceCm: false
+    simYawDeg: false
+    simulateReady: false
+    volume: false
+    wallSeeker: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - clickClips: !<reference.AudioTrackAsset[]>
+        []
+      roarClip: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      alarmClip: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      lockClip: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      portalOpenClip: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      playPortalSound: true
+      volume: !<float> 1.000000
+      geigerTarget: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      wallSeeker: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      hapticMirror: !<reference.ScriptComponent> 00000000-0000-0000-0000-000000000000
+      sigmaDeg: !<float> 50.000000
+      rMaxFar: !<float> 10.000000
+      rMaxNear: !<float> 30.000000
+      lockCm: !<float> 220.000000
+      showDosimeter: true
+      dialDistanceCm: !<float> 60.000000
+      dialDropDeg: !<float> 11.000000
+      showCopyLine: true
+      monoFont: !<reference.Font> 00000000-0000-0000-0000-000000000000
+      simYawDeg: !<float> -1.000000
+      simDistanceCm: !<float> -1.000000
+      simulateReady: false
+      debugFakeWallCm: !<float> 280.000000
+      debugLog: false
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Asset.AudioTrackAsset[] clickClips = {} {"hint":"Click variants, one per voice (click_01–04). Empty = the generated Geiger clicks"}'
+    - '// @input Asset.AudioTrackAsset roarClip {"hint":"LOCK roar loop. Empty = Audio/Geiger/roar_loop"}'
+    - '// @input Asset.AudioTrackAsset alarmClip {"hint":"SIGNAL alarm (1.2 s crescendo). Empty = Audio/Geiger/alarm"}'
+    - '// @input Asset.AudioTrackAsset lockClip {"hint":"LOCK sting (rise into a thunk). Empty = Audio/Geiger/lock"}'
+    - '// @input Asset.AudioTrackAsset portalOpenClip {"hint":"Sub whoomp played with onArrived. Empty = Audio/Geiger/portal_open"}'
+    - '// @input bool playPortalSound = true {"hint":"Play the whoomp when onArrived fires. Turn off if the portal plays its own"}'
+    - '// @input float volume = 1 {"hint":"Overall Geiger volume (each click also varies 0.75–1.0)"}'
+    - '// @input AssignableType_1 geigerTarget {"hint":"Where the signal comes from. Empty = the GeigerTarget on this object (added if missing)"}'
+    - '// @input AssignableType_2 wallSeeker {"hint":"Live wall finder. Empty = the WallSeeker on this object (added if missing)"}'
+    - '// @input Component.ScriptComponent hapticMirror {"hint":"Optional haptic mirror: any script with setLevel(0..3). Called at most every 0.8 s"}'
+    - '// @input float sigmaDeg = 50 {"hint":"Width of the turn response (degrees): smaller = sharper peak"}'
+    - '// @input float rMaxFar = 10 {"hint":"Peak clicks per second on the heading, 6 m or more from the wall"}'
+    - '// @input float rMaxNear = 30 {"hint":"Peak clicks per second on the heading, 2 m from the wall"}'
+    - '// @input float lockCm = 220 {"hint":"LOCK when the wall is this close (horizontal cm). LOCK lets go 40 cm further out, and the live wall may be up to max(250, lockCm + 30) cm away"}'
+    - '// @input bool showDosimeter = true {"hint":"Build the dosimeter dial (CPM, status, chevrons, bezel)"}'
+    - '// @input float dialDistanceCm = 60 {"hint":"Dial distance ahead of the eyes (cm)"}'
+    - '// @input float dialDropDeg = 11 {"hint":"Dial angle below the gaze (degrees). The design said 18°, but the Specs display ends about 16° below the gaze, so 11° keeps the whole dial in view"}'
+    - '// @input bool showCopyLine = true {"hint":"Show the instruction line above the dial (turn off once FlowHUD owns the copy)"}'
+    - '// @input Asset.Font monoFont {"hint":"Space Mono Bold for the readout and status word. Empty = the default font"}'
+    - '// @input float simYawDeg = -1 {"hint":"Debug: pretend yaw error in degrees (positive = target on the left). −1 = off. Also applies on device (logs a warning): set back to −1 before building"}'
+    - '// @input float simDistanceCm = -1 {"hint":"Debug: pretend horizontal distance to the target (cm). −1 = off. In Preview, with simYawDeg ≥ 0 too, it also pretends a wall at the target. Also applies on device (logs a warning): set back to −1 before building"}'
+    - '// @input bool simulateReady {"hint":"Debug: start the signal by itself a second after the Lens starts, with a fallback target"}'
+    - "// @input float debugFakeWallCm = 280 {\"hint\":\"Preview only: a pretend wall this far along the target bearing (cm), inside GeigerTarget's 300 cm snap range so the fallback target snaps onto it. −1 = none. Ignored on device\"}"
+    - '// @input bool debugLog {"hint":"Log the hunt once a second"}'

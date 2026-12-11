@@ -1,8 +1,5 @@
-import {Button} from "UIKit.lspkg/Scripts/Components/Button/Button"
-import {addContentToElement} from "UIKit.lspkg/Scripts/Components/Content/ElementContentFactory"
-import {FlexItem} from "UIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexItem"
 import {FlexLayout} from "UIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexLayout"
-import {FlexAlign, FlexDirection, FlexJustify} from "UIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexTypes"
+import {FlexDirection} from "UIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexTypes"
 import {IMAGE_MATERIAL_ASSET} from "UIKit.lspkg/Scripts/Utility/Assets"
 import {CanvasController} from "UIKit.lspkg/Scripts/Utility/CanvasController"
 import {createChildSceneObjectWithParentLayer as child} from "UIKit.lspkg/Scripts/Utility/SceneUtilities"
@@ -10,6 +7,7 @@ import WorldCameraFinder from "InteractionKit.lspkg/Providers/CameraProvider/Wor
 import {CapturedView, VIEW_ORDER, ViewName} from "../Core/BendRealityTypes"
 import {MeshyUploadTest} from "../Generation/MeshyUploadTest"
 import {TripoUploadTest} from "../Generation/TripoUploadTest"
+import {BR_COLOUR, BR_RENDER_ORDER, BRControl, brButton, brLayout, brSlot, brText} from "../UI/BRTheme"
 import {CubeSizeHandle, MAX_CUBE_SIZE, MIN_CUBE_SIZE} from "./CubeSizeHandle"
 import {makePipe} from "./GuidedScanPipe"
 import {GuidedScanViewfinder} from "./GuidedScanViewfinder"
@@ -18,7 +16,7 @@ import {cubeCorners, measureDepth, RightCameraAim, sphereOutline, toRect} from "
 type Mode = "walk" | "turn"
 type State = "choose" | "anchor" | "positioning" | "waiting" | "armed" | "capturing" | "review" | "confirmed" | "sending" | "done"
 type Pose = {position: vec3; forward: vec3; up: vec3; right: vec3}
-type Control = {object: SceneObject; button: Button; label: ReturnType<typeof addContentToElement>}
+type Control = BRControl
 /** The walk cube: it stands on `base` (the surface under the object's middle) and grows up from it. */
 type WalkAnchor = {base: vec3; center: vec3; front: vec3; rotation: quat; size: number}
 type WalkPosition = "left" | "right" | "centre" | "close" | "ready"
@@ -30,6 +28,8 @@ type PhotoReceiver = {
   hasUploadCredentials(): boolean
   submitCapturedViews(views: CapturedView[], sample?: boolean): Promise<boolean>
 }
+/** SkinGrab, typed by shape (MeshyUploadTest holds it as a plain ScriptComponent). */
+type TextureHunt = {isActive?: boolean}
 const STEP_SECONDS = 0.68
 const MODEL_TRANSITION_SECONDS = 0.26
 const MODEL_ENTER_LEAD_SECONDS = 0.12
@@ -55,10 +55,6 @@ const FACE_WINDOW = Math.cos(18 * Math.PI / 180)
 const FRAME_WINDOW = Math.cos(12 * Math.PI / 180)
 /** A cube's corner distance from its centre, per unit of side. */
 const HALF_DIAGONAL = Math.sqrt(3) / 2
-// Deck dark ink, muted ink and brand lime.
-const ink = new vec4(242 / 255, 242 / 255, 239 / 255, 1)
-const inkMuted = new vec4(163 / 255, 163 / 255, 158 / 255, 1)
-const accent = new vec4(213 / 255, 253 / 255, 81 / 255, 1)
 
 @component
 export class GuidedObjectScan extends BaseScriptComponent {
@@ -107,6 +103,8 @@ export class GuidedObjectScan extends BaseScriptComponent {
   private nextAttempt = 0
   private editor = false
   private disposed = false
+  /** Bumped on disable: a capture that settles afterwards is dropped. */
+  private abortToken = 0
   private demo = false
   private panelPlaced = false
   private status!: Text
@@ -116,6 +114,9 @@ export class GuidedObjectScan extends BaseScriptComponent {
   private viewfinder!: GuidedScanViewfinder
   private sizeHandle!: CubeSizeHandle
   private panelLayout!: FlexLayout
+  private panel!: SceneObject
+  /** The Snap Cloud panel the photos went to: its SkinGrab runs the texture hunt while the shape brews. */
+  private brewHost?: MeshyUploadTest
   private gallery!: SceneObject
   private galleryImages: Image[] = []
   private primary!: Control
@@ -132,6 +133,12 @@ export class GuidedObjectScan extends BaseScriptComponent {
       this.stopRay()
       this.stopDepth()
       this.sizeHandle?.destroy()
+    })
+    // Turned off outside ScanShape: release the camera and depth sessions (one camera session per Lens; SkinGrab
+    // needs it) and drop any capture still in flight. Skipped before build (model unset).
+    this.createEvent("OnDisableEvent").bind(() => {
+      this.abortToken++
+      if (this.model) this.choose()
     })
   }
 
@@ -158,11 +165,12 @@ export class GuidedObjectScan extends BaseScriptComponent {
     this.followPanel(this.pose())
 
     const panel = child("Scan layout", root)
+    this.panel = panel
     new CanvasController(panel).ensure(new vec2(PANEL_WIDTH, REVIEW_HEIGHT))
     const layout = this.layout(panel, PANEL_WIDTH, SCAN_HEIGHT, FlexDirection.Column)
     this.panelLayout = layout
-    this.viewfinder = new GuidedScanViewfinder(root, this.pipeMaterial, accent)
-    this.sizeHandle = new CubeSizeHandle(root.layer, this.pipeMaterial, accent)
+    this.viewfinder = new GuidedScanViewfinder(root, this.pipeMaterial, BR_COLOUR.lime)
+    this.sizeHandle = new CubeSizeHandle(root.layer, this.pipeMaterial, BR_COLOUR.lime)
     this.model = child("Guide model", this.viewfinder.object)
     this.model.enabled = false
     const guidePrefab = this.guideModel ?? requireAsset("../../Models/Pipe.glb") as ObjectPrefab
@@ -170,13 +178,13 @@ export class GuidedObjectScan extends BaseScriptComponent {
     if (!guidePrefab || !this.fitGuideModel(guidePrefab, rimMaterial)) {
       makePipe(this.model, this.pipeMaterial).getTransform().setLocalScale(vec3.one().uniformScale(0.056))
     }
-    this.countdown = this.text(child("Capture countdown", root), 160, ink)
+    this.countdown = this.text(child("Capture countdown", root), 160, BR_COLOUR.ink)
     this.countdown.layoutRect = Rect.create(-5, 5, -5, 5)
     this.countdown.outlineSettings.enabled = true
     this.countdown.outlineSettings.size = 0.15
     this.countdown.enabled = false
-    this.progress = this.text(this.slot(panel, "View progress", PANEL_WIDTH, 2), 46, ink)
-    this.status = this.text(this.slot(panel, "Scan instructions", PANEL_WIDTH, INSTRUCTIONS_HEIGHT), 42, ink)
+    this.progress = this.text(this.slot(panel, "View progress", PANEL_WIDTH, 2), 46, BR_COLOUR.ink)
+    this.status = this.text(this.slot(panel, "Scan instructions", PANEL_WIDTH, INSTRUCTIONS_HEIGHT), 42, BR_COLOUR.ink)
     this.buildGallery(panel)
 
     const actions = this.slot(panel, "Scan actions", PANEL_WIDTH, CONTROL_HEIGHT)
@@ -253,7 +261,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
         const image = surface.createComponent("Component.Image")
         image.mainMaterial = IMAGE_MATERIAL_ASSET.clone()
         image.stretchMode = StretchMode.Fit
-        image.renderOrder = 30
+        image.renderOrder = BR_RENDER_ORDER.image
         this.galleryImages.push(image)
         const retake = this.button(tile, "Retake " + view, () => this.retake(index + column), "Secondary")
         retake.label.text = this.photoLabel(index + column) + " · Retake"
@@ -289,51 +297,21 @@ export class GuidedObjectScan extends BaseScriptComponent {
     this.panelPlaced = true
   }
 
+  // The panel's look lives in BRTheme; these keep the scan's own sizes.
   private layout(root: SceneObject, width: number, height: number, direction: FlexDirection): FlexLayout {
-    const layout = root.createComponent(FlexLayout.getTypeName()) as FlexLayout
-    layout.width = width
-    layout.height = height
-    layout.direction = direction
-    layout.alignItems = FlexAlign.Center
-    layout.justifyContent = FlexJustify.Center
-    layout.rowGap = 0.6
-    layout.columnGap = 4
-    return layout
+    return brLayout(root, width, height, direction)
   }
 
   private slot(parent: SceneObject, name: string, width: number, height: number): SceneObject {
-    const item = child(name, parent)
-    const flex = item.createComponent(FlexItem.getTypeName()) as FlexItem
-    flex.overrideWidth = width
-    flex.overrideHeight = height
-    flex.flexShrink = 0
-    return item
+    return brSlot(parent, name, width, height)
   }
 
   private text(object: SceneObject, size: number, color: vec4): Text {
-    const text = object.createComponent("Component.Text")
-    text.size = size
-    text.textFill.color = color
-    text.horizontalAlignment = HorizontalAlignment.Center
-    text.verticalAlignment = VerticalAlignment.Center
-    text.horizontalOverflow = HorizontalOverflow.Wrap
-    text.verticalOverflow = VerticalOverflow.Shrink
-    text.layoutRect = Rect.create(-18, 18, -1.75, 1.75)
-    text.renderOrder = 32
-    return text
+    return brText(object, size, color, PANEL_WIDTH, INSTRUCTIONS_HEIGHT)
   }
 
   private button(parent: SceneObject, name: string, onPress: () => void, style: "Primary" | "Secondary" = "Primary"): Control {
-    const slot = this.slot(parent, name, 14, CONTROL_HEIGHT)
-    const object = child(name + " button", slot)
-    const button = object.createComponent(Button.getTypeName()) as Button
-    button.setVariant({theme: "System3", shape: "Rectangle", style})
-    button.size = new vec3(14, CONTROL_HEIGHT, 1)
-    button.renderOrder = 34
-    button.initialize()
-    const label = addContentToElement(object, {text: name})
-    button.onTriggerUp.add(onPress)
-    return {object, button, label}
+    return brButton(parent, name, onPress, style, 14)
   }
 
   private controls(primary: string, secondary: string): void {
@@ -544,6 +522,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
     const now = getTime()
     const pose = this.pose()
     this.followPanel(pose)
+    this.stepAsideForHunt()
     if (this.yaw !== this.targetYaw) {
       const t = Math.max(0, Math.min(1, (now - this.turnStart) / STEP_SECONDS))
       const eased = t * t * t * (t * (6 * t - 15) + 10)
@@ -560,6 +539,17 @@ export class GuidedObjectScan extends BaseScriptComponent {
       this.countdown.text = String(countdown)
     }
     this.updateViewfinder(pose)
+  }
+
+  /**
+   * Once the photos are sent, MeshyUploadTest begins the texture hunt (SkinGrab) to fill the brew. While it runs, this
+   * panel (centred on the gaze by then) hides, so the hunt's strip and splice view are the only UI in view and its
+   * buttons can't be hit through them. It comes back when the hunt ends, or when generation fails and needs the wearer.
+   */
+  private stepAsideForHunt(): void {
+    const hunt = this.brewHost?.skinGrab as unknown as TextureHunt | undefined
+    const hide = !!hunt && hunt.isActive === true && (this.state === "sending" || this.state === "done")
+    if (this.panel.enabled === hide) this.panel.enabled = !hide
   }
 
   /** The walk cube's resize knob: shown while positioning, before the countdown. */
@@ -645,13 +635,14 @@ export class GuidedObjectScan extends BaseScriptComponent {
   }
 
   private async capture(): Promise<void> {
+    const token = this.abortToken
     this.state = "capturing"
     this.status.text = "Taking photo…"
     this.controls("", "")
     const view = VIEW_ORDER[this.current]
     try {
       const photo = this.editor ? await this.previewShot(view) : await this.still(view)
-      if (this.disposed) return
+      if (this.disposed || token !== this.abortToken) return
       this.photos[this.current] = photo
       print("[GuidedScan] Captured " + view)
       if (this.photos.length === VIEW_ORDER.length) {
@@ -667,7 +658,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
         this.waitForTurn("Rotate the object 90° to match the guide, then fill the box.")
       }
     } catch (error) {
-      if (this.disposed) return
+      if (this.disposed || token !== this.abortToken) return
       this.stopCamera()
       if (this.mode === "walk") {
         this.waitForWalk()
@@ -711,8 +702,8 @@ export class GuidedObjectScan extends BaseScriptComponent {
     this.state = "confirmed"
     this.showGallery(false)
     this.progress.text = "Four photos confirmed"
-    this.status.text = "Ready to generate the model."
-    this.controls("Generate", "Review again")
+    this.status.text = "Ready to brew the shape."
+    this.controls("Brew it", "Review again")
     print("[GuidedScan] Four photos confirmed")
   }
 
@@ -732,26 +723,28 @@ export class GuidedObjectScan extends BaseScriptComponent {
       return
     }
     this.state = "sending"
-    this.status.text = "Generating with " + receiver.name + ": progress on the test panel…"
+    this.brewHost = receiver.host
+    this.status.text = "Brewing the shape…"
     this.controls("", "")
     print("[GuidedScan] Sending four photos to " + receiver.name + (this.editor ? " (Preview sample photos)" : ""))
     let completed = false
+    const token = this.abortToken
     try {
       completed = await receiver.target.submitCapturedViews(this.photos.slice(), this.editor)
     } catch (error) {
       print("[GuidedScan] " + receiver.name + " hand-off failed: " + String(error))
     }
-    if (this.disposed) return
+    if (this.disposed || token !== this.abortToken) return
     if (completed) this.photos = []
     this.state = completed ? "done" : "confirmed"
-    this.status.text = completed ? "Model ready on the test panel" : "Not generated: see the test panel, then try again."
-    this.controls(completed ? "New scan" : "Generate", completed ? "" : "Review again")
+    this.status.text = completed ? "Scan again for a new shape." : "Didn't send. Try again."
+    this.controls(completed ? "New scan" : "Brew it", completed ? "" : "Review again")
   }
 
   /** The Photos → 3D panel (MeshyUploadTest) if there is one, else the old Tripo uploader. */
-  private receiver(): {target: PhotoReceiver; name: string} | undefined {
+  private receiver(): {target: PhotoReceiver; name: string; host?: MeshyUploadTest} | undefined {
     const meshy = this.generator ?? this.findEnabled(MeshyUploadTest.getTypeName()) as MeshyUploadTest | undefined
-    if (meshy) return {target: meshy, name: "Snap Cloud"}
+    if (meshy) return {target: meshy, name: "Snap Cloud", host: meshy}
     const tripo = this.tripo ?? this.findEnabled(TripoUploadTest.getTypeName()) as TripoUploadTest | undefined
     return tripo ? {target: tripo, name: "Tripo"} : undefined
   }

@@ -77,6 +77,7 @@
     gltfMaterial: true
     modelSizeCm: true
     spin: true
+    skinGrab: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -102,6 +103,7 @@
       gltfMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       modelSizeCm: !<float> 30.000000
       spin: true
+      skinGrab: !<reference.ScriptComponent> 00000000-0000-0000-0000-000000000000
   ScriptTypes:
     "":
       {}

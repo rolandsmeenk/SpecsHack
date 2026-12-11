@@ -1,8 +1,15 @@
 # 04 Haptics: AtomS3R vibration over BLE
 
-Folders: `Assets/BendReality/Scripts/Haptics/` (Lens) · `AtomS3Hack/` at the repo root (PlatformIO firmware)
-Owner: **Roland** · Branch `roland/ble-haptics` · Spec: F5. Starting points: Roland's compass firmware in `AtomS3Hack/`
-(the U059 motor already buzzes on a BLE write), and Liam's Specs → ESP32 test in `Assets/SpecsBleTest/`.
+**Superseded on 10 Dec.** The Geiger counter is built into the Lens (clicks and a dosimeter; see
+[SPEC F6](../SPEC.md#f6-geiger-signal-and-hunt-signal-hunt)). The AtomS3R is an optional Wi-Fi mirror of it (no BLE),
+go/no-go at 10:15; `roland/rumble` is not merged. Still applies: the Hardware section. The Wi-Fi endpoints
+(`GET /specs-rumble`, `GET /health`) are on `roland/rumble`. The BLE layout, command protocol, `HapticsLink` and
+firmware sections below are day-1 history, not in the film build.
+
+Owner: **Roland** · Branch `roland/rumble` (not merged) · Spec: F6.10 · Lens side: the `HapticMirror` adapter on
+GeigerCounter's `hapticMirror` input (`setLevel(0..3)`); there is no `Scripts/Haptics/` folder. Firmware: `AtomS3Hack/`
+at the repo root (PlatformIO). Day-1 starting points: Roland's compass firmware (the U059 motor buzzes on a BLE write)
+and Liam's Specs → ESP32 test in `Assets/SpecsBleTest/`.
 
 ## Hardware
 - **M5Stack AtomS3R** (ESP32-S3) as a BLE peripheral.
@@ -55,12 +62,13 @@ It already advertises the service, receives `0x01` on the test characteristic an
 - Board: M5Stack AtomS3R in Arduino IDE / PlatformIO (`M5Unified`). Pin: set `MOTOR_PIN` to the Grove signal pin used.
 
 ## Platform constraint
-BLE **disables camera frames** unless Extended Permissions / Experimental APIs are on. Spike **S1** must prove
+BLE **disables camera frames** unless Extended Permissions / Experimental APIs are on. Spike **K1** must prove
 camera + internet + BLE together on device in the first hour. If they won't coexist, connect BLE only after
 capture is finished (capture first, then switch BLE on before `Generating`).
 
 ## Done when
-- [ ] Ping from the Lens buzzes the AtomS3R.
-- [ ] ModelReady buzzes when generation finishes (the real event, not a button).
-- [ ] Proximity speeds up smoothly while walking to a wall; WallLocked fires once at about 2 m.
-- [ ] Turning the AtomS3R off mid-demo doesn't break the Lens, and audio cues take over.
+Day 1's BLE list is superseded: don't build it. For the film the only bar is the 10:15 GO
+([SPEC F6.10](../SPEC.md#f6-geiger-signal-and-hunt-signal-hunt)):
+- [ ] The Atom buzzed live from the Lens on device, over Wi-Fi on the phone hotspot (`rumbleIntensity` 50).
+- [ ] With the Atom off or unreachable, the Lens carries on: the mirror switches itself off after a failed `/health` or
+      2 slow or failed calls.

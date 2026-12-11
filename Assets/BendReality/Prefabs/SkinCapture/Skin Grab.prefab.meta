@@ -1,0 +1,97 @@
+- !<AssetImportMetadata/5be11aae-2111-4d6e-bb7f-706879647ec1>
+  ImportedAssetIds:
+    ObjectPrefab: !<reference> c37edfd1-fdff-40ec-bda6-4e340d24b09a
+  ImporterName: ObjectPrefabImporter
+  PrimaryAsset: !<reference> c37edfd1-fdff-40ec-bda6-4e340d24b09a
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    ObjectPrefab: !<own> 976b183e-4bc1-4ae3-a156-a3cb060450d8
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<ScriptComponent/16a062a5-c627-49b0-407b-27f2bdb3da51>
+  PrefabRemaps:
+    []
+  Name: SkinGrab
+  Enabled: true
+  ScriptAsset: !<reference> 4893ac31-c07d-425c-bfff-f33acd325ff5
+  ScriptInputsDefault:
+    camera: true
+    requiredCount: true
+    outputSize: true
+    autoSave: true
+    captureDelaySec: true
+    captureMaxWaitSec: true
+    flashFill: true
+    beginOnStart: true
+    showQuickGrab: true
+    drawSoundMaxVolume: true
+    spliceSound: true
+    sfxVolume: true
+    strokeWidth: true
+    minPointSpacing: true
+    panelDistance: true
+    panelDropDeg: true
+    spliceDistance: true
+    viewfinderResolution: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      cropTexture: !<reference.Texture> f7d3d455-38de-485e-a713-0423c3cf4b88
+      strokeMaterial: !<reference.Material> c9e63ef6-db53-4552-8a84-b6aaa5dab752
+      cardMaterial: !<reference.Material> d7373667-80fb-457a-8906-c808ad300b74
+      cardMesh: !<reference.RenderMesh> db245839-2b89-48b1-b9f0-88a60edddff9
+      camera: !<reference.Camera> 00000000-0000-0000-0000-000000000000
+      requiredCount: !<float> 2.000000
+      outputSize: !<float> 256.000000
+      autoSave: true
+      captureDelaySec: 0.500000
+      captureMaxWaitSec: 1.500000
+      flashFill: true
+      beginOnStart: false
+      showQuickGrab: true
+      testSkins: !<reference.Texture[]>
+        - !<reference> a3526164-fc57-4e32-abe0-d1f622ef53a3
+        - !<reference> 36e86eec-f8a0-4fe1-a639-488619d88962
+      generator: !<MappingBased.AssignableType_1> 53b5f977-16a8-4132-b8a0-b3a1d8df45f5
+      drawLoopSound: !<reference.AudioTrackAsset> df1baf51-113b-4b87-bf6e-07d88a51d8b1
+      drawSoundMaxVolume: 0.800000
+      shutterSound: !<reference.AudioTrackAsset> 60e07d3d-421c-4c08-b456-b07b104ee64b
+      landSound: !<reference.AudioTrackAsset> 614f19a1-8664-432c-9970-bde900294d3f
+      spliceSound: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      sfxVolume: 0.900000
+      strokeWidth: 0.300000
+      minPointSpacing: 0.400000
+      panelDistance: !<float> 60.000000
+      panelDropDeg: !<float> 12.000000
+      spliceDistance: !<float> 58.000000
+      viewfinderResolution: !<float> 756.000000
+  ScriptTypes:
+    "":
+      {}
+- !<SceneObject/32f4f39b-67c1-4360-66c9-33bc59ee4510>
+  PrefabRemaps:
+    []
+  Name: BR_SkinGrab
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 16a062a5-c627-49b0-407b-27f2bdb3da51
+- !<ObjectPrefabAssetData/976b183e-4bc1-4ae3-a156-a3cb060450d8>
+  Prototype: !<ObjectOwner/2a54c172-f7c3-48b8-89c8-3a95f2cd27ff>
+    PackagePath: ""
+    objects:
+      - !<own> 32f4f39b-67c1-4360-66c9-33bc59ee4510

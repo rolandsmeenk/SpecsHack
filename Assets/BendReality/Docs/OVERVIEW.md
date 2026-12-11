@@ -1,78 +1,118 @@
 # Bend Reality: bird's-eye view
 
-**Shape of one thing, skin of another.** On Specs, you walk around a real object while the Lens takes 4 photos
-of it, then photograph and crop a second object's surface. Meshy turns the photos into a 3D model of the first
-object wearing the second one's skin. A buzzer on your wrist tells you when it's ready and pulses faster as you
-walk to a wall, where the hybrid object appears.
+**Catch two textures. Splice them. Follow the ticks.** On Specs you scan a real object, and while Meshy brews its 3D
+shape in Snap Cloud you draw glowing loops in the air to cut two textures out of the room. One pinch splices them into
+a hybrid skin. When the shape is back, a Geiger counter goes off: turn till it screams, walk till it roars, and a rift
+opens in the wall. Your object comes out of it wearing the hybrid, and the skin spreads across the wall. We film it on
+Fri 11 Dec from 11:00. Full spec: [SPEC.md](SPEC.md).
 
-## The pipeline and who owns each part
+## The loop and who owns each part
 
 ```
- ┌───────────────────┐  4 photos (front, left, back, right)  ┌──────────────────────────────────┐
- │ 1 Shape capture   │ ────────────────────────────────────► │ 3 Generation        (Harry)      │
- │   (Liam)          │   generation starts straight away     │  Snap Cloud ─► Meshy             │
- └───────────────────┘                                       │  a. shape, no texture  (~1 MB)   │
- ┌───────────────────┐  1 cropped skin photo                 │     keeps running while the user │
- │ 2 Skin capture    │ ────────────────────────────────────► │     captures the skin            │
- │   + crop (Julia)  │   sent whenever it's ready            │  b. retexture with the skin      │
- └───────────────────┘                                       │  saved in Snap Cloud, downloaded │
-                                                             └──────┬────────────────┬──────────┘
-                                                      the 3D model  │                │ "model ready"
-                                                                    ▼                ▼
-                                             ┌───────────────────────┐  wall   ┌──────────────────────┐
-                                             │ 4 Wall + display      │ ──────► │ 5 BLE + haptics      │
-                                             │   (Sofya)             │ distance│   (Roland)           │
-                                             │ find a wall, hang it  │         │ AtomS3R buzz / pulse │
-                                             └───────────────────────┘         └──────────────────────┘
+ ┌──────────────────────┐  Brew it: 4 photos  ┌─────────────────────────────┐
+ │ 1 SCAN a shape       │ ──────────────────► │ BREW              (Harry)   │
+ │   Harry + Liam       │                     │ Snap Cloud ─► Meshy         │
+ │   (frozen, works)    │                     │ shape only, ~45–70 s,       │
+ └──────────┬───────────┘                     │ runs while you catch        │
+            ▼                                 └──────────────┬──────────────┘
+ ┌──────────────────────┐                                    │
+ │ 2 CATCH A, CATCH B   │                                    │
+ │   SkinGrab           │                                    │
+ │   Julia + Claude     │                                    │
+ └──────────┬───────────┘                                    │
+            ▼                                                │
+ ┌──────────────────────┐                                    │
+ │ 3 SPLICE A × B       │                                    │ shape loaded
+ │   SkinMixer (Claude) │                                    │
+ │   keeps A and B      │                                    │
+ └──────────┬───────────┘                                    │
+            ▼                                                ▼
+ ┌─────────────────────────────────────────────────────────────────────────────┐
+ │ ASSET READY AppController (Harry + Claude): hybrid skin on the hidden shape │
+ └──────────────────────────────────────┬──────────────────────────────────────┘
+                                        ▼
+ ┌─────────────────────────────────────────────────────┐
+ │ 4 SIGNAL + HUNT     Geiger counter (Claude)         │ ┄┄► AtomS3R wrist buzz
+ │   turn till it screams, walk, LOCK → WallHit        │     (Roland, optional,
+ └──────────────────────────┬──────────────────────────┘      go/no-go 10:15)
+                            ▼
+ ┌─────────────────────────────────────────────────────┐
+ │ 5 RIFT + EMERGE     Sofya's portal, or PortalLite   │
+ │   PortalModule.open(hit, asset, done)               │
+ └──────────────────────────┬──────────────────────────┘
+                            ▼
+ ┌─────────────────────────────────────────────────────┐
+ │ 6 PAYOFF            TilePayoff (Claude)             │
+ │   PayoffModule.play(asset, hit, anchor, done)       │
+ └──────────────────────────┬──────────────────────────┘
+                            ▼
+ ┌─────────────────────────────────────────────────────┐
+ │ 7 CAUGHT            A + B = hybrid                  │ ── Again ──► back to 2 CATCH
+ └─────────────────────────────────────────────────────┘    (same shape, no new brew)
 ```
 
-Every arrow goes through **AppController** (the glue in `Scripts/Core/`). Modules never call each other directly.
-The exact hand-offs (types, methods, events) are in [INTEGRATION.md](INTEGRATION.md#3-the-plug-points).
+Every arrow goes through **AppController** (`Scripts/Core/`), the only writer of `AppStage`. Sofya's portal plugs in
+through `PortalModule` ([SPEC §4](SPEC.md#the-contract)); our `PortalLite` holds the slot until hers passes Gate 1, and
+`TilePayoff` fills the payoff slot. Liam's effect is a skin: AppController puts his layered A + B skin on the object at
+the asset-ready join. Every stage's UI comes from `Scripts/UI/BRTheme.ts`, so the whole Lens reads as one product.
+Harry cares a lot about that: one cohesive UI, not five demos.
 
-| # | Feature | Owner | Branch | Code | Doc |
-|---|---|---|---|---|---|
-| 1 | Shape capture: 4 guided photos with a good UX flow | Liam | `liam/shape-capture` | `Scripts/Capture/` | [01](components/01_Capture.md) |
-| 2 | Skin capture: photo + crop for the texture | Julia | `julia/skin-capture` | `Scripts/SkinCapture/` | [01](components/01_Capture.md#skin-capture-design) |
-| 3 | Generation with Meshy, saving to Snap Cloud, download, file size | Harry | `harry/meshy-snapcloud` | `Scripts/Generation/`, `Scripts/Download/`, `/supabase/` | [02](components/02_Generation.md), [03](components/03_ModelDownload.md) |
-| 4 | Vertical wall detection + display of the model (any model for now) | Sofya | `sofya/portal` | `Scripts/Wall/` | [05](components/05_WallDetection.md) |
-| 5 | BLE link + haptics on the AtomS3R | Roland | `roland/ble-haptics` | `Scripts/Haptics/`, `/AtomS3Hack/` | [04](components/04_Haptics_AtomS3R.md) |
-| – | Glue: AppController, scene root, Demo mode, merging to `staging` and promoting to `main` | Harry (proposed) | `staging` | `Scripts/Core/` | [INTEGRATION](INTEGRATION.md) |
+## Who owns which beat tomorrow
 
-## What happens, step by step
+| Beat (shots) | Owner tomorrow | Code | Branch / source | If it isn't ready |
+|---|---|---|---|---|
+| Scan (S3) | Harry (Liam's scan, frozen) | `Scripts/Capture/` | `staging` | Director Cached shape |
+| Brew | Harry | `Scripts/Generation/`, `/supabase/` | `staging` | Cached shape, bundled GLB |
+| Catch (S4–S5) | Julia (device tuning at 09:10) + Claude | `Scripts/SkinCapture/SkinGrab.ts` | `harry/game-loop`, then `julia/skin-grab-tune` at 09:45 | Test textures, `grabCentre`, Julia's prototype project |
+| Splice (S6) | Claude; Julia pins the film seed | `Scripts/SkinCapture/SkinMixer.ts`, FlowHUD | `harry/game-loop` | Test textures (the splice code is real either way) |
+| Signal + hunt (S8–S9) | Claude builds; Harry tunes on location, Julia + Sofya run walk tests 2–3 | `Scripts/Hunt/` | `harry/game-loop` | Open it here; Director Open rift here |
+| Wrist buzz (S14) | Roland | `AtomS3Hack/`, `HapticMirror` | `roland/rumble`: not merged; hardware files only after a 10:15 GO | cut from the film |
+| Rift + emerge (S1, S10, S11) | Sofya | `Scripts/Portal/`, `Prefabs/Portal.prefab` | `sofya/portal` (no commits yet) | `PortalLite` + `Emerge` (Claude) |
+| Liam's skin (S11) | Liam explains, Claude builds (T11) | `Scripts/Skin/`, the layered skin material | Liam's [handoff MD](Object%20Reprojection%20and%20Seamless%20Tile%20Handoff.md) (arrived 22:55) | The static hybrid skin |
+| Payoff (S12) | Claude | `Scripts/Hunt/TilePayoff.ts` | `harry/game-loop` | The T7 stub skips the payoff |
+| Title, Caught, Error, Director (S2, S13) | Harry + Claude | `Scripts/Core/AppController.ts`, `Scripts/UI/` | `harry/game-loop` | – |
+| The look, every beat | Harry + Claude | `Scripts/UI/BRTheme.ts` | `harry/game-loop` | – |
+| `Scene.scene`, merges, gates | Harry | `Assets/Scene.scene` | `staging` (→ `main` after the rehearsals) | roll back to `harry/day1-end` or tag `film-1100` |
 
-1. **Shape (Liam).** The user walks around the object. The Lens takes front, left, back and right photos.
-2. **Generation starts at once (Harry).** The 4 photos go to our Snap Cloud backend, which asks Meshy for the
-   **shape only** (no texture). That takes a minute or two, so it starts before the skin is captured.
-3. **Skin (Julia).** Meanwhile the user frames a second object, crops it and confirms. The skin photo is sent
-   as soon as it's confirmed.
-4. **Retexture (Harry).** When the shape is done, Snap Cloud asks Meshy to retexture it with the skin photo.
-   Every model is saved in Snap Cloud storage, and the Lens downloads it from there.
-5. **Ready buzz (Roland).** The AtomS3R buzzes the "ready" pattern.
-6. **Find a wall (Sofya + Roland).** The Lens looks for vertical surfaces. The buzzer pulses faster as the
-   wall gets closer and locks at about 2 m.
-7. **Hang it (Sofya).** The user points and pinches, and the hybrid object appears mounted on the wall.
+On the shoot: see [DAY2_PLAN, Roles on set](DAY2_PLAN.md#roles-on-set).
 
-## Tech in one line each
-- **Specs + Lens Studio 5, TypeScript.** One scene, `Assets/Scene.scene`, with one root `BendReality`.
-- **Meshy API** for multi-image → 3D and retexture. Its API key only lives in Snap Cloud, never in the Lens.
-- **Snap Cloud** (Snap's hosted Supabase) for an edge function in front of Meshy, storage for photos and
-  models, and a `generations` table. Managed with `supabase --profile snap …`.
-- **M5Stack AtomS3R** (ESP32-S3) as a BLE peripheral driving a vibration motor. Firmware in `AtomS3Hack/`.
-
-## Where we are (10 Dec, afternoon)
-- ✅ Meshy creates a shape from 4 photos when called from the Lens (`MeshyUploadTest` on the test panel).
-- ✅ The AtomS3R buzzes on a BLE write from Specs (compass firmware in `AtomS3Hack/`).
-- 🟨 Guided 4-view capture (`GuidedObjectScan`) is being reworked.
-- ✅ GLB size fixed by settings: the shape is 0.73 MB (was 24 MB) and the skinned model 4.26 MB, with about 40 s of
-  generation in total (benchmarked from a laptop; not yet on Specs).
-- ✅ The Meshy key lives only in Snap Cloud. The old one was revoked after it leaked in this public repo.
-- ✅ The Snap Cloud pipeline works end to end from a laptop: 4 photos → shape → brick skin → both GLBs in our
-  bucket in about 65 s. Next: the same from Specs (test panel, `useSnapCloud`).
-- ⛔ Tripo is out of credits, so we use Meshy only.
+## Where we are (10 Dec, 23:05)
+- ✅ **The loop is locked.** Defaults taken (Harry can overrule): SPLICE is a deliberate pinch; on-screen nouns are
+  splice / hybrid / rift; colour-word texture names are a Should; the hero object is a matte trainer or toy dinosaur;
+  Space Grotesk + Space Mono go in tonight; the AiPreviewAgent Handler comes out of `Scene.scene` before committing;
+  `harry/game-loop` merges tonight after a Preview click-through; PR #6 gets a comment and goes to draft.
+- ✅ **Contract** in `Scripts/Core/BendRealityTypes.ts` compiles: the new `AppStage` values, `WallHit`, `Asset`,
+  `PortalModule`, `PayoffModule`.
+- ✅ **`BRTheme.ts`**: the shared look (colours, sizes, motion, every on-screen line, layout helpers).
+- ✅ **`SkinMixer.ts`**: two textures → one seamless 512² hybrid.
+- 🟨 **SkinGrab port** (Claude): pause, flash, click, so the arm is out of the photo; auto-save; 2 slots; tap a tile to
+  re-catch; SPLICE keeps A and B; UI rebuilt from `BRTheme`; a minimal prefab built through the Lens Studio MCP. Julia is
+  co-author; PR #6 is ported, not merged.
+- 🟨 **Geiger counter** (Claude, started 22:45): clicks and a dosimeter, all in the Lens. The SFX are in `Audio/Geiger/`;
+  `GeigerCounter`, `DosimeterUI`, `GeigerTarget` and `WallSeeker` are written.
+- 🟨 **Liam's skin** (Claude, since 23:00): his MD's local seamless tile (`Scripts/Skin/TilePixels.ts`) and a layered
+  A + B material.
+- ⬜ AppController, FlowHUD, Director panel, the `MeshyUploadTest` hooks, `PortalLite`, `Emerge`, `TilePayoff`.
+- ✅ From day 1: the guided scan works on Specs (centring good, turn mode framed well); Snap Cloud → Meshy → shape and
+  the triplanar skin work in Preview.
+- ⬜ **Never run on Specs:** Snap Cloud → GLB → skin. First device run tonight if the Specs are at hand, else 09:10.
+  Gate 0 is 09:30.
+- **Git:** `staging` = `origin/staging` = `72e59e1`. Tonight's work is in the working tree, uncommitted. It lands in
+  three PRs tonight: hygiene → contract + theme → game loop ([Merge order](DAY2_PLAN.md#merge-order)).
+- **Sofya:** `sofya/portal` still has no commits. A Slack message is drafted for her on how to commit and push tonight.
+  `PortalLite` is the fallback; hers is preferred if it passes Gate 1 (09:50).
+- **Liam:** his MD arrived at 22:55 ([handoff MD](Object%20Reprojection%20and%20Seamless%20Tile%20Handoff.md)): a scrolling object-space skin, not a payoff; it ran in
+  Preview only. Still to ask: is it the one effect he'd film, did it ever run on Specs? **Open for Harry:** keep its
+  optional AI edit (Remote Service Gateway, an OpenAI token) out of the film ([INTEGRATION §10](INTEGRATION.md#liams-skin-built-from-his-md))?
+- **Roland:** `roland/rumble` is not merged (its `brick.png.meta` would break the skin material). The Atom is an
+  optional Wi-Fi mirror of the Geiger; go/no-go at 10:15.
+- **Times:** hard stop 02:00 tonight. Stand-up 09:00 Fri, freeze 10:15, filming 11:00.
 
 ## Read next
-- [INTEGRATION.md](INTEGRATION.md): branches, merging, and how the parts plug together. **Read this before
-  your first merge.**
-- [TASKS.md](TASKS.md): everyone's task list.
-- [SPEC.md](SPEC.md) and [ARCHITECTURE.md](ARCHITECTURE.md): the full flow, the state machine, and each module's public API.
-- [RISKS_AND_DEMO.md](RISKS_AND_DEMO.md): spikes, risks, and the demo script.
+- [DAY2_PLAN.md](DAY2_PLAN.md): tonight to 02:00, the morning, the gates and the shot list. **Read this at 09:00.**
+- [TASKS.md](TASKS.md): the board.
+- [SPEC.md](SPEC.md): the loop, the requirements and the film checklist.
+- [INTEGRATION.md](INTEGRATION.md): branches, merging, and the rules for plugging in the portal and the payoff.
+- [ARCHITECTURE.md](ARCHITECTURE.md): modules, the state machine and the scene layout.
+- [components/06_UI_UX.md](components/06_UI_UX.md): the look: palette, type, motion, copy.
+- [RISKS_AND_DEMO.md](RISKS_AND_DEMO.md): risks and fallbacks.

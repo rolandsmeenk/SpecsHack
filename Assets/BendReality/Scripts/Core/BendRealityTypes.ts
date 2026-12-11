@@ -16,6 +16,66 @@ export enum AppStage {
   Placing = "Placing",
   Placed = "Placed",
   Error = "Error",
+  // Game loop (v0.3, 11 Dec): scan → catch 2 textures → splice → signal → hunt → rift → emerge → payoff.
+  Title = "Title",
+  ScanShape = "ScanShape",
+  Catch = "Catch",
+  Splice = "Splice",
+  Brewing = "Brewing",
+  Signal = "Signal",
+  Hunt = "Hunt",
+  Portal = "Portal",
+  Emerge = "Emerge",
+  Payoff = "Payoff",
+  Caught = "Caught",
+}
+
+// ---------------------------------------------------------------------------
+// Game loop contract (v0.3). Sofya's portal and Liam's payoff plug in through
+// PortalModule / PayoffModule on AppController's portalSlot / payoffSlot.
+// Additive only: see INTEGRATION.md §10.
+// ---------------------------------------------------------------------------
+
+/** Where the hunt ended: a vertical, user-facing surface. World space, cm. */
+export interface WallHit {
+  position: vec3
+  /** Unit normal pointing out of the wall, toward the wearer (|normal.y| < 0.25). */
+  normal: vec3
+  /** Head-to-hit distance when it was found. */
+  distanceCm: number
+}
+
+/** The finished object, handed to the portal and the payoff. */
+export interface Asset {
+  generationId: string
+  /** Disabled until the portal shows it. About 35 cm, centred on its base. You may re-parent and enable it. */
+  model: SceneObject
+  /** Size of the model's bounds in cm. */
+  sizeCm: vec3
+  /** The spliced hybrid: 512² seamless (mirrored 2×2) RGBA8, CPU-readable. */
+  skin: Texture
+  /** The two catches it was spliced from (256² each), kept for layered or animated skins. */
+  skinA: Texture
+  skinB: Texture
+  /** The skin material on the model (a TriplanarSkinPreview clone). Reuse it for wall tiling. */
+  material: Material
+  /** Display name, e.g. "RUST × MOSS". */
+  name: string
+}
+
+/** A rift on the wall. Implemented by PortalLite (ours) or Sofya's portal. */
+export interface PortalModule {
+  /** Open on `hit`; call `done(anchor)` once open. `anchor` sits on the wall, +Z out of it. */
+  open(hit: WallHit, asset: Asset, done: (anchor: SceneObject) => void): void
+  close(): void
+  /** True if the module plays the object's emergence itself (otherwise Emerge.ts does). */
+  emerges?: boolean
+}
+
+/** The "reality bends" effect. Implemented by TilePayoff (ours) or Liam's effect. ≤ 6 s, ≤ 16 clones. */
+export interface PayoffModule {
+  play(asset: Asset, hit: WallHit, anchor: SceneObject, done: () => void): void
+  stop(): void
 }
 
 /** Shape views, in the order Tripo multiview expects them (front, left, back, right). */

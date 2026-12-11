@@ -1,0 +1,114 @@
+- !<AssetImportMetadata/8c9f3e2a-264f-4248-9a69-54ca766dfc09>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 727e97a8-5f3b-4f11-b81b-e69457f13587
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 727e97a8-5f3b-4f11-b81b-e69457f13587
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> be1409ec-4299-4c73-992a-0ec81535099f
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/be1409ec-4299-4c73-992a-0ec81535099f>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: fadfadee-0ad7-473c-b7a2-b90c82262bc3
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    brewTimeoutSeconds: false
+    catchIntroSeconds: false
+    debugLog: false
+    demoGenerationId: false
+    demoMode: false
+    demoPrefab: false
+    director: false
+    emergeHoldSeconds: false
+    geiger: false
+    geigerTarget: false
+    generator: false
+    guidedScan: false
+    hud: false
+    layersMaterial: false
+    modelRoot: false
+    payoffMaxSeconds: false
+    payoffSlot: false
+    portalSlot: false
+    previewMaterial: false
+    signalSeconds: false
+    skinGrab: false
+    spareSwatches: false
+    useLayeredSkin: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - generator: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      skinGrab: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      geiger: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
+      geigerTarget: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
+      guidedScan: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      hud: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
+      director: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
+      portalSlot: !<reference.ScriptComponent> 00000000-0000-0000-0000-000000000000
+      payoffSlot: !<reference.ScriptComponent> 00000000-0000-0000-0000-000000000000
+      previewMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      layersMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      useLayeredSkin: true
+      modelRoot: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      demoMode: false
+      demoGenerationId: ""
+      demoPrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      spareSwatches: !<reference.Texture[]>
+        []
+      brewTimeoutSeconds: !<float> 90.000000
+      signalSeconds: 1.500000
+      catchIntroSeconds: 1.600000
+      emergeHoldSeconds: !<float> 3.000000
+      payoffMaxSeconds: !<float> 6.000000
+      debugLog: false
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input AssignableType_1 generator {"hint":"BR_TripoTestPanel → MeshyUploadTest. Empty = the first one in the scene. Never disabled: its polling runs on its events"}'
+    - "// @input AssignableType_2 skinGrab {\"hint\":\"BR_SkinGrab → SkinGrab. Empty = the first one in the scene. Clear its own 'generator' input\"}"
+    - '// @input AssignableType_3 geiger {"hint":"BR_Geiger → GeigerCounter. Empty = the first one in the scene. Never disabled"}'
+    - "// @input AssignableType_4 geigerTarget {\"hint\":\"BR_Geiger → GeigerTarget (Register wall). Empty = the one on the Geiger's object\"}"
+    - '// @input SceneObject guidedScan {"hint":"BR_GuidedScan. Empty = the object holding GuidedObjectScan. On only in ScanShape"}'
+    - '// @input AssignableType_5 hud {"hint":"FlowHUD. Empty = the one in the scene, else created on BR_FlowHUD"}'
+    - '// @input AssignableType_6 director {"hint":"DirectorPanel. Empty = the one in the scene, else created on BR_Director"}'
+    - "// @input Component.ScriptComponent portalSlot {\"hint\":\"A teammate's portal (any script with open/close). Empty = PortalLite\"}"
+    - "// @input Component.ScriptComponent payoffSlot {\"hint\":\"A teammate's payoff (any script with play/stop). Empty = TilePayoff\"}"
+    - '// @input Asset.Material previewMaterial {"hint":"Materials/TriplanarSkinPreview.mat: the static hybrid skin. Empty = loaded by path"}'
+    - '// @input Asset.Material layersMaterial {"hint":"Materials/SkinLayers.mat: the two scrolling tiles. Empty = loaded by path"}'
+    - '// @input bool useLayeredSkin = true {"hint":"Skin the shape with the two scrolling tiles (SkinLayers). Off = the static hybrid (TriplanarSkinPreview)"}'
+    - '// @input SceneObject modelRoot {"hint":"Parent for loaded shapes. Must stay enabled. Empty = BR_ModelRoot, created at the scene root"}'
+    - '// @input bool demoMode {"hint":"Rehearsal: submitted photos load the banked shape instead of generating one (no credits)"}'
+    - "// @input string demoGenerationId {\"hint\":\"Banked generation id for the cached shape. Empty = MeshyUploadTest's reuseGenerationId\"}"
+    - '// @input Asset.ObjectPrefab demoPrefab {"hint":"Banked hero shape (an imported GLB is an ObjectPrefab). Wins over demoGenerationId: offline and instant"}'
+    - '// @input Asset.Texture[] spareSwatches {"hint":"Two film textures for Test textures and Use a spare, 1024 px or less (over 2048 px is skipped). Empty = TestPhotos/brick.png and the sesame bun"}'
+    - '// @input float brewTimeoutSeconds = 90 {"hint":"Seconds in Brewing before the Error card"}'
+    - '// @input float signalSeconds = 1.5 {"hint":"Seconds of SIGNAL before the hunt"}'
+    - '// @input float catchIntroSeconds = 1.6 {"hint":"Seconds the brew-start line shows before the catch begins"}'
+    - '// @input float emergeHoldSeconds = 3 {"hint":"Seconds the shape idles before the payoff if nobody grabs it (sent to Emerge when this script creates it)"}'
+    - '// @input float payoffMaxSeconds = 6 {"hint":"Longest the payoff may run (s)"}'
+    - '// @input bool debugLog {"hint":"Extra log lines"}'

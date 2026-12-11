@@ -104,6 +104,20 @@ export class RightCameraAim {
     }
   }
 
+  /**
+   * World `points` (cm) as this still sees them from the head pose `head` (the DeviceTracking camera's world
+   * transform, e.g. frozen at the shutter): 0–1 across and down the still, top-left origin, not clamped. An entry is
+   * undefined for a point behind the camera; the whole result is undefined without a calibration.
+   */
+  toStillUv(points: vec3[], head: mat4): (vec2 | undefined)[] | undefined {
+    if (!this.camera) return undefined
+    const toDevice = head.inverse()
+    return points.map((point) => {
+      const pixel = this.pixel(toDevice.multiplyPoint(point))
+      return pixel && new vec2(pixel.x / this.width, pixel.y / this.height)
+    })
+  }
+
   /** A point in device reference space (cm, looking down -Z) to pixels of the still stream, top-left origin. */
   private pixel(point: vec3): vec2 | undefined {
     const camera = this.camera

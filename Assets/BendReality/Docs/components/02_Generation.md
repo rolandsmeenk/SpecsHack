@@ -1,7 +1,11 @@
 # 02 Generation: Meshy via Snap Cloud
 
 Folders: `Assets/BendReality/Scripts/Generation/` (Lens) · `/supabase/` (Snap Cloud backend)
-Owner: **Harry** · Branch: `harry/meshy-snapcloud` · Spec: F3
+Owner: **Harry** · Branch: `harry/meshy-snapcloud` · Spec: F4
+
+**Partly superseded on 10 Dec.** Still applies: Snap Cloud, the buckets, the `meshy` function, Meshy calls, file size.
+Cut: the skin stage (`submitSkin`, retexture) and `ModelLoader` / `onModelReady`. The loop asks for the shape only and
+skins it on device ([SPEC F4](../SPEC.md#f4-generation-snap-cloud--meshy)). The Meshy key was rotated and cleared (SC0).
 
 > Meshy facts below were checked against docs.meshy.ai on 2026-12-10. **UNVERIFIED** marks anything that needs
 > one real call before we rely on it.
@@ -182,7 +186,7 @@ Commands are in `tools/meshy-bench/RESULTS.md`. This can't run in the edge funct
 Avoid Draco and meshopt compression unless we confirm the Specs GLB loader reads them.
 
 ## Build order (Harry)
-Task IDs match [TASKS.md](../TASKS.md#3-generation-download-snap-cloud-harry).
+Task IDs match [TASKS.md, Day 1](../TASKS.md#day-1-done).
 1. **G0** ✅ The 24 MB GLB loads on Specs after retries. Write down its download time and retry count as the
    baseline, so G7 can show how much a smaller file helps.
 2. **T1** Put the contract additions (`ModelResult`, the `GenerationService` API) on `main`, install `SupabaseClient`, and add an AppController skeleton.

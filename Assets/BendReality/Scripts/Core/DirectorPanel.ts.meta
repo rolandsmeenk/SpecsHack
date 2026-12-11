@@ -1,0 +1,53 @@
+- !<AssetImportMetadata/41106d82-8ba2-4aad-a962-76351d955722>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> e54df882-125c-4d05-96f8-f4d710b351af
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> e54df882-125c-4d05-96f8-f4d710b351af
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> aa9d590b-51d1-4dba-b733-92eb9f8f0020
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/aa9d590b-51d1-4dba-b733-92eb9f8f0020>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: d8fe1720-6c85-432e-8909-9f144abccc6d
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    buildLabel: false
+    distanceCm: false
+    startOpen: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - startOpen: false
+      distanceCm: !<float> 55.000000
+      buildLabel: film-1100
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input bool startOpen {"hint":"Open the panel on start (Preview click-throughs). Off for the film"}'
+    - '// @input float distanceCm = 55 {"hint":"Distance ahead of the eyes (cm); the panel is centred on the gaze"}'
+    - '// @input string buildLabel = "film-1100" {"hint":"Shown in the header, so takes can be matched to a build"}'

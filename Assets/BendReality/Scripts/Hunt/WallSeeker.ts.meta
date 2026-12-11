@@ -1,0 +1,62 @@
+- !<AssetImportMetadata/40a5160c-2b6e-4cc8-8720-440cc0001ff1>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 6ab37fe3-8b17-40b0-bae7-a33959486f2f
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 6ab37fe3-8b17-40b0-bae7-a33959486f2f
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 3dd55767-e9c3-4cd5-96b5-94cfcc2b18e4
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/3dd55767-e9c3-4cd5-96b5-94cfcc2b18e4>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 34940708-2cf2-41ce-a2ae-3ff9cb5253c6
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    debugFakeWallCm: false
+    debugLog: false
+    hitLifetimeSeconds: false
+    intervalSeconds: false
+    rayLengthCm: false
+    sideRayDeg: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - intervalSeconds: 0.150000
+      rayLengthCm: !<float> 450.000000
+      sideRayDeg: !<float> 12.000000
+      hitLifetimeSeconds: 0.450000
+      debugFakeWallCm: !<float> -1.000000
+      debugLog: false
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input float intervalSeconds = 0.15 {"hint":"Time between ray fans (seconds)"}'
+    - '// @input float rayLengthCm = 450 {"hint":"How far each ray reaches (cm). World Query sees about 4–4.5 m"}'
+    - '// @input float sideRayDeg = 12 {"hint":"Angle of the two side rays either side of the gaze (degrees)"}'
+    - '// @input float hitLifetimeSeconds = 0.45 {"hint":"How long a hit stays valid after the last fan that saw it (seconds)"}'
+    - '// @input float debugFakeWallCm = -1 {"hint":"Preview only: an upright wall this far ahead of the gaze when start() runs, unless a script sets one with setFakeWall. −1 = none"}'
+    - "// @input bool debugLog {\"hint\":\"Log every fan's result\"}"

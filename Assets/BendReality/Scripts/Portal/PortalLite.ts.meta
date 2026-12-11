@@ -1,0 +1,62 @@
+- !<AssetImportMetadata/e0f66322-703e-4ae1-a021-2d420db91074>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> dc32bfa0-2330-426e-817b-046c9fec647f
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> dc32bfa0-2330-426e-817b-046c9fec647f
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> fa9e5859-6ffa-4a64-8a05-195c741aa0ce
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/fa9e5859-6ffa-4a64-8a05-195c741aa0ce>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 46843134-42a0-4f77-b98e-889f0163dbe8
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    diameterCm: false
+    drawSeconds: false
+    openClip: false
+    openSeconds: false
+    sparkCount: false
+    unlitMaterial: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - unlitMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      diameterCm: !<float> 70.000000
+      drawSeconds: 0.450000
+      openSeconds: 0.800000
+      sparkCount: !<float> 20.000000
+      openClip: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Asset.Material unlitMaterial {"hint":"Unlit image material, cloned additive for every rift layer. Empty = Materials/SkinGrab/ImageMaterial"}'
+    - '// @input float diameterCm = 70 {"hint":"Rift diameter in cm at rest, rim glow included (hard cap 70)"}'
+    - '// @input float drawSeconds = 0.45 {"hint":"Seconds the rim takes to draw itself like an ink loop"}'
+    - '// @input float openSeconds = 0.8 {"hint":"Seconds the vortex takes to open once the rim has drawn"}'
+    - '// @input float sparkCount = 20 {"hint":"Sparks in the burst when the rim pops open"}'
+    - '// @input Asset.AudioTrackAsset openClip {"hint":"Optional sound when the rim pops. Empty = silent (the Geiger already plays the whoomp)"}'

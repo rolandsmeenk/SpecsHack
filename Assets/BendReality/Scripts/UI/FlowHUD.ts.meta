@@ -1,0 +1,89 @@
+- !<AssetImportMetadata/c25d3a4c-10d0-4fff-b577-bec0c2aedcf6>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 11d4c6f1-ad32-446d-af35-737b59977e97
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 11d4c6f1-ad32-446d-af35-737b59977e97
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 79cf6626-37db-461b-84f4-8315bafaf30e
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/79cf6626-37db-461b-84f4-8315bafaf30e>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: d8e3cc8f-40c9-4cfe-a76b-52d63b252dd3
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    caughtDistanceCm: false
+    caughtSideDeg: false
+    caughtSound: false
+    directorHoldSeconds: false
+    errorDropDeg: false
+    fxMaterial: false
+    spliceDistanceCm: false
+    spliceDropDeg: false
+    spliceSound: false
+    stepTagDeg: false
+    stepTagInStrip: false
+    stripDistanceCm: false
+    stripDropDeg: false
+    titleDistanceCm: false
+    titleDropDeg: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - fxMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      spliceSound: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      caughtSound: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      directorHoldSeconds: !<float> 2.000000
+      stepTagDeg: !<float> 10.000000
+      stepTagInStrip: false
+      stripDistanceCm: !<float> 60.000000
+      stripDropDeg: !<float> 12.000000
+      titleDistanceCm: !<float> 70.000000
+      titleDropDeg: !<float> 3.000000
+      spliceDistanceCm: !<float> 58.000000
+      spliceDropDeg: !<float> 2.000000
+      errorDropDeg: !<float> 8.000000
+      caughtDistanceCm: !<float> 70.000000
+      caughtSideDeg: !<float> 22.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Asset.Material fxMaterial {"hint":"Unlit image material for the splice flash, shockwave and glitch copies (Materials/SkinGrab/ImageMaterial). Cloned additive at start. Empty = loaded from that path"}'
+    - '// @input Asset.AudioTrackAsset spliceSound {"hint":"Optional: plays at the splice flash (e.g. glitter_short_2 + thud)"}'
+    - '// @input Asset.AudioTrackAsset caughtSound {"hint":"Optional: plays when the Caught card appears (e.g. glitter_short_3)"}'
+    - "// @input float directorHoldSeconds = 2 {\"hint\":\"Long pinch on the step tag (or the wordmark at Title) that opens the Director, and Again's hold for a new scan (s)\"}"
+    - '// @input float stepTagDeg = 10 {"hint":"Step tag angle above the gaze (degrees)"}'
+    - '// @input bool stepTagInStrip {"hint":"On: the step tag sits just above the strip line and only shows where FlowHUD owns the strip (Splice, Brewing, Caught)"}'
+    - '// @input float stripDistanceCm = 60 {"hint":"Strip, step tag and Error card distance (cm)"}'
+    - "// @input float stripDropDeg = 12 {\"hint\":\"Strip angle below the gaze (degrees); SkinGrab's strip sits at the same place\"}"
+    - '// @input float titleDistanceCm = 70 {"hint":"Title card distance (cm)"}'
+    - '// @input float titleDropDeg = 3 {"hint":"Title card angle below the gaze (degrees)"}'
+    - '// @input float spliceDistanceCm = 58 {"hint":"Splice show distance (cm)"}'
+    - '// @input float spliceDropDeg = 2 {"hint":"Splice show angle below the gaze (degrees)"}'
+    - '// @input float errorDropDeg = 8 {"hint":"Error card angle below the gaze (degrees)"}'
+    - '// @input float caughtDistanceCm = 70 {"hint":"Caught card distance (cm)"}'
+    - '// @input float caughtSideDeg = 22 {"hint":"Caught card: degrees right of the head-to-rift direction. 22 keeps its left edge (about 11° left of its centre) clear of a 35 cm trophy and its ring"}'

@@ -1,0 +1,738 @@
+SchemaVersion: 1
+Nodes:
+  ChildNodes:
+    Node0:
+      DependencyIndex: 0
+      LevelID: 1
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Group:
+          String: Layers
+        PixelSize:
+          IOType: 1
+          Variable: [0.0, 0.0]
+        ScriptName:
+          String: baseTex
+        SortIndex:
+          Variable: 0
+        Texture:
+          ClassType2: TEXTURE_OBJECT_2D
+          IOType: 1
+        TextureSize:
+          IOType: 1
+          Variable: [0.0, 0.0]
+        Title:
+          String: Layer A
+        Tooltip:
+          String: "First caught texture (seamless tile or raw photo). Same script name as TriplanarSkinPreview, so applyPreviewSkin-style code keeps working"
+      PositionX: -1000
+      PositionY: 0
+      TemplateID: nodes_inputs_parameters_texture2d_object
+      TemplateVersionMinor: 1
+      Title1: Texture 2D Object Parameter
+      Title2: Layer A
+    Node1:
+      DependencyIndex: 1
+      LevelID: 2
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Group:
+          String: Layers
+        PixelSize:
+          IOType: 1
+          Variable: [0.0, 0.0]
+        ScriptName:
+          String: layerTex
+        SortIndex:
+          Variable: 1
+        Texture:
+          ClassType2: TEXTURE_OBJECT_2D
+          IOType: 1
+        TextureSize:
+          IOType: 1
+          Variable: [0.0, 0.0]
+        Title:
+          String: Layer B
+        Tooltip:
+          String: "Second caught texture, layered over A through the crawling mask"
+      PositionX: -1000
+      PositionY: 200
+      TemplateID: nodes_inputs_parameters_texture2d_object
+      TemplateVersionMinor: 1
+      Title1: Texture 2D Object Parameter
+      Title2: Layer B
+    Node2:
+      DependencyIndex: 2
+      LevelID: 3
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Default:
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        EnableMax:
+          Variable: true
+        EnableMin:
+          Variable: true
+        Group:
+          String: Layers
+        Max:
+          Variable: 1.0
+        Min:
+          Variable: 0.0
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: mirror
+        SortIndex:
+          Variable: 2
+        Step:
+          Variable: 1.0
+        Title:
+          String: Mirror
+        Tooltip:
+          String: "0 = plain repeat (seamless tiles), 1 = mirrored repeat (raw photos with no seamless edges)"
+      PositionX: -1000
+      PositionY: 400
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: Mirror
+    Node3:
+      DependencyIndex: 3
+      LevelID: 4
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Default:
+          Variable: [2.0, 2.0, 2.0, 2.0]
+        EnableMax:
+          Variable: true
+        EnableMin:
+          Variable: true
+        Group:
+          String: Projection
+        Max:
+          Variable: 12.0
+        Min:
+          Variable: 0.25
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: tiling
+        SortIndex:
+          Variable: 3
+        Title:
+          String: Tiling
+        Tooltip:
+          String: "How many times each texture repeats across the model's longest side"
+      PositionX: -1000
+      PositionY: 540
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: Tiling
+    Node4:
+      DependencyIndex: 4
+      LevelID: 5
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Default:
+          Variable: [4.0, 4.0, 4.0, 4.0]
+        EnableMax:
+          Variable: true
+        EnableMin:
+          Variable: true
+        Group:
+          String: Projection
+        Max:
+          Variable: 16.0
+        Min:
+          Variable: 1.0
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: blendSharpness
+        SortIndex:
+          Variable: 4
+        Title:
+          String: Blend Sharpness
+        Tooltip:
+          String: "How sharply the three projections meet: 1 = soft, 16 = hard edges"
+      PositionX: -1000
+      PositionY: 680
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: Blend Sharpness
+    Node5:
+      DependencyIndex: 5
+      LevelID: 6
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Default:
+          Variable: [0.08, 0.08, 0.08, 0.08]
+        EnableMax:
+          Variable: true
+        EnableMin:
+          Variable: true
+        Group:
+          String: Scroll
+        Max:
+          Variable: 2.0
+        Min:
+          Variable: -2.0
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: scrollAX
+        SortIndex:
+          Variable: 5
+        Title:
+          String: Layer A Scroll X
+        Tooltip:
+          String: "Layer A scroll along each projection's U, in tiles per second (negative reverses)"
+      PositionX: -720
+      PositionY: 0
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: Layer A Scroll X
+    Node6:
+      DependencyIndex: 6
+      LevelID: 7
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Default:
+          Variable: [0.03, 0.03, 0.03, 0.03]
+        EnableMax:
+          Variable: true
+        EnableMin:
+          Variable: true
+        Group:
+          String: Scroll
+        Max:
+          Variable: 2.0
+        Min:
+          Variable: -2.0
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: scrollAY
+        SortIndex:
+          Variable: 6
+        Title:
+          String: Layer A Scroll Y
+        Tooltip:
+          String: "Layer A scroll along each projection's V, in tiles per second (negative reverses)"
+      PositionX: -720
+      PositionY: 140
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: Layer A Scroll Y
+    Node7:
+      DependencyIndex: 7
+      LevelID: 8
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Default:
+          Variable: [-0.05, -0.05, -0.05, -0.05]
+        EnableMax:
+          Variable: true
+        EnableMin:
+          Variable: true
+        Group:
+          String: Scroll
+        Max:
+          Variable: 2.0
+        Min:
+          Variable: -2.0
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: scrollBX
+        SortIndex:
+          Variable: 7
+        Title:
+          String: Layer B Scroll X
+        Tooltip:
+          String: "Layer B scroll along each projection's U, in tiles per second (negative reverses)"
+      PositionX: -720
+      PositionY: 280
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: Layer B Scroll X
+    Node8:
+      DependencyIndex: 8
+      LevelID: 9
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Default:
+          Variable: [0.06, 0.06, 0.06, 0.06]
+        EnableMax:
+          Variable: true
+        EnableMin:
+          Variable: true
+        Group:
+          String: Scroll
+        Max:
+          Variable: 2.0
+        Min:
+          Variable: -2.0
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: scrollBY
+        SortIndex:
+          Variable: 8
+        Title:
+          String: Layer B Scroll Y
+        Tooltip:
+          String: "Layer B scroll along each projection's V, in tiles per second (negative reverses)"
+      PositionX: -720
+      PositionY: 420
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: Layer B Scroll Y
+    Node9:
+      DependencyIndex: 9
+      LevelID: 10
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Default:
+          Variable: [0.5, 0.5, 0.5, 0.5]
+        EnableMax:
+          Variable: true
+        EnableMin:
+          Variable: true
+        Group:
+          String: Mix
+        Max:
+          Variable: 1.0
+        Min:
+          Variable: 0.0
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: layerMix
+        SortIndex:
+          Variable: 9
+        Title:
+          String: Layer Mix
+        Tooltip:
+          String: "0 = only Layer A, 1 = only Layer B, 0.5 = about half each"
+      PositionX: -720
+      PositionY: 560
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: Layer Mix
+    Node10:
+      DependencyIndex: 10
+      LevelID: 11
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Default:
+          Variable: [3.0, 3.0, 3.0, 3.0]
+        EnableMax:
+          Variable: true
+        EnableMin:
+          Variable: true
+        Group:
+          String: Mix
+        Max:
+          Variable: 20.0
+        Min:
+          Variable: 0.25
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: maskScale
+        SortIndex:
+          Variable: 10
+        Title:
+          String: Mask Scale
+        Tooltip:
+          String: "Size of the mix pattern: roughly how many blobs across the model's longest side"
+      PositionX: -720
+      PositionY: 700
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: Mask Scale
+    Node11:
+      DependencyIndex: 11
+      LevelID: 12
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Default:
+          Variable: [0.15, 0.15, 0.15, 0.15]
+        EnableMax:
+          Variable: true
+        EnableMin:
+          Variable: true
+        Group:
+          String: Mix
+        Max:
+          Variable: 2.0
+        Min:
+          Variable: 0.0
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: maskSpeed
+        SortIndex:
+          Variable: 11
+        Title:
+          String: Mask Speed
+        Tooltip:
+          String: "How fast the mix pattern crawls over the model (0 = still)"
+      PositionX: -720
+      PositionY: 840
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: Mask Speed
+    Node12:
+      DependencyIndex: 12
+      LevelID: 13
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Default:
+          Variable: [1.15, 1.15, 1.15, 1.15]
+        EnableMax:
+          Variable: true
+        EnableMin:
+          Variable: true
+        Group:
+          String: Surface
+        Max:
+          Variable: 3.0
+        Min:
+          Variable: 0.0
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: brightness
+        SortIndex:
+          Variable: 12
+        Title:
+          String: Brightness
+        Tooltip:
+          String: "Multiplies the layered colour; Specs' display is additive, so dark reads as see-through"
+      PositionX: -1000
+      PositionY: 820
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: Brightness
+    Node13:
+      DependencyIndex: 13
+      LevelID: 14
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Default:
+          Variable: [0.85, 0.85, 0.85, 0.85]
+        EnableMax:
+          Variable: true
+        EnableMin:
+          Variable: true
+        Group:
+          String: Surface
+        Max:
+          Variable: 1.0
+        Min:
+          Variable: 0.0
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: roughness
+        SortIndex:
+          Variable: 13
+        Title:
+          String: Roughness
+        Tooltip:
+          String: "PBR roughness"
+      PositionX: -1000
+      PositionY: 960
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: Roughness
+    Node14:
+      DependencyIndex: 14
+      LevelID: 15
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Code:
+          ClassType1: TEXT
+          String: |-
+            input_texture_2d layerA;
+            input_texture_2d layerB;
+            input_float tiling;
+            input_float sharpness;
+            input_float scrollAX;
+            input_float scrollAY;
+            input_float scrollBX;
+            input_float scrollBY;
+            input_float mirror;
+            input_float layerMix;
+            input_float maskScale;
+            input_float maskSpeed;
+            input_float brightness;
+            output_vec3 albedo;
+
+            // Skin Layers: two caught textures layered on the model, each scrolling its own way, mixed by a slowly
+            // crawling noise mask. Projection as TriplanarSkinPreview (bounds-scaled object-space triplanar).
+            // Scroll ported from Liam O'Neill's reprojection prototype, 10 Dec 2026: only the time offset wraps,
+            // the full coordinates go to the sampler (Repeat), so mip selection sees continuous gradients.
+
+            // mirror = 0: plain repeat, left to the sampler, for seamless tiles.
+            // mirror = 1: mirrored repeat, for raw photos: each repeat meets its mirror image, so there is no hard seam.
+            // The folded coordinates stay half a texel inside the image: the sampler is Repeat, so a sample right on
+            // an edge would filter in the opposite edge and draw a thin seam line at every fold.
+            vec2 layerWrap(vec2 uv, vec2 size)
+            {
+            	vec2 inset = 0.5 / max(size, vec2(1.0));
+            	return mirror > 0.5 ? clamp(1.0 - abs(1.0 - mod(uv, 2.0)), inset, 1.0 - inset) : uv;
+            }
+
+            // Sine-free hash of a lattice cell, 0..1 (Dave Hoskins' hash13). The lattice repeats every 128 cells,
+            // so the mask's drift can wrap at 128 without a jump, and its coordinates stay small.
+            float maskHash(vec3 cell)
+            {
+            	vec3 h = fract(mod(cell, 128.0) * 0.1031);
+            	h += dot(h, h.zyx + 31.32);
+            	return fract((h.x + h.y) * h.z);
+            }
+
+            // Smooth value noise, 0..1.
+            float maskNoise(vec3 q)
+            {
+            	vec3 i = floor(q);
+            	vec3 f = fract(q);
+            	vec3 u = f * f * (3.0 - 2.0 * f);
+            	float x00 = mix(maskHash(i), maskHash(i + vec3(1.0, 0.0, 0.0)), u.x);
+            	float x10 = mix(maskHash(i + vec3(0.0, 1.0, 0.0)), maskHash(i + vec3(1.0, 1.0, 0.0)), u.x);
+            	float x01 = mix(maskHash(i + vec3(0.0, 0.0, 1.0)), maskHash(i + vec3(1.0, 0.0, 1.0)), u.x);
+            	float x11 = mix(maskHash(i + vec3(0.0, 1.0, 1.0)), maskHash(i + vec3(1.0, 1.0, 1.0)), u.x);
+            	return mix(mix(x00, x10, u.y), mix(x01, x11, u.y), u.z);
+            }
+
+            // Three octaves of value noise (fbm), 0..1. Each octave drifts its own way, so the field churns as it
+            // crawls instead of sliding as one sheet. Drop the loop to 2 octaves if Specs needs the time.
+            float maskField(vec3 q, float drift)
+            {
+            	vec3 dir = vec3(0.61, 0.37, -0.45);
+            	float sum = 0.0;
+            	float amp = 0.5;
+            	float total = 0.0;
+            	for (int octave = 0; octave < 3; octave++)
+            	{
+            		sum += maskNoise(q + mod(dir * drift, 128.0)) * amp;
+            		total += amp;
+            		q = q * 2.03 + vec3(17.0, 5.0, 11.0);
+            		dir = vec3(-dir.z, dir.x, dir.y) * 1.4;
+            		amp *= 0.5;
+            	}
+            	return sum / total;
+            }
+
+            void main()
+            {
+            	// Object space, so the skin moves with the model. Scaled to the mesh bounds, so tiling means
+            	// "repeats across the longest side" whatever units the GLB uses.
+            	vec3 boundsMin = system.getAABBMinLocal();
+            	vec3 boundsSize = system.getAABBMaxLocal() - boundsMin;
+            	float longest = max(max(boundsSize.x, boundsSize.y), max(boundsSize.z, 0.0001));
+            	vec3 unit = (system.getSurfacePositionObjectSpace() - boundsMin) / longest;
+            	vec3 p = unit * tiling;
+
+            	vec3 n = normalize(system.getSurfaceNormalObjectSpace());
+            	vec3 w = pow(abs(n), vec3(max(sharpness, 1.0)));
+            	w /= max(w.x + w.y + w.z, 0.0001);
+
+            	// Scroll in tiles per second along each projection's U and V; negative reverses. The offset wraps
+            	// at 2 tiles, not 1, so a mirrored repeat (period 2) never flips when it wraps.
+            	float time = system.getTimeElapsed();
+            	vec2 offsetA = mod(time * vec2(scrollAX, scrollAY), 2.0);
+            	vec2 offsetB = mod(time * vec2(scrollBX, scrollBY), 2.0);
+
+            	// Keep each texture's proportions: one repeat is the image width, the height follows its aspect.
+            	vec2 sizeA = layerA.textureSize();
+            	vec2 sizeB = layerB.textureSize();
+            	vec2 kA = vec2(1.0, sizeA.y > 0.0 ? sizeA.x / sizeA.y : 1.0);
+            	vec2 kB = vec2(1.0, sizeB.y > 0.0 ? sizeB.x / sizeB.y : 1.0);
+
+            	// +Y is up in a glTF, so the sides (zy, xy) stay upright; the top uses xz.
+            	vec3 colourA = layerA.sample(layerWrap(p.zy * kA - offsetA, sizeA)).rgb * w.x
+            		+ layerA.sample(layerWrap(p.xz * kA - offsetA, sizeA)).rgb * w.y
+            		+ layerA.sample(layerWrap(p.xy * kA - offsetA, sizeA)).rgb * w.z;
+            	vec3 colourB = layerB.sample(layerWrap(p.zy * kB - offsetB, sizeB)).rgb * w.x
+            		+ layerB.sample(layerWrap(p.xz * kB - offsetB, sizeB)).rgb * w.y
+            		+ layerB.sample(layerWrap(p.xy * kB - offsetB, sizeB)).rgb * w.z;
+
+            	// The mask lives in the same bounds-scaled object space: maskScale = blobs across the longest side.
+            	// The fbm bunches around 0.5 (sd about 0.12), so stretch it 4x (sd about 0.48, clamped) before the soft
+            	// threshold. Then layerMix is roughly the share of B: 0.25 -> 25 %, 0.5 -> 50 %, 0.75 -> 75 %, and
+            	// 0 = only A, 1 = only B exactly. At 1.8x it acted almost like a switch (0.25 -> 7 %, 0.75 -> 93 %).
+            	float field = clamp((maskField(unit * maskScale, time * maskSpeed) - 0.5) * 4.0 + 0.5, 0.0, 1.0);
+            	float edge = 0.18;
+            	float threshold = mix(1.0 + edge, -edge, clamp(layerMix, 0.0, 1.0));
+            	float m = smoothstep(threshold - edge, threshold + edge, field);
+
+            	// Brightness lifts the result for Specs' additive display, where dark reads as see-through.
+            	albedo = mix(colourA, colourB, m) * max(brightness, 0.0);
+            }
+        Stage:
+          ItemIndex: 1
+          ItemList: "Vertex : Pixel"
+        Title:
+          ClassType1: STRING
+          String: Skin Layers
+        albedo:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0]
+        brightness:
+          Connection0:
+            NodeLevelID: 13
+            PortID: Output
+          Variable: 1.15
+        layerA:
+          ClassType2: TEXTURE_OBJECT_2D
+          Connection0:
+            NodeLevelID: 1
+            PortID: Texture
+        layerB:
+          ClassType2: TEXTURE_OBJECT_2D
+          Connection0:
+            NodeLevelID: 2
+            PortID: Texture
+        layerMix:
+          Connection0:
+            NodeLevelID: 10
+            PortID: Output
+          Variable: 0.5
+        maskScale:
+          Connection0:
+            NodeLevelID: 11
+            PortID: Output
+          Variable: 3.0
+        maskSpeed:
+          Connection0:
+            NodeLevelID: 12
+            PortID: Output
+          Variable: 0.15
+        mirror:
+          Connection0:
+            NodeLevelID: 3
+            PortID: Output
+          Variable: 0.0
+        ngs_Height:
+          Variable: 640
+        ngs_Version:
+          String: 0.1.0
+        scrollAX:
+          Connection0:
+            NodeLevelID: 6
+            PortID: Output
+          Variable: 0.08
+        scrollAY:
+          Connection0:
+            NodeLevelID: 7
+            PortID: Output
+          Variable: 0.03
+        scrollBX:
+          Connection0:
+            NodeLevelID: 8
+            PortID: Output
+          Variable: -0.05
+        scrollBY:
+          Connection0:
+            NodeLevelID: 9
+            PortID: Output
+          Variable: 0.06
+        sharpness:
+          Connection0:
+            NodeLevelID: 5
+            PortID: Output
+          Variable: 4.0
+        tiling:
+          Connection0:
+            NodeLevelID: 4
+            PortID: Output
+          Variable: 2.0
+      PositionX: -420
+      PositionY: 300
+      TemplateID: node_util_custom
+      TemplateVersionMinor: 2
+      Title1: Skin Layers
+    Node15:
+      DependencyIndex: 15
+      LevelID: 16
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Albedo:
+          ClassType1: COLOR
+          Connection0:
+            NodeLevelID: 15
+            PortID: albedo
+          Variable: [1.0, 1.0, 1.0, 1.0]
+        Output:
+          ClassType1: COLOR
+          IOType: 1
+          Variable: [1.0, 1.0, 1.0, 1.0]
+        Roughness:
+          Connection0:
+            NodeLevelID: 14
+            PortID: Output
+          Variable: 0.85
+      PositionX: -100
+      PositionY: 340
+      TemplateID: nodes_main_material_brdf
+      Title1: PBR ( Lighting )
+      Title2: Diffuse and Specular
+    Node16:
+      DependencyIndex: 16
+      LevelID: 17
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        FinalColor:
+          ClassType1: COLOR
+          Connection0:
+            NodeLevelID: 16
+            PortID: Output
+          Variable: [1.0, 1.0, 1.0, 1.0]
+      PositionX: 200
+      PositionY: 340
+      TemplateID: nodes_main_graph
+      Title1: Shader
+      Title2: 3D
+  IsSubGraph0: true
+  IsSubGraph1: true
+  IsSubGraph2: true
+  IsSubGraph3: true
+  LevelID: 0
+  NodeType: 3
+  PositionX: 0
+  PositionY: 0
+  TemplateID: nodes_main_subgraph
+  Title1: ""
+SystemID: dev.snap.shaders

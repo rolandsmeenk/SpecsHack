@@ -1,12 +1,19 @@
 # 05 Vertical wall detection + wall placement
 
-Folder: `Assets/BendReality/Scripts/Wall/` · Owner: **Sofya** · Branch `sofya/portal` · Spec: F6 (wall), F4 (display)
+**Superseded on 10 Dec.** No wall placer now: the Geiger hunt ends at a wall and a rift opens there. Hunt and
+WallSeeker: [SPEC F6](../SPEC.md#f6-geiger-signal-and-hunt-signal-hunt); rift: [F7](../SPEC.md#f7-rift-portal-emerge);
+portal contract: [INTEGRATION §10](../INTEGRATION.md#10-0900-plug-ins-portal-and-payoff). Still applies: Key APIs only.
+WallFinder and WallPlacer are day-1 history: `WallSeeker` uses 450 cm rays, ±12°, every 150 ms, LOCK at ≤ 220 cm
+(SPEC F6.5–F6.6). Sofya's portal plugs in as a `PortalModule`.
+
+Folder: `Scripts/Hunt/` (`WallSeeker`: Claude); `Scripts/Wall/` was never created · Day-1 owner: Sofya, now on the rift
+only (`Scripts/Portal/`) · Spec: F6 (WallSeeker), F7 (rift)
 
 ## Goal
 While in `FindWall`, measure the distance to the vertical surface the user is facing, drive the haptic
 pulse rate, lock at ≤ 2 m, then mount the model on the wall.
 
-## Display: the model you receive
+## Display: the model you receive (day 1, superseded: `ModelResult` is cut; the rift gets an `Asset`)
 - Until generation is merged, use **any stand-in model**, such as a GLB or prefab with its longest side scaled to 35 cm.
 - Later it arrives as a `ModelResult` from Harry's `GenerationService.onModelReady`, through AppController
   (see [INTEGRATION §3](../INTEGRATION.md#3-the-plug-points)). `object` is disabled and centred on its bounds, and
@@ -28,7 +35,7 @@ session.hitTest(rayStart, rayEnd, (r: WorldQueryHitTestResult | null) => {
 session.stop()                        // when leaving FindWall/Placing
 ```
 Results update at about 5 Hz and come from the depth map, so the range is limited. Expect reliable hits
-within about 3–4 m and gaps beyond that (measure in spike S3).
+within about 3–4 m and gaps beyond that (measure in spike K3).
 
 ## WallFinder.ts
 - Each update (throttled to 5 Hz): head = camera world transform. Cast 3 rays from the head, length
@@ -63,7 +70,7 @@ If World Query rarely returns hits beyond 3 m, use one of these:
 World Query gives partial results in Preview with a simulated room. Add a `debugDistanceCm` slider input
 that overrides the sample, so the haptics and UI can be tested without walking.
 
-## Done when
+## Done when (day 1, superseded: don't build)
 - [ ] On device: facing a wall from 5 m gives samples with `isVertical = true`, and the distance drops while walking.
 - [ ] The floor and tables never count as walls.
 - [ ] It locks at about 2 m with no flicker (hysteresis works).

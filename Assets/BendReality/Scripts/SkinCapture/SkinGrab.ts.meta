@@ -1,0 +1,126 @@
+- !<AssetImportMetadata/19af5366-1338-450c-b44f-908f5b6d1f59>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 4893ac31-c07d-425c-bfff-f33acd325ff5
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 4893ac31-c07d-425c-bfff-f33acd325ff5
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> ea2f6236-9fd2-4acf-9ad6-414af89e566f
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/ea2f6236-9fd2-4acf-9ad6-414af89e566f>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 1e35e912-e8d8-47f0-9199-177a59a14391
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    autoSave: false
+    beginOnStart: false
+    camera: false
+    captureDelaySec: false
+    captureMaxWaitSec: false
+    cardMaterial: false
+    cardMesh: false
+    cropTexture: false
+    drawLoopSound: false
+    drawSoundMaxVolume: false
+    flashFill: false
+    generator: false
+    landSound: false
+    minPointSpacing: false
+    outputSize: false
+    panelDistance: false
+    panelDropDeg: false
+    requiredCount: false
+    sfxVolume: false
+    showQuickGrab: false
+    shutterSound: false
+    spliceDistance: false
+    spliceSound: false
+    strokeMaterial: false
+    strokeWidth: false
+    testSkins: false
+    viewfinderResolution: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - cropTexture: !<reference.Texture> 00000000-0000-0000-0000-000000000000
+      strokeMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      cardMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      cardMesh: !<reference.RenderMesh> 00000000-0000-0000-0000-000000000000
+      camera: !<reference.Camera> 00000000-0000-0000-0000-000000000000
+      requiredCount: !<float> 2.000000
+      outputSize: !<float> 256.000000
+      autoSave: true
+      captureDelaySec: 0.500000
+      captureMaxWaitSec: 1.500000
+      flashFill: true
+      beginOnStart: false
+      showQuickGrab: true
+      testSkins: !<reference.Texture[]>
+        []
+      generator: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      drawLoopSound: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      drawSoundMaxVolume: 0.800000
+      shutterSound: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      landSound: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      spliceSound: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      sfxVolume: 0.900000
+      strokeWidth: 0.300000
+      minPointSpacing: 0.400000
+      panelDistance: !<float> 60.000000
+      panelDropDeg: !<float> 12.000000
+      spliceDistance: !<float> 58.000000
+      viewfinderResolution: !<float> 756.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Asset.Texture cropTexture {"hint":"Screen Crop Texture the square is cut through in Preview (Materials/SkinGrab/Grab Crop Texture). On Specs the camera crops it"}'
+    - "// @input Asset.Material strokeMaterial {\"hint\":\"The ink loop's material (Materials/SkinGrab/StrokeMaterial). Cloned at start; its texture and colour are set at runtime\"}"
+    - "// @input Asset.Material cardMaterial {\"hint\":\"Not used any more: the flying swatch card is now a rounded specimen square. Kept so the prefab's wiring still loads; safe to clear\"}"
+    - "// @input Asset.RenderMesh cardMesh {\"hint\":\"Not used any more: the flying swatch card is now a rounded specimen square. Kept so the prefab's wiring still loads; safe to clear\"}"
+    - '// @input Component.Camera camera {"hint":"Device-tracked Lens camera. Empty = the world camera (WorldCameraFinder)"}'
+    - '// @input float requiredCount = 2 {"hint":"Textures a round needs before Splice (2 is what the layout is designed for; up to 4)"}'
+    - "// @input float outputSize = 256 {\"hint\":\"Side of a saved texture, in pixels. On Specs it is also the still's size: the camera crops the square and scales it to this\"}"
+    - '// @input bool autoSave = true {"hint":"Cut and file the square straight after the flash. Off = Keep / Again buttons under the loop"}'
+    - '// @input float captureDelaySec = 0.5 {"hint":"Shortest wait between closing the loop and the shutter (s), so the wearer can lower their hand"}'
+    - '// @input float captureMaxWaitSec = 1.5 {"hint":"Longest wait for the hands to leave the loop before the shutter fires anyway (s)"}'
+    - '// @input bool flashFill = true {"hint":"Soft white fill of the loop at the shutter. AR only: the camera never sees it"}'
+    - '// @input bool beginOnStart {"hint":"Begin on Lens start (standalone testing). Off = wait for begin()"}'
+    - '// @input bool showQuickGrab = true {"hint":"Show Quick grab on Specs too (the filming fallback when hands track badly). Preview always shows it: it has no tracked hands to draw with"}'
+    - '// @input Asset.Texture[] testSkins {"hint":"Preview only: slot n is cut from test skin n instead of the simulated camera (Textures/TestPhotos)"}'
+    - '// @input AssignableType_1 generator {"hint":"Interim hand-off until AppController: Splice mixes the textures and sends the skin here (setSkin)"}'
+    - '// @input Asset.AudioTrackAsset drawLoopSound {"hint":"Looping sparkle while drawing (Audio/SkinGrab/glitter_short_4)"}'
+    - '// @input float drawSoundMaxVolume = 0.8 {"hint":"Loudest the draw sound gets (0..1), reached on fast strokes"}'
+    - '// @input Asset.AudioTrackAsset shutterSound {"hint":"Shutter click at the flash (Audio/SkinGrab/shutter_click)"}'
+    - '// @input Asset.AudioTrackAsset landSound {"hint":"A swatch landing in its slot (Audio/SkinGrab/glitter_short_1)"}'
+    - '// @input Asset.AudioTrackAsset spliceSound {"hint":"Optional: plays at the splice flash (e.g. glitter_short_2 + thud). Standalone only: with AppController, FlowHUD plays the splice"}'
+    - '// @input float sfxVolume = 0.9 {"hint":"Volume of the click, the landing and the splice (0..1)"}'
+    - '// @input float strokeWidth = 0.3 {"hint":"Ink width of the line at normal drawing speed, in cm (the soft border is drawn around it)"}'
+    - '// @input float minPointSpacing = 0.4 {"hint":"Smallest distance between two stroke points, in cm"}'
+    - '// @input float panelDistance = 60 {"hint":"Distance of the instruction strip and specimen badge from the eyes, in cm"}'
+    - '// @input float panelDropDeg = 12 {"hint":"How far below the gaze the strip sits, in degrees (the Specs display ends about 16° down)"}'
+    - '// @input float spliceDistance = 58 {"hint":"Distance of the open splice view from the eyes, in cm"}'
+    - '// @input float viewfinderResolution = 756 {"hint":"Preview only: smaller side of the simulated camera feed, in pixels (used when there are no test skins)"}'

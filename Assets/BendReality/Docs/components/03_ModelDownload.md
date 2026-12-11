@@ -1,7 +1,10 @@
 # 03 Model download + display
 
-Folder: `Assets/BendReality/Scripts/Download/` · Owner: **Harry** (download, normalise, hand-off) · Showing and placing
-the model belongs to **Sofya** ([05](05_WallDetection.md)) · Spec: F4
+Folder: `Assets/BendReality/Scripts/Download/` · Owner: **Harry** · Spec: F5
+
+**Partly superseded on 10 Dec.** Still applies: download, normalise, the triplanar skin (`SkinPreview.ts`). Cut:
+`ModelResult`, the AI-skin swap, Sofya placing the model, `DemoProvider` / `DemoHybrid`. AppController builds an
+`Asset` instead and hands it to the rift ([SPEC F5](../SPEC.md#f5-model-display-and-the-asset)).
 
 ## Goal
 Turn a Snap Cloud GLB URL into a centred, 35 cm SceneObject under `BR_ModelRoot`, and hand it over as a `ModelResult`

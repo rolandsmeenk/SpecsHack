@@ -1,0 +1,59 @@
+- !<AssetImportMetadata/beaf37f8-09a9-4f9b-8783-a4edd0130745>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 7a327c93-83dc-4833-aa92-18282fa80dd9
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 7a327c93-83dc-4833-aa92-18282fa80dd9
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 728a3a00-cc8b-40a0-bdda-1b71b1c2d993
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/728a3a00-cc8b-40a0-bdda-1b71b1c2d993>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 2817eedb-c6a0-482d-ae56-48ea0282ce65
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    enableGrab: false
+    holdSeconds: false
+    riseSeconds: false
+    showGrabLine: false
+    unlitMaterial: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - unlitMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      riseSeconds: 1.400000
+      holdSeconds: !<float> 3.000000
+      enableGrab: true
+      showGrabLine: true
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Asset.Material unlitMaterial {"hint":"Unlit image material, cloned additive for the flash and the ring. Empty = Materials/SkinGrab/ImageMaterial"}'
+    - '// @input float riseSeconds = 1.4 {"hint":"Seconds the object takes to come out of the rift"}'
+    - '// @input float holdSeconds = 3 {"hint":"Seconds from play() to done(false) if nobody grabs it"}'
+    - '// @input bool enableGrab = true {"hint":"Let the wearer grab, move and scale the object once it is out"}'
+    - '// @input bool showGrabLine = true {"hint":"Show the grab line under the ring (only while grab is on)"}'

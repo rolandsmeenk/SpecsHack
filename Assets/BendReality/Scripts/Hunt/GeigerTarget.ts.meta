@@ -1,0 +1,62 @@
+- !<AssetImportMetadata/d70d098c-8df6-416b-9453-d2ba5d61adce>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 0f47b0a1-23a8-41a3-9ec0-bea83e690bd1
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 0f47b0a1-23a8-41a3-9ec0-bea83e690bd1
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> fd9051a7-7817-4e64-9201-6d50bb5f0dde
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/fd9051a7-7817-4e64-9201-6d50bb5f0dde>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: b2ac3995-3deb-4915-96b4-51c4e7b7e210
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    fallbackDistanceCm: false
+    fallbackYawDeg: false
+    previewRegisterCm: false
+    registerRangeCm: false
+    snapConeDeg: false
+    snapRangeCm: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - registerRangeCm: !<float> 450.000000
+      fallbackYawDeg: !<float> 150.000000
+      fallbackDistanceCm: !<float> 450.000000
+      snapRangeCm: !<float> 300.000000
+      snapConeDeg: !<float> 20.000000
+      previewRegisterCm: !<float> 250.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input float registerRangeCm = 450 {"hint":"How far registerFromGaze() looks (cm). World Query sees about 4–4.5 m; register from about 2.5 m"}'
+    - "// @input float fallbackYawDeg = 150 {\"hint\":\"Fallback: the target's bearing from the gaze when the signal starts (degrees, random side)\"}"
+    - '// @input float fallbackDistanceCm = 450 {"hint":"Fallback: provisional target distance along that bearing (cm)"}'
+    - '// @input float snapRangeCm = 300 {"hint":"Fallback: snap onto a live wall hit this close or closer (cm)"}'
+    - "// @input float snapConeDeg = 20 {\"hint\":\"Fallback: and within this angle of the target's bearing (degrees)\"}"
+    - '// @input float previewRegisterCm = 250 {"hint":"Preview has no depth: registerFromGaze() stores an upright wall this far ahead instead. −1 = fail like a miss"}'

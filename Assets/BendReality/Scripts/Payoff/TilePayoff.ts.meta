@@ -1,0 +1,68 @@
+- !<AssetImportMetadata/0e9cb147-9497-4c08-8d7e-4694b2c39a8a>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 3f518be7-5b45-4d69-87d0-b24214aae278
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 3f518be7-5b45-4d69-87d0-b24214aae278
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 32169d82-38fb-4cee-83ac-67f09e37ddf2
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/32169d82-38fb-4cee-83ac-67f09e37ddf2>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 0d88e65e-dd0b-4ed8-b622-4956310fb77c
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    columns: false
+    fadeSeconds: false
+    holdSeconds: false
+    msPer10Cm: false
+    ringClip: false
+    rows: false
+    tileCm: false
+    unlitMaterial: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - unlitMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      columns: !<float> 12.000000
+      rows: !<float> 9.000000
+      tileCm: !<float> 25.000000
+      msPer10Cm: !<float> 25.000000
+      holdSeconds: 3.500000
+      fadeSeconds: !<float> 1.000000
+      ringClip: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input Asset.Material unlitMaterial {"hint":"Unlit material cloned once per ring (image_unlit: baseTex, baseColor). Empty = Materials/SkinGrab/ImageMaterial"}'
+    - '// @input float columns = 12 {"hint":"Grid columns (12)"}'
+    - '// @input float rows = 9 {"hint":"Grid rows (9)"}'
+    - '// @input float tileCm = 25 {"hint":"Tile size in cm (25). Raise to 33 if the spread drops frames on device"}'
+    - '// @input float msPer10Cm = 25 {"hint":"Spread speed: ms per 10 cm from the rift (25)"}'
+    - '// @input float holdSeconds = 3.5 {"hint":"Seconds the tiled wall holds and ripples (3.5)"}'
+    - '// @input float fadeSeconds = 1 {"hint":"Seconds to fade out, outer rings first (1.0)"}'
+    - '// @input Asset.AudioTrackAsset ringClip {"hint":"One click per ring as the spread passes. Empty = Audio/Geiger/click_02"}'

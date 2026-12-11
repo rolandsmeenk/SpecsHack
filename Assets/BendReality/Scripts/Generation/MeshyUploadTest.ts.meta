@@ -42,6 +42,7 @@
     reuseGenerationId: false
     reuseTaskId: false
     rightPhoto: false
+    skinGrab: false
     skinPhoto: false
     skinPreviewMaterial: false
     skinTiling: false
@@ -80,6 +81,7 @@
       gltfMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
       modelSizeCm: !<float> 30.000000
       spin: true
+      skinGrab: !<reference.ScriptComponent> 00000000-0000-0000-0000-000000000000
   ScriptTypes:
     -
       {}
@@ -105,3 +107,4 @@
     - '// @input Asset.Material gltfMaterial {"hint":"Base PBR material used when instantiating the downloaded GLB"}'
     - '// @input float modelSizeCm = 30 {"hint":"Longest side of the downloaded model (cm)"}'
     - '// @input bool spin = true {"hint":"Slowly turn the downloaded model"}'
+    - "// @input Component.ScriptComponent skinGrab {\"hint\":\"Optional: the SkinGrab component. Its texture hunt begins once the guided scan's photos are handed over, so it fills the generation wait. Leave empty when AppController runs the game\"}"
