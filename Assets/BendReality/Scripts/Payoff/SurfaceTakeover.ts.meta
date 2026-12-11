@@ -25,11 +25,22 @@
   VersionPrerelease: ""
   UpdateOrder: 0
   RunInEditor: false
-  ComponentUid: 00000000-0000-0000-0000-000000000000
+  ComponentUid: 77baa4a4-b436-47dd-a0f2-31869e462926
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
-    {}
+    brightness: false
+    doneAfterSeconds: false
+    featherCm: false
+    growSeconds: false
+    heightCm: false
+    material: false
+    maxRadiusCm: false
+    opacity: false
+    repeatCm: false
+    seed: false
+    surface: false
+    widthCm: false
   ScriptTypesHidden:
     {}
   ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
@@ -39,10 +50,31 @@
   Attachments:
     []
   DefaultScriptInputs:
-    -
-      {}
+    - surface: wall
+      material: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      repeatCm: !<float> 0.000000
+      maxRadiusCm: !<float> 200.000000
+      growSeconds: 2.800000
+      featherCm: !<float> 15.000000
+      opacity: !<float> 1.000000
+      brightness: 1.150000
+      widthCm: !<float> 400.000000
+      heightCm: !<float> 300.000000
+      doneAfterSeconds: !<float> 4.000000
+      seed: !<float> 0.000000
   ScriptTypes:
     -
       {}
   InputLines:
-    []
+    - "// @input string surface = \"wall\" {\"hint\":\"Which surface turns: wall (the rift's wall) or floor (it pours down the wall and pools toward you)\", \"widget\":\"combobox\", \"values\":[{\"label\":\"Wall\", \"value\":\"wall\"}, {\"label\":\"Floor\", \"value\":\"floor\"}]}"
+    - '// @input Asset.Material material {"hint":"SurfaceTakeover material (graph shader), cloned once per play. Empty = Materials/SurfaceTakeover.mat"}'
+    - '// @input float repeatCm {"hint":"Real-world size of one repeat of the caught texture, in cm. 0 = 40 on a wall, 50 on the floor"}'
+    - "// @input float maxRadiusCm = 200 {\"hint\":\"How far the stain spreads from the rift (wall) or the wall's base (floor), in cm (200)\"}"
+    - '// @input float growSeconds = 2.8 {"hint":"Seconds the spread takes to reach maxRadiusCm (2.8). Ease-out, in surges"}'
+    - '// @input float featherCm = 15 {"hint":"Softness of the spreading edge in cm (15)"}'
+    - '// @input float opacity = 1 {"hint":"0..1: how strongly the material shows (1)"}'
+    - '// @input float brightness = 1.15 {"hint":"Colour gain (1.15). Specs is additive: raise it if a dark catch barely shows"}'
+    - '// @input float widthCm = 400 {"hint":"Width of the drawn surface in cm (400): along the wall, centred on the rift"}'
+    - '// @input float heightCm = 300 {"hint":"Height of the wall surface in cm, centred on the rift (300); on the floor, how far out from the wall (300)"}'
+    - '// @input float doneAfterSeconds = 4 {"hint":"Seconds after play() that done() is called (4). Keep it under 5; the stain stays until stop()"}'
+    - "// @input float seed {\"hint\":\"Random seed for the edge's lobes. 0 = from the catch's name and the round\"}"
