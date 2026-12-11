@@ -23,6 +23,8 @@ import {GuidedObjectScan} from "../Capture/GuidedObjectScan"
 import {GeigerCounter} from "../Hunt/GeigerCounter"
 import {GeigerTarget} from "../Hunt/GeigerTarget"
 import {BR_COPY, brHeadPose} from "../UI/BRTheme"
+import {AtomRumbleController} from "../../../SpecsBleTest/Scripts/AtomRumbleController"
+import {PortalRevealEffects} from "../Haptics/PortalRevealEffects"
 
 /**
  * AppController: the one place the game loop lives.
@@ -112,6 +114,20 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
   @allowUndefined
   @hint("BR_Geiger → GeigerCounter. Empty = the first one in the scene. Never disabled")
   geiger: GeigerCounter
+
+  @input
+  @allowUndefined
+  @hint("Atom Rumble controller for direction cues during the hunt")
+  atomRumble?: AtomRumbleController
+
+  @input
+  @hint("Mute the Geiger's clicks while the Atom is wired in. Off (default) = both: the hunt still sounds if the Atom drops out")
+  atomMutesGeiger: boolean = false
+
+  @input
+  @allowUndefined
+  @hint("Portal Reveal Effects component for the opening sound and rumble")
+  portalFeedback?: PortalRevealEffects
 
   @input
   @allowUndefined
@@ -266,6 +282,7 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
   onAwake(): void {
     // Only bindings here: lower objects aren't awake yet, so every module is touched from OnStart.
     this.createEvent("OnStartEvent").bind(() => this.onStart())
+    this.createEvent("UpdateEvent").bind(() => this.updateRumbleAim())
     this.createEvent("OnDestroyEvent").bind(() => this.onDestroyed())
   }
 
@@ -639,6 +656,8 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
     // simulateReady would sound a signal 1 s after the Geiger's OnStart (at Title). Runs before that OnStart when
     // BR_AppController sits above BR_Geiger.
     const geiger = this.geiger
+    if (geiger && this.atomRumble && this.atomMutesGeiger) geiger.volume = 0
+    if (geiger && this.portalFeedback) geiger.playPortalSound = false
     if (geiger && geiger.simulateReady) {
       geiger.simulateReady = false
       print("[BR] turned off GeigerCounter.simulateReady: AppController starts the signal (turn it off in the scene too)")
@@ -884,6 +903,14 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
     this.later(this.signalSeconds, () => this.setStage(AppStage.Hunt, "signal sounded"), token)
   }
 
+  private updateRumbleAim(): void {
+    if (!this.atomRumble || (this.currentStage !== AppStage.Signal && this.currentStage !== AppStage.Hunt)) return
+    const model = this.currentAsset?.model
+    const aim = this.geiger?.currentAim
+    if (!model || isNull(model) || !aim) return
+    this.atomRumble.beginObjectSearch(model, aim.position.sub(brHeadPose().position))
+  }
+
   private enterPortal(): void {
     const token = this.stageToken
     const hit = this.lastHit
@@ -900,6 +927,7 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
       print("[BR] the portal didn't open in " + PORTAL_WATCHDOG_S + " s: using a plain anchor")
       this.portalDone(token, this.makeFallbackAnchor(hit), "portal watchdog", true)
     }, token)
+    this.guard("portal feedback", () => this.portalFeedback?.playFeedbackAt(hit.position, quat.lookAt(hit.normal, vec3.up())))
     const slot = this.slotPortal()
     if (slot && this.openPortal(slot, hit, asset, token)) return
     if (this.portalLite && this.openPortal(this.portalLite, hit, asset, token)) return
@@ -1422,6 +1450,7 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
   }
 
   private clearRound(): void {
+    this.guard("portal feedback.stop", () => this.portalFeedback?.stop())
     this.pairId++
     this.rawA = null
     this.rawB = null
@@ -1508,6 +1537,7 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
   }
 
   private stopGeiger(): void {
+    this.guard("atom.clearDirectionCue", () => this.atomRumble?.clearDirectionCue())
     const geiger = this.geiger
     if (geiger) this.guard("geiger.stop", () => geiger.stop())
   }
@@ -1536,6 +1566,7 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
     }
     this.openHereSeq++
     this.lastHit = hit
+    this.guard("atom.confirmObjectFound", () => this.atomRumble?.confirmObjectFound(this.currentAsset?.model))
     this.setStage(AppStage.Portal, reason)
   }
 
@@ -1800,6 +1831,8 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
 
   private onDestroyed(): void {
     this.destroyed = true
+    this.guard("atom.clearDirectionCue", () => this.atomRumble?.clearDirectionCue())
+    this.guard("portal feedback.stop", () => this.portalFeedback?.stop())
     for (const unsubscribe of this.unsubscribers) {
       try {
         unsubscribe()

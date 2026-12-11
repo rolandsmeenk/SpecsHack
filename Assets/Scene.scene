@@ -11,9 +11,9 @@
     - !<own> d8b0d2c3-2cf6-4cf9-8f6a-5e3f2ef50821
     - !<own> 59fa57bc-6652-4781-b8cf-78f93efd5d39
     - !<own> 22a324b2-255e-4423-b0e8-ef9168655d8e
-    - !<own> d773a4ac-8c1b-4587-9791-f34cf6ff1f20
     - !<own> 281c6337-03d7-4d86-8405-5ad7331d2681
     - !<own> 768b84f5-2a36-4c46-b44f-20cbee08b184
+    - !<own> 34ef753c-c4bd-4314-a07c-07c1d366329f
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       - id: 1
@@ -301,6 +301,21 @@
     - !<own> b1445528-7fff-4079-8cab-619efe28de08
   Components:
     []
+- !<SceneObject/0579a184-7abe-41be-aa29-552193119ee5>
+  PrefabRemaps:
+    []
+  Name: Opening Sound
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> e7f4cdb2-7d60-4a6a-9f51-c0fa3f51961d
 - !<ScriptComponent/0724f347-101f-4971-8fd8-a7e3eb86c349>
   PrefabRemaps:
     []
@@ -501,6 +516,42 @@
     - !<own> 30ba5e0b-40bb-47f5-8cd7-2f506969f682
   Components:
     []
+- !<ScriptComponent/1e7dfc47-70a2-485c-b5e6-cffafcbcf484>
+  PrefabRemaps:
+    []
+  Name: PortalEffectCue
+  Enabled: true
+  ScriptAsset: !<reference> 1a772eaa-50aa-4ab7-94c4-000325fe11ad
+  ScriptInputsDefault:
+    startSeconds: true
+    visualPrefab: true
+    visualDuration: true
+    ringRadius: true
+    ringColor: true
+    normalOffset: true
+    startScale: true
+    endScale: true
+    audioTrack: true
+    audioVolume: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      startSeconds: !<float> 0.000000
+      visualPrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      visualDuration: 0.950000
+      ringRadius: !<float> 42.000000
+      ringColor: !<Vec4> {x: 0.200000, y: 0.650000, z: 1.000000, w: 1.000000}
+      normalOffset: !<float> 1.000000
+      startScale: 0.180000
+      endScale: !<float> 1.000000
+      audioTrack: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      audioVolume: 0.600000
+      rumblePattern: portal
+      rumbleIntensity: !<float> 80.000000
+  ScriptTypes:
+    "":
+      {}
 - !<ScriptComponent/204eb1fc-b579-4179-bd73-6789b75e083b>
   PrefabRemaps:
     []
@@ -736,7 +787,7 @@
 - !<SceneObject/2c269ccd-a4b3-43db-adcc-c6111f187d62>
   PrefabRemaps:
     []
-  Name: Specs BLE Test Sender
+  Name: Atom Rumble
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
@@ -859,6 +910,27 @@
   ScriptTypes:
     "":
       {}
+- !<SceneObject/34ef753c-c4bd-4314-a07c-07c1d366329f>
+  PrefabRemaps:
+    - 0579a184-7abe-41be-aa29-552193119ee5: 22e59603-893a-49e1-a775-6a605de2f335
+    - 1e7dfc47-70a2-485c-b5e6-cffafcbcf484: d8b8dd32-43f4-438f-695b-1b163a8487c8
+    - 34ef753c-c4bd-4314-a07c-07c1d366329f: b7c9bb89-a1a7-4012-6c41-03b65c880ffb
+    - 6dcad8d3-1915-44cd-8650-ae815c7f8c6e: 2aa20380-1f0f-4c59-550c-5fbcafe4fd33
+    - 75d51a1a-daf3-42c8-a0b0-1fa5a8824804: 7b637d76-4859-436a-4354-728e746223b1
+    - e7f4cdb2-7d60-4a6a-9f51-c0fa3f51961d: 630bfa29-9f71-489a-a1a8-622af14da7ad
+  Name: Portal Reveal Effects
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> 6dcad8d3-1915-44cd-8650-ae815c7f8c6e
+    - !<own> 0579a184-7abe-41be-aa29-552193119ee5
+  Components:
+    - !<own> 75d51a1a-daf3-42c8-a0b0-1fa5a8824804
 - !<SceneObject/38a9306a-89ba-4e57-922b-488e7241444a>
   PrefabRemaps:
     []
@@ -1441,6 +1513,21 @@
     []
   Components:
     - !<own> d0c44427-209e-4fe5-aa54-93b46a7bb7fb
+- !<SceneObject/6dcad8d3-1915-44cd-8650-ae815c7f8c6e>
+  PrefabRemaps:
+    []
+  Name: Opening
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 1e7dfc47-70a2-485c-b5e6-cffafcbcf484
 - !<SceneObject/6e448376-1105-4f86-9ae9-eecf00c5f227>
   PrefabRemaps:
     []
@@ -1599,6 +1686,26 @@
     - !<own> 09ecda0d-f47a-4b86-a5fe-f8de77b2d1ba
   Components:
     []
+- !<ScriptComponent/75d51a1a-daf3-42c8-a0b0-1fa5a8824804>
+  PrefabRemaps:
+    []
+  Name: PortalRevealEffects
+  Enabled: true
+  ScriptAsset: !<reference> 451b9a43-404e-4fe6-af42-6cde51da1cb1
+  ScriptInputsDefault:
+    rumbleGraceSeconds: true
+    previewCue: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      ringMaterial: !<reference.Material> 0b395495-0267-4bf5-8170-0135588483cc
+      rumbleSender: !<MappingBased.AssignableType_1> d152a82d-b079-416f-927a-1b57d2815564
+      rumbleGraceSeconds: 0.650000
+      previewCue: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/75f8edd3-c83d-4d64-a512-e976b9f93b38>
   PrefabRemaps:
     []
@@ -2306,22 +2413,6 @@
     - !<own> e05ce865-98b0-4cf4-a2b0-46b3ab090da7
   Components:
     []
-- !<ScriptComponent/ad20dbde-f832-4fc2-8cdf-9bfe2f77a39c>
-  PrefabRemaps:
-    []
-  Name: AgentInspectScript
-  Enabled: true
-  ScriptAsset: !<reference> 0b25079c-f5bf-4c6d-96c4-f43b89dfa213
-  ScriptInputsDefault:
-    {}
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      {}
-  ScriptTypes:
-    "":
-      {}
 - !<SceneObject/adb2b7fe-a07a-4f47-a14e-ac1b5a8100be>
   PrefabRemaps:
     []
@@ -2718,22 +2809,6 @@
     - !<own> e126da40-b904-46a4-934d-8efee9075214
   Components:
     []
-- !<ScriptComponent/ce4fa5c4-7331-44ee-9e68-69c8fbf01236>
-  PrefabRemaps:
-    []
-  Name: AgentInteractScript
-  Enabled: true
-  ScriptAsset: !<reference> 29091811-e792-46be-bfa4-28ddec5f11be
-  ScriptInputsDefault:
-    {}
-  ScriptTypesDefault:
-    {}
-  ScriptInputs:
-    "":
-      {}
-  ScriptTypes:
-    "":
-      {}
 - !<ScriptComponent/cfc50645-c998-40f1-b903-1833633258ae>
   PrefabRemaps:
     []
@@ -2743,7 +2818,6 @@
   ScriptInputsDefault:
     hud: true
     director: true
-    portalSlot: true
     payoffSlot: true
     useLayeredSkin: true
     modelRoot: true
@@ -2763,10 +2837,12 @@
       generator: !<MappingBased.AssignableType_1> 53b5f977-16a8-4132-b8a0-b3a1d8df45f5
       skinGrab: !<MappingBased.AssignableType_2> 7d52ca14-3f42-463d-bcc3-402b9ea0505f
       geiger: !<MappingBased.AssignableType_3> 762de015-df76-45d7-a988-33fb142840a5
-      geigerTarget: !<MappingBased.AssignableType_4> 0724f347-101f-4971-8fd8-a7e3eb86c349
+      atomRumble: !<MappingBased.AssignableType_4> d152a82d-b079-416f-927a-1b57d2815564
+      portalFeedback: !<MappingBased.AssignableType_5> 75d51a1a-daf3-42c8-a0b0-1fa5a8824804
+      geigerTarget: !<MappingBased.AssignableType_6> 0724f347-101f-4971-8fd8-a7e3eb86c349
       guidedScan: !<reference.SceneObject> d8b0d2c3-2cf6-4cf9-8f6a-5e3f2ef50821
-      hud: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
-      director: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
+      hud: !<MappingBased.AssignableType_7> 00000000-0000-0000-0000-000000000000
+      director: !<MappingBased.AssignableType_8> 00000000-0000-0000-0000-000000000000
       portalSlot: !<reference.ScriptComponent> 00000000-0000-0000-0000-000000000000
       payoffSlot: !<reference.ScriptComponent> 00000000-0000-0000-0000-000000000000
       previewMaterial: !<reference.Material> 98b89367-8724-4361-9b07-a0d6ed40a25e
@@ -2877,16 +2953,35 @@
 - !<ScriptComponent/d152a82d-b079-416f-927a-1b57d2815564>
   PrefabRemaps:
     []
-  Name: SpecsBleTestSender
+  Name: AtomRumbleController
   Enabled: true
   ScriptAsset: !<reference> d6d78ede-ef56-43b5-930d-66d8d7d3d52b
   ScriptInputsDefault:
-    {}
+    useBleTest: true
+    enableNorthHeadingTest: true
+    preferBleWriteWithoutResponse: true
+    rumbleMode: true
+    previewGazeHold: true
+    previewTargetMesh: true
+    previewTargetMaterial: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
     "":
       bluetoothModule: !<reference.BluetoothCentralModule> c2964b02-2699-4090-bf2d-f60c3dccb469
+      atomWifiIp: 192.168.1.73
+      useBleTest: false
+      enableNorthHeadingTest: false
+      preferBleWriteWithoutResponse: false
+      rumbleIntensity: 7.450000
+      masterRumbleScale: 41.490002
+      rumbleMode: pulse
+      heartbeatAudioDelayMs: 63.830002
+      previewDirectionCues: false
+      previewGazeHold: !<float> 1.000000
+      previewAtomRumble: true
+      previewTargetMesh: !<reference.RenderMesh> 00000000-0000-0000-0000-000000000000
+      previewTargetMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
   ScriptTypes:
     "":
       {}
@@ -2920,22 +3015,6 @@
     []
   Components:
     []
-- !<SceneObject/d773a4ac-8c1b-4587-9791-f34cf6ff1f20>
-  PrefabRemaps:
-    []
-  Name: AiPreviewAgent Handler
-  Enabled: true
-  Layers: 1
-  LocalTransform: !<TransformEntity>
-    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
-    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
-    HasSegmentScaleCompensation: false
-  Children:
-    []
-  Components:
-    - !<own> ad20dbde-f832-4fc2-8cdf-9bfe2f77a39c
-    - !<own> ce4fa5c4-7331-44ee-9e68-69c8fbf01236
 - !<SceneObject/d7dfe169-2fa6-48fb-a50a-050cfa363a76>
   PrefabRemaps:
     []
@@ -3151,6 +3230,40 @@
     InvertRotation: false
   SurfaceOptions: !<SurfaceOptions>
     EnhanceWithNativeAR: false
+- !<ScriptComponent/e7f4cdb2-7d60-4a6a-9f51-c0fa3f51961d>
+  PrefabRemaps:
+    []
+  Name: PortalEffectCue
+  Enabled: true
+  ScriptAsset: !<reference> 1a772eaa-50aa-4ab7-94c4-000325fe11ad
+  ScriptInputsDefault:
+    visualPrefab: true
+    ringRadius: true
+    ringColor: true
+    normalOffset: true
+    startScale: true
+    endScale: true
+    audioVolume: true
+    rumblePattern: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      startSeconds: 0.120000
+      visualPrefab: !<reference.ObjectPrefab> 00000000-0000-0000-0000-000000000000
+      visualDuration: !<float> 0.000000
+      ringRadius: !<float> 42.000000
+      ringColor: !<Vec4> {x: 0.200000, y: 0.650000, z: 1.000000, w: 1.000000}
+      normalOffset: !<float> 1.000000
+      startScale: 0.180000
+      endScale: !<float> 1.000000
+      audioTrack: !<reference.AudioTrackAsset> a07fede8-3018-4a05-98a5-178a3f081280
+      audioVolume: 0.600000
+      rumblePattern: ramp
+      rumbleIntensity: !<float> 0.000000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/ea809365-8119-4c93-84d8-8bd5ba3ba0a9>
   PrefabRemaps:
     []

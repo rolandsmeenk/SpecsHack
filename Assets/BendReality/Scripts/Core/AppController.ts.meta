@@ -29,6 +29,7 @@
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
+    atomRumble: false
     brewTimeoutSeconds: false
     catchIntroSeconds: false
     debugLog: false
@@ -46,6 +47,7 @@
     modelRoot: false
     payoffMaxSeconds: false
     payoffSlot: false
+    portalFeedback: false
     portalSlot: false
     previewMaterial: false
     signalSeconds: false
@@ -64,10 +66,12 @@
     - generator: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
       skinGrab: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
       geiger: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
-      geigerTarget: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
+      atomRumble: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
+      portalFeedback: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
+      geigerTarget: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
       guidedScan: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
-      hud: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
-      director: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
+      hud: !<MappingBased.AssignableType_7> 00000000-0000-0000-0000-000000000000
+      director: !<MappingBased.AssignableType_8> 00000000-0000-0000-0000-000000000000
       portalSlot: !<reference.ScriptComponent> 00000000-0000-0000-0000-000000000000
       payoffSlot: !<reference.ScriptComponent> 00000000-0000-0000-0000-000000000000
       previewMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
@@ -92,10 +96,12 @@
     - '// @input AssignableType_1 generator {"hint":"BR_TripoTestPanel → MeshyUploadTest. Empty = the first one in the scene. Never disabled: its polling runs on its events"}'
     - "// @input AssignableType_2 skinGrab {\"hint\":\"BR_SkinGrab → SkinGrab. Empty = the first one in the scene. Clear its own 'generator' input\"}"
     - '// @input AssignableType_3 geiger {"hint":"BR_Geiger → GeigerCounter. Empty = the first one in the scene. Never disabled"}'
-    - "// @input AssignableType_4 geigerTarget {\"hint\":\"BR_Geiger → GeigerTarget (Register wall). Empty = the one on the Geiger's object\"}"
+    - '// @input AssignableType_4 atomRumble {"hint":"Atom Rumble controller for direction cues during the hunt"}'
+    - '// @input AssignableType_5 portalFeedback {"hint":"Portal Reveal Effects component for the opening sound and rumble"}'
+    - "// @input AssignableType_6 geigerTarget {\"hint\":\"BR_Geiger → GeigerTarget (Register wall). Empty = the one on the Geiger's object\"}"
     - '// @input SceneObject guidedScan {"hint":"BR_GuidedScan. Empty = the object holding GuidedObjectScan. On only in ScanShape"}'
-    - '// @input AssignableType_5 hud {"hint":"FlowHUD. Empty = the one in the scene, else created on BR_FlowHUD"}'
-    - '// @input AssignableType_6 director {"hint":"DirectorPanel. Empty = the one in the scene, else created on BR_Director"}'
+    - '// @input AssignableType_7 hud {"hint":"FlowHUD. Empty = the one in the scene, else created on BR_FlowHUD"}'
+    - '// @input AssignableType_8 director {"hint":"DirectorPanel. Empty = the one in the scene, else created on BR_Director"}'
     - "// @input Component.ScriptComponent portalSlot {\"hint\":\"A teammate's portal (any script with open/close). Empty = PortalLite\"}"
     - "// @input Component.ScriptComponent payoffSlot {\"hint\":\"A teammate's payoff (any script with play/stop). Empty = TilePayoff\"}"
     - '// @input Asset.Material previewMaterial {"hint":"Materials/TriplanarSkinPreview.mat: the static hybrid skin. Empty = loaded by path"}'
