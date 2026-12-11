@@ -893,11 +893,22 @@ export function pickSkin(asset: BRAsset, which: "A" | "B" = "A"): Texture | null
   return null
 }
 
+/**
+ * Evens the catch pickSkin(asset, which) would give, ahead of time, so a payoff's evenSkin() is a cache hit. One per
+ * call: AppController spreads A and B over separate frames while the hunt starts, away from the reveal.
+ */
+export function warmSkin(asset: BRAsset, which: "A" | "B"): void {
+  const texture = pickSkin(asset, which)
+  if (texture) evenSkin(texture)
+}
+
 /** evenSkin's results, per source texture (a replay or a second effect reuses them). */
 const evenCache: {source: Texture; even: Texture}[] = []
 /** evenSkin's lighting map: this many cells across, blurred over BLUR_CELLS each way (wrapping). */
 const EVEN_GRID = 32
 const EVEN_BLUR_CELLS = 6
+/** The lighting map reads every EVEN_STEP-th texel each way, and the gain is worked out per EVEN_STEP² block. */
+const EVEN_STEP = 4
 /** How much of the lighting it takes out (1 = all), and the most it brightens or darkens a texel. */
 const EVEN_STRENGTH = 0.85
 const EVEN_GAIN_MIN = 0.6
@@ -907,7 +918,9 @@ const EVEN_GAIN_MAX = 1.8
  * `source` with its photo lighting evened out: a wrapping, heavily blurred brightness map is divided out, so a catch lit
  * from one side no longer steps light-to-dark at every repeat across a wall. Colour and fine detail stay. CPU-readable
  * catches only (SkinGrab's slots, the seamless tiles); anything else, or any failure, returns `source` unchanged.
- * Cached per source; about 20 ms for a 512² tile in Preview. Call it in play(), not per frame.
+ * Cached per source. It used to run in play() at the reveal (84 + 109 ms on a Mac for two 512² catches, a visible
+ * stall on Specs), so it now reads sparsely and AppController warms the cache during the hunt (warmSkins).
+ * Call it outside per-frame code.
  */
 export function evenSkin(source: Texture): Texture {
   if (!source || isNull(source)) return source
@@ -916,19 +929,23 @@ export function evenSkin(source: Texture): Texture {
     const started = Date.now()
     const {size, bytes} = readSquare(source)
     const cell = size / EVEN_GRID
+    // Every step-th texel each way: the lighting map is blurred heavily anyway, so a sparse read gives the same map.
+    const step = Math.max(1, Math.min(EVEN_STEP, Math.floor(cell)))
     // Mean brightness per cell.
     const grid = new Float32Array(EVEN_GRID * EVEN_GRID)
-    for (let y = 0; y < size; y++) {
+    const counts = new Float32Array(EVEN_GRID * EVEN_GRID)
+    for (let y = 0; y < size; y += step) {
       const row = Math.min(EVEN_GRID - 1, Math.floor(y / cell)) * EVEN_GRID
-      for (let x = 0; x < size; x++) {
+      for (let x = 0; x < size; x += step) {
         const o = (y * size + x) * 4
-        grid[row + Math.min(EVEN_GRID - 1, Math.floor(x / cell))] += 0.299 * bytes[o] + 0.587 * bytes[o + 1] + 0.114 * bytes[o + 2]
+        const i = row + Math.min(EVEN_GRID - 1, Math.floor(x / cell))
+        grid[i] += 0.299 * bytes[o] + 0.587 * bytes[o + 1] + 0.114 * bytes[o + 2]
+        counts[i]++
       }
     }
-    const perCell = cell * cell
     let mean = 0
     for (let i = 0; i < grid.length; i++) {
-      grid[i] /= perCell
+      grid[i] = counts[i] > 0 ? grid[i] / counts[i] : 0
       mean += grid[i]
     }
     mean /= grid.length
@@ -950,16 +967,18 @@ export function evenSkin(source: Texture): Texture {
       return to
     }
     const light = blur(blur(blur(blur(grid, true), false), true), false)
-    // Each texel: divide by the bilinear (wrapping) lighting under it, towards the mean.
-    const out = new Uint8Array(bytes.length)
-    for (let y = 0; y < size; y++) {
-      const gy = (y + 0.5) / cell - 0.5
+    // The gain per step² block: divide by the bilinear (wrapping) lighting under it, towards the mean. The map is so
+    // smooth that a block's texels would all get (nearly) the same gain anyway.
+    const blocks = Math.ceil(size / step)
+    const gains = new Float32Array(blocks * blocks)
+    for (let by = 0; by < blocks; by++) {
+      const gy = (by * step + step / 2) / cell - 0.5
       const y0 = Math.floor(gy)
       const fy = gy - y0
       const r0 = ((y0 % EVEN_GRID) + EVEN_GRID) % EVEN_GRID * EVEN_GRID
       const r1 = ((y0 + 1) % EVEN_GRID + EVEN_GRID) % EVEN_GRID * EVEN_GRID
-      for (let x = 0; x < size; x++) {
-        const gx = (x + 0.5) / cell - 0.5
+      for (let bx = 0; bx < blocks; bx++) {
+        const gx = (bx * step + step / 2) / cell - 0.5
         const x0 = Math.floor(gx)
         const fx = gx - x0
         const c0 = ((x0 % EVEN_GRID) + EVEN_GRID) % EVEN_GRID
@@ -967,12 +986,20 @@ export function evenSkin(source: Texture): Texture {
         const here = (light[r0 + c0] * (1 - fx) + light[r0 + c1] * fx) * (1 - fy)
           + (light[r1 + c0] * (1 - fx) + light[r1 + c1] * fx) * fy
         const gain = Math.min(EVEN_GAIN_MAX, Math.max(EVEN_GAIN_MIN, mean / Math.max(here, 8)))
-        const k = 1 + (gain - 1) * EVEN_STRENGTH
-        const o = (y * size + x) * 4
-        out[o] = Math.min(255, bytes[o] * k)
-        out[o + 1] = Math.min(255, bytes[o + 1] * k)
-        out[o + 2] = Math.min(255, bytes[o + 2] * k)
-        out[o + 3] = 255
+        gains[by * blocks + bx] = 1 + (gain - 1) * EVEN_STRENGTH
+      }
+    }
+    // Each texel scaled by its block's gain; the clamped view caps at 255 with no Math calls.
+    const out = new Uint8Array(bytes.length)
+    const clamped = new Uint8ClampedArray(out.buffer)
+    for (let y = 0; y < size; y++) {
+      const gainRow = ((y / step) | 0) * blocks
+      for (let x = 0, o = y * size * 4; x < size; x++, o += 4) {
+        const k = gains[gainRow + ((x / step) | 0)]
+        clamped[o] = bytes[o] * k
+        clamped[o + 1] = bytes[o + 1] * k
+        clamped[o + 2] = bytes[o + 2] * k
+        clamped[o + 3] = 255
       }
     }
     const even = makeTexture(out, size)

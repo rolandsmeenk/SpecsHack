@@ -16,6 +16,7 @@ import {FlowHUD} from "../UI/FlowHUD"
 import {PortalLite} from "../Portal/PortalLite"
 import {Emerge} from "../Portal/Emerge"
 import {TilePayoff} from "../Payoff/TilePayoff"
+import {warmSkin} from "../Payoff/PayoffKit"
 import {combineSkins, getLastMix} from "../SkinCapture/SkinMixer"
 import {LoadedShape, MeshyUploadTest, SubmittedPhotos} from "../Generation/MeshyUploadTest"
 import {SkinGrab} from "../SkinCapture/SkinGrab"
@@ -62,6 +63,9 @@ const EMERGING_PORTAL_S = 2
 const OPEN_HERE_DELAY_S = 0.1
 /** If the Geiger hasn't arrived this long after "Open rift here", the rift opens on a pretend wall ahead. */
 const OPEN_HERE_WATCHDOG_S = 4
+/** After join, the payoff skins are lighting-evened at these delays (A, then B): early in Signal, not at the reveal. */
+const WARM_A_S = 0.4
+const WARM_B_S = 0.8
 /** Pin seed with nothing mixed yet. */
 const DEFAULT_PINNED_SEED = 1105
 /** Side of the spliced hybrid (px). Drop to 256 if `[SkinMixer]` logs more than SLOW_MIX_MS on Specs. */
@@ -1275,6 +1279,13 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
       + (this.lastSeed === null ? "?" : String(this.lastSeed)))
     this.guard("onAssetReady", () => this.assetReadyEvent.invoke(asset))
     this.setStage(AppStage.Signal, reason)
+    // The payoffs' lighting-evened skins, made now (one a frame apart, early in Signal) rather than at the reveal.
+    this.delay(WARM_A_S, () => {
+      if (this.currentAsset === asset) this.guard("warm skin A", () => warmSkin(asset, "A"))
+    })
+    this.delay(WARM_B_S, () => {
+      if (this.currentAsset === asset) this.guard("warm skin B", () => warmSkin(asset, "B"))
+    })
   }
 
   // ---------------------------------------------------------------- textures, hybrid and tiles

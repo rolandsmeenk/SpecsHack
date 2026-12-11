@@ -704,6 +704,16 @@ Nodes:
             	return max(vein, filled);
             }
 
+            // The stain's distance measure: x squashed by squash.x, and y by squash.y above the origin (stains run down).
+            float squashedLength(vec2 d, vec2 squash)
+            {
+            	d.x *= max(squash.x, 0.05);
+            	if (d.y > 0.0) {
+            		d.y *= max(squash.y, 0.05);
+            	}
+            	return length(d);
+            }
+
             // One spreading stain: 1 inside, feathered to 0 at a lobed edge. squash.x > 1 narrows it; squash.y > 1 slows its
             // climb (stains run down). front peaks just inside the advancing edge.
             float stain(vec2 s, vec2 origin, float radius, vec2 squash, float lobes, float feather, out float front)
@@ -728,75 +738,90 @@ Nodes:
             {
             	vec2 s = system.getSurfaceUVCoord0();
             	float t = pTime;
+            	// Derivatives first, while every pixel of the quad is still running (the mip level for the repeats).
+            	vec2 sdx = dFdx(s);
+            	vec2 sdy = dFdy(s);
+            	result = vec4(0.0);
+            	// Most of the quad is nowhere near either stain, above all while it is still small: skip all the noise there.
+            	// The lobes move the edge by at most pEdgeNoise of the radius.
+            	float slack = 1.0 + max(pEdgeNoise, 0.0);
+            	bool nearA = pRadius > 0.01 && squashedLength(s - pOrigin, pSquash) < pRadius * slack + 1.0;
+            	bool nearB = pRadius2 > 0.01 && length(s - pOrigin2) < pRadius2 * slack + 1.0;
+            	if (nearA || nearB) {
+            		// A lobed edge that creeps slowly; the noise is fixed to the surface, so the front fills the lobes as it passes.
+            		float lobes = (fbm2(s / 55.0 + vec2(t * 0.031, t * 0.019)) - 0.5) * 2.0 * pEdgeNoise;
+            		float feather = max(pFeather, 0.5);
 
-            	// A lobed edge that creeps slowly; the noise is fixed to the surface, so the front fills the lobes as it passes.
-            	float lobes = (fbm2(s / 55.0 + vec2(t * 0.031, t * 0.019)) - 0.5) * 2.0 * pEdgeNoise;
-            	float feather = max(pFeather, 0.5);
+            		float frontA = 0.0;
+            		float frontB = 0.0;
+            		float above = smoothstep(pFold - 1.5, pFold + 1.5, s.y);
+            		float maskA = stain(s, pOrigin, pRadius, pSquash, lobes, feather, frontA) * above;
+            		float maskB = stain(s, pOrigin2, pRadius2, vec2(1.0, 1.0), lobes, feather, frontB) * (1.0 - above);
+            		float mask = max(maskA, maskB);
+            		float front = max(frontA * above, frontB * (1.0 - above));
 
-            	float frontA = 0.0;
-            	float frontB = 0.0;
-            	float above = smoothstep(pFold - 1.5, pFold + 1.5, s.y);
-            	float maskA = stain(s, pOrigin, pRadius, pSquash, lobes, feather, frontA) * above;
-            	float maskB = stain(s, pOrigin2, pRadius2, vec2(1.0, 1.0), lobes, feather, frontB) * (1.0 - above);
-            	float mask = max(maskA, maskB);
-            	float front = max(frontA * above, frontB * (1.0 - above));
+            		// The open rift stays clear (it is the surface origin); shrinking pClear to 0 heals it over.
+            		if (pClear > 0.5) {
+            			float hole = length(s) + lobes * 8.0;
+            			mask *= smoothstep(pClear - 7.0, pClear + 1.0, hole);
+            		}
 
-            	// The open rift stays clear (it is the surface origin); shrinking pClear to 0 heals it over.
-            	if (pClear > 0.5) {
-            		float hole = length(s) + lobes * 8.0;
-            		mask *= smoothstep(pClear - 7.0, pClear + 1.0, hole);
+            		// Fade out before the edges of the drawn surface, along a lobed line too.
+            		float bf = max(pBoundsFeather, 0.5);
+            		vec2 e = s + vec2(lobes, -lobes) * bf;
+            		mask *= smoothstep(pBounds.x, pBounds.x + bf, e.x) * (1.0 - smoothstep(pBounds.z - bf, pBounds.z, e.x));
+            		mask *= smoothstep(pBounds.y, pBounds.y + bf, e.y) * (1.0 - smoothstep(pBounds.w - bf, pBounds.w, e.y));
+            		if (mask > 0.002) {
+            			mask *= lace(s);
+            		}
+
+            		vec3 colour = vec3(0.0);
+            		if (mask > 0.002) {
+            			// Real scale: one repeat is pRepeat cm. A gentle domain warp bends the repeat grid so it never reads as tiles.
+            			float repeatCm = max(pRepeat, 1.0);
+            			vec2 bend = vec2(valueNoise(s / 90.0 + vec2(3.1, 7.7)), valueNoise(s / 90.0 + vec2(-5.2, 11.3))) - 0.5;
+            			vec2 uv = s / repeatCm + bend * 2.0 * pWarp;
+            			// The second catch sits half a repeat off, so the two grids never line up.
+            			vec2 uvB = uv + vec2(0.5, 0.37);
+            			vec2 dx = sdx / repeatCm;
+            			vec2 dy = sdy / repeatCm;
+            			// Big soft patches of one catch and the other. Most of the wall is wholly one, so only that one is sampled there.
+            			float patches = smoothstep(0.3, 0.7, fbm2(s / max(pMix, 1.0) + vec2(11.0, 4.0)));
+            			// Hex tiling: overlapping cells about one repeat across, each reading the catch at its own random offset, the
+            			// three around a point blended with sharpened weights. No seed, highlight or stain lines up in rows any more, and
+            			// the tile's own edges land at random (the catches' lighting is evened out on the CPU first).
+            			vec2 h1;
+            			vec2 h2;
+            			vec2 h3;
+            			vec3 hw;
+            			vec3 a = vec3(0.0);
+            			vec3 b = vec3(0.0);
+            			if (patches < 0.999) {
+            				vec2 sizeA = max(skinA.textureSize(), vec2(1.0, 1.0));
+            				float lodA = mipLevel(dx * sizeA, dy * sizeA);
+            				hexCells(uv, h1, h2, h3, hw);
+            				a = hw.x * skinA.sampleLod(fract(uv + cellOffset(h1, 0.0)), lodA).rgb
+            					+ hw.y * skinA.sampleLod(fract(uv + cellOffset(h2, 0.0)), lodA).rgb
+            					+ hw.z * skinA.sampleLod(fract(uv + cellOffset(h3, 0.0)), lodA).rgb;
+            			}
+            			if (patches > 0.001) {
+            				vec2 sizeB = max(skinB.textureSize(), vec2(1.0, 1.0));
+            				float lodB = mipLevel(dx * sizeB, dy * sizeB);
+            				hexCells(uvB, h1, h2, h3, hw);
+            				b = hw.x * skinB.sampleLod(fract(uvB + cellOffset(h1, 7.3)), lodB).rgb
+            					+ hw.y * skinB.sampleLod(fract(uvB + cellOffset(h2, 7.3)), lodB).rgb
+            					+ hw.z * skinB.sampleLod(fract(uvB + cellOffset(h3, 7.3)), lodB).rgb;
+            			}
+            			vec3 c = mix(a, b, patches);
+            			// A little light and wear variation, so it reads as a real material rather than a printed repeat.
+            			c *= 0.82 + 0.36 * fbm2(s / 70.0 + vec2(-3.0, 8.0));
+            			c *= max(pGain, 0.0);
+            			// The wet front: brighter right where the edge is advancing.
+            			c += pWet * front * (c * 0.7 + vec3(0.08));
+            			colour = c;
+            		}
+            		result = vec4(colour, mask * clamp(pOpacity, 0.0, 1.0));
             	}
-
-            	// Fade out before the edges of the drawn surface, along a lobed line too.
-            	float bf = max(pBoundsFeather, 0.5);
-            	vec2 e = s + vec2(lobes, -lobes) * bf;
-            	mask *= smoothstep(pBounds.x, pBounds.x + bf, e.x) * (1.0 - smoothstep(pBounds.z - bf, pBounds.z, e.x));
-            	mask *= smoothstep(pBounds.y, pBounds.y + bf, e.y) * (1.0 - smoothstep(pBounds.w - bf, pBounds.w, e.y));
-            	if (mask > 0.002) {
-            		mask *= lace(s);
-            	}
-
-            	// Real scale: one repeat is pRepeat cm. A gentle domain warp bends the repeat grid so it never reads as tiles.
-            	float repeatCm = max(pRepeat, 1.0);
-            	vec2 bend = vec2(valueNoise(s / 90.0 + vec2(3.1, 7.7)), valueNoise(s / 90.0 + vec2(-5.2, 11.3))) - 0.5;
-            	vec2 uv = s / repeatCm + bend * 2.0 * pWarp;
-            	// The second catch sits half a repeat off, so the two grids never line up.
-            	vec2 uvB = uv + vec2(0.5, 0.37);
-            	vec2 dx = dFdx(uv);
-            	vec2 dy = dFdy(uv);
-            	vec2 sizeA = max(skinA.textureSize(), vec2(1.0, 1.0));
-            	vec2 sizeB = max(skinB.textureSize(), vec2(1.0, 1.0));
-            	float lodA = mipLevel(dx * sizeA, dy * sizeA);
-            	float lodB = mipLevel(dx * sizeB, dy * sizeB);
-
-            	vec3 colour = vec3(0.0);
-            	if (mask > 0.002) {
-            		// Hex tiling: overlapping cells about one repeat across, each reading the catch at its own random offset, the
-            		// three around a point blended with sharpened weights. No seed, highlight or stain lines up in rows any more, and
-            		// the tile's own edges land at random (the catches' lighting is evened out on the CPU first).
-            		vec2 h1;
-            		vec2 h2;
-            		vec2 h3;
-            		vec3 hw;
-            		hexCells(uv, h1, h2, h3, hw);
-            		vec3 a = hw.x * skinA.sampleLod(fract(uv + cellOffset(h1, 0.0)), lodA).rgb
-            			+ hw.y * skinA.sampleLod(fract(uv + cellOffset(h2, 0.0)), lodA).rgb
-            			+ hw.z * skinA.sampleLod(fract(uv + cellOffset(h3, 0.0)), lodA).rgb;
-            		hexCells(uvB, h1, h2, h3, hw);
-            		vec3 b = hw.x * skinB.sampleLod(fract(uvB + cellOffset(h1, 7.3)), lodB).rgb
-            			+ hw.y * skinB.sampleLod(fract(uvB + cellOffset(h2, 7.3)), lodB).rgb
-            			+ hw.z * skinB.sampleLod(fract(uvB + cellOffset(h3, 7.3)), lodB).rgb;
-            		// Big soft patches of one catch and the other.
-            		float patches = smoothstep(0.3, 0.7, fbm2(s / max(pMix, 1.0) + vec2(11.0, 4.0)));
-            		vec3 c = mix(a, b, patches);
-            		// A little light and wear variation, so it reads as a real material rather than a printed repeat.
-            		c *= 0.82 + 0.36 * fbm2(s / 70.0 + vec2(-3.0, 8.0));
-            		c *= max(pGain, 0.0);
-            		// The wet front: brighter right where the edge is advancing.
-            		c += pWet * front * (c * 0.7 + vec3(0.08));
-            		colour = c;
-            	}
-            	result = vec4(colour, mask * clamp(pOpacity, 0.0, 1.0));
             }
         Stage:
           ItemIndex: 1
