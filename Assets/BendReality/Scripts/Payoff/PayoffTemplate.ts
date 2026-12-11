@@ -27,7 +27,7 @@ import {
  * The rules (PayoffModule in BendRealityTypes.ts):
  * 1. play() starts the show. Call done() exactly once, by about 5 s (the deck calls it at 5.5 s if you forget;
  *    AppController's watchdog stops everything at 6 s). Never call done() inside play() itself.
- * 2. Visuals may stay after done(): stop() comes later (Again, Done, Reset, Replay payoff, Next effect, watchdog).
+ * 2. Visuals may stay after done(): stop() comes later (Again, Scan, Reset, Replay payoff, Next effect, watchdog).
  * 3. stop() is safe at any moment and any number of times: cancel every timer (clock.cancelAll()), destroy everything
  *    you made (destroy your root). Never touch asset.model itself (the trophy): only copies from cloneModel().
  * 4. A second play() stops the first: call this.stop() at the top of play().

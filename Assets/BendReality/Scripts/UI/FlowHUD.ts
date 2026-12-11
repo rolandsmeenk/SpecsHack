@@ -51,13 +51,13 @@ const DEG = Math.PI / 180
  */
 const DIRECTOR_HOTSPOTS: ("stepTag" | "wordmark")[] = ["stepTag", "wordmark"]
 
-// TODO(BRTheme): move to BR_COPY (wordmark, titleTags, start, again, done, retry, spliced, brewingChip, ready,
+// TODO(BRTheme): move to BR_COPY (wordmark, titleTags, start, again, scan, retry, spliced, brewingChip, ready,
 // wallSet, stepTags).
 const HUD_COPY = {
   wordmark: "BEND REALITY",
   start: "Start",
   again: "Again",
-  done: "Done",
+  scan: "Scan",
   retry: "Retry",
   spliced: "SPLICED",
   brewing: "BREWING",
@@ -370,7 +370,6 @@ export class FlowHUD extends BaseScriptComponent {
   private readonly startPressed = new Event<void>()
   private readonly againPressed = new Event<void>()
   private readonly rescanPressed = new Event<void>()
-  private readonly donePressed = new Event<void>()
   private readonly retryPressed = new Event<void>()
   private readonly sparePressed = new Event<void>()
   private readonly directorRequested = new Event<void>()
@@ -480,14 +479,9 @@ export class FlowHUD extends BaseScriptComponent {
     return this.againPressed.publicApi()
   }
 
-  /** Caught: Again held directorHoldSeconds (a new scan). */
+  /** Caught: Scan, or Again held directorHoldSeconds (a new scan). */
   get onRescanPressed(): PublicApi<void> {
     return this.rescanPressed.publicApi()
-  }
-
-  /** Caught: Done. */
-  get onDonePressed(): PublicApi<void> {
-    return this.donePressed.publicApi()
   }
 
   /** Error: Retry. */
@@ -925,14 +919,14 @@ export class FlowHUD extends BaseScriptComponent {
     actions.getTransform().setLocalPosition(new vec3(0, CAUGHT_ACTIONS_Y, 0))
     new CanvasController(actions).ensure(new vec2(ACTIONS_WIDTH, BR_SIZE.controlHeight))
     const layout = brLayout(actions, ACTIONS_WIDTH, BR_SIZE.controlHeight, FlexDirection.Row)
-    // Again: a short press goes again with the same shape; held directorHoldSeconds it asks for a new scan.
+    // Again: a short press goes again with the same shape; held directorHoldSeconds it asks for a new scan, like Scan.
     const again = brButton(actions, HUD_COPY.again, () => this.onAgainReleased(), "Primary")
     again.button.onTriggerDown.add(() => {
       if (this.caught) this.againHold.start()
     })
     again.button.onTriggerEndOutside.add(() => this.againHold.cancel())
     again.button.onTriggerCanceled.add(() => this.againHold.cancel())
-    brButton(actions, HUD_COPY.done, () => this.press("Done", this.caught !== null, this.donePressed), "Secondary")
+    brButton(actions, HUD_COPY.scan, () => this.press("Scan", this.caught !== null, this.rescanPressed), "Secondary")
     layout.refreshChildren()
   }
 

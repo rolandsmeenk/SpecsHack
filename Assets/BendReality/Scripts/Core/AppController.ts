@@ -354,18 +354,11 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
     this.refreshChip()
   }
 
-  /** Caught → ScanShape (Again held). */
+  /** Caught → ScanShape (Scan, or Again held). The caught shape stays on the wall until the next rift opens. */
   rescan(): void {
     if (!this.expect("rescan", AppStage.Caught)) return
     this.startNewRound(false)
     this.setStage(AppStage.ScanShape, "rescan")
-  }
-
-  /** Caught → Title (Done). */
-  finish(): void {
-    if (!this.expect("finish", AppStage.Caught)) return
-    this.softReset(false)
-    this.setStage(AppStage.Title, "done")
   }
 
   /** Error → repeat the failed step. */
@@ -706,7 +699,6 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
       this.track(hud.onStartPressed.add(() => this.nextFrame("start", () => this.start())))
       this.track(hud.onAgainPressed.add(() => this.nextFrame("again", () => this.again())))
       this.track(hud.onRescanPressed.add(() => this.nextFrame("rescan", () => this.rescan())))
-      this.track(hud.onDonePressed.add(() => this.nextFrame("done", () => this.finish())))
       this.track(hud.onRetryPressed.add(() => this.nextFrame("retry", () => this.retry())))
       this.track(hud.onSparePressed.add(() => this.nextFrame("use a spare", () => this.useSpare())))
       this.track(hud.onDirectorRequested.add(() => this.nextFrame("director", () => this.director?.toggle())))
@@ -1460,7 +1452,7 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
     if (requestShape) this.ensureShapeForNextRound()
   }
 
-  /** Reset (Director) and Done: everything off and back to a clean Title. */
+  /** Reset (Director): everything off and back to a clean Title. */
   private softReset(cancelBrew: boolean): void {
     this.feedback?.stop()
     this.stopGeiger()
@@ -1696,7 +1688,7 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
     }
   }
 
-  /** A round that showed a payoff has ended (Again, Rescan, Done, Reset): the deck deals the next effect. */
+  /** A round that showed a payoff has ended (Again, Scan, Reset): the deck deals the next effect. */
   private advancePayoffDeck(): void {
     if (!this.payoffShown) return
     this.payoffShown = false

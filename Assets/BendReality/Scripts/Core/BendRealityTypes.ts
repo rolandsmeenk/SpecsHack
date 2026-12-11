@@ -78,7 +78,7 @@ export interface PortalModule {
  * under it, and TilePayoff (the fallback when payoffSlot is empty). Rules (Docs/INTEGRATION.md §11):
  * - play() starts it. Call done() exactly once, by about 5 s after play() (AppController's watchdog stops it at 6 s;
  *   PayoffDeck calls done() itself at 5.5 s). Never call done() synchronously inside play().
- * - After done() the visuals may stay in the room through the Caught card. stop() comes on Again, Done, Reset, the
+ * - After done() the visuals may stay in the room through the Caught card. stop() comes on Again, Scan, Reset, the
  *   Director's Replay payoff and Next effect, and the watchdog.
  * - stop() is idempotent and safe at any moment, mid-play too: cancel every timer and event, destroy everything the
  *   effect made, and never touch asset.model itself (it is the trophy), only copies (PayoffKit.cloneModel).
