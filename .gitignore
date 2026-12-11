@@ -38,3 +38,6 @@ PluginsUserPreferences/
 *.tmp-lsc
 .claude/
 .clad/
+
+# Camera Capture Prototype
+**/spk_debug_key.pem
