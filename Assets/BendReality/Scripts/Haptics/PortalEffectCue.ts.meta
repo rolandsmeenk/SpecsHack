@@ -79,5 +79,5 @@
     - '// @input Asset.AudioTrackAsset audioTrack {"hint":"Audio clip for this cue. Leave empty to disable audio."}'
     - '// @input float audioVolume = 0.6 {"widget":"slider", "min":0, "max":1}'
     - '// @ui {"widget":"separator"}'
-    - '// @input string rumblePattern = "ramp" {"widget":"combobox", "values":[{"label":"Pulse", "value":"pulse"}, {"label":"Double", "value":"double"}, {"label":"Ramp", "value":"ramp"}, {"label":"Heartbeat", "value":"heartbeat"}]}'
+    - '// @input string rumblePattern = "ramp" {"widget":"combobox", "values":[{"label":"Pulse", "value":"pulse"}, {"label":"Double", "value":"double"}, {"label":"Ramp", "value":"ramp"}, {"label":"Heartbeat", "value":"heartbeat"}, {"label":"Portal Rise and Fade", "value":"portal"}]}'
     - '// @input float rumbleIntensity = 65 {"label":"Rumble Intensity (%)", "hint":"Set to zero to disable rumble for this cue.", "widget":"slider", "min":0, "max":100}'

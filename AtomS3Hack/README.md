@@ -36,6 +36,7 @@ With firmware v1.0.14 or later, **Rumble Intensity (%)** and **Rumble Mode** on 
 | `double` | Two equal beats with a pause |
 | `ramp` | Four steps of increasing strength |
 | `heartbeat` | A strong first beat and a softer second beat |
+| `portal` | A continuous 4.7-second rise, impact, and fade for `portalOpeningSound.wav` (v1.0.18 or later) |
 
 The Atom accepts optional `intensity` and `mode` query parameters on either rumble endpoint. For example, `GET /specs-rumble?pulse=1&intensity=70&mode=heartbeat`. The existing command without parameters still uses the default pulse. Other Lens scripts can call `requestRumble(70, "heartbeat")` on `AtomRumbleController` to send a one-off command.
 
@@ -65,11 +66,11 @@ Enable **Use BLE Test** on **Atom Rumble** for direct Bluetooth testing.
 | Payload | `0x01` for the default pulse, or three bytes `[0x01, intensity, mode]` with firmware v1.0.14 or later |
 | Write type | Write with response or write without response (firmware v1.0.11 or later) |
 
-Send the Lens to Specs and wait for `Rumble characteristic ready for writes` in the Lens Studio Logger. For the north test, face within 8° of north, then turn at least 15° away to re-arm the trigger. Enable location and Extended Permissions in the Specs app. In Lens Studio, Bluetooth uses Experimental APIs.
+Send the Lens to Specs and wait for `Rumble characteristic ready for writes` in the Lens Studio Logger. For the standalone north test, turn on **Enable North Heading Test**, face within 8° of north, then turn at least 15° away to re-arm the trigger. Enable location and Extended Permissions in the Specs app. In Lens Studio, Bluetooth uses Experimental APIs.
 
 A test against the Atom uses Write with response by default. To test the other mode, enable **Prefer BLE Write Without Response** and resend the Lens. Confirm receipt in the Atom serial log, which reports the write mode and motor start.
 
-The BLE mode byte is `0` for pulse, `1` for double, `2` for ramp, and `3` for heartbeat. The receiver ignores additional triggers while a pattern is queued or playing. The AtomS3R resumes advertising after disconnect.
+The BLE mode byte is `0` for pulse, `1` for double, `2` for ramp, `3` for heartbeat, and `4` for portal. The receiver ignores additional triggers while a pattern is queued or playing. The AtomS3R resumes advertising after disconnect.
 
 The cyan `BLE RX` badge appears for one second after any write to the trigger characteristic. It confirms the write reached the board, including when the firmware ignores the command or the motor is busy.
 

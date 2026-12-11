@@ -11,7 +11,7 @@
 #include <freertos/queue.h>
 
 namespace {
-constexpr char kFirmwareVersion[] = "v1.0.17";
+constexpr char kFirmwareVersion[] = "v1.0.18";
 constexpr char kDeviceName[] = "AtomS3R Compass";
 constexpr char kServiceUuid[] = "09f23cbd-8ebe-4784-bb6b-ef88bca10341";
 constexpr char kTriggerUuid[] = "09f23cbd-8ebe-4784-bb6b-ef88bca10342";
@@ -41,6 +41,7 @@ struct RumblePattern {
   const char* name;
   const RumbleStep* steps;
   uint8_t stepCount;
+  bool interpolate;
 };
 
 // Keep this order in sync with the BLE mode byte in AtomRumbleController.ts.
@@ -48,9 +49,14 @@ constexpr RumbleStep kPulseSteps[] = {{200, 100}};
 constexpr RumbleStep kDoubleSteps[] = {{100, 100}, {100, 0}, {100, 100}};
 constexpr RumbleStep kRampSteps[] = {{80, 25}, {80, 50}, {80, 75}, {140, 100}};
 constexpr RumbleStep kHeartbeatSteps[] = {{80, 100}, {70, 0}, {120, 60}};
+// Match the rise, opening impact, sustained buzz and fade of portalOpeningSound.wav.
+constexpr RumbleStep kPortalSteps[] = {
+    {80, 0}, {90, 30}, {90, 78}, {65, 100}, {125, 67}, {700, 58},
+    {1400, 54}, {750, 48}, {250, 30}, {250, 18}, {450, 7}, {450, 0}};
 constexpr RumblePattern kPatterns[] = {
-    {"pulse", kPulseSteps, 1}, {"double", kDoubleSteps, 3}, {"ramp", kRampSteps, 4},
-    {"heartbeat", kHeartbeatSteps, 3}};
+    {"pulse", kPulseSteps, 1, false}, {"double", kDoubleSteps, 3, false},
+    {"ramp", kRampSteps, 4, false}, {"heartbeat", kHeartbeatSteps, 3, false},
+    {"portal", kPortalSteps, sizeof(kPortalSteps) / sizeof(kPortalSteps[0]), true}};
 constexpr size_t kPatternCount = sizeof(kPatterns) / sizeof(kPatterns[0]);
 
 struct RumbleRequest {
@@ -339,7 +345,7 @@ esp_err_t queueWifiPulse(httpd_req_t* request, bool requirePulseCommand) {
       }
     }
     if (modeResult != ESP_OK || rumble.mode == kPatternCount) {
-      return httpd_resp_send_err(request, HTTPD_400_BAD_REQUEST, "Mode must be pulse, double, ramp, or heartbeat");
+      return httpd_resp_send_err(request, HTTPD_400_BAD_REQUEST, "Mode must be pulse, double, ramp, heartbeat, or portal");
     }
   }
 
@@ -619,8 +625,15 @@ void toggleRumble() {
   Serial.printf("[Atom Motor] Rumble %s.\n", enabled ? "ON" : "OFF");
 }
 
-void applyRumbleStep() {
-  writeMotor(activeIntensity, activePattern->steps[activeStep].strength);
+void applyRumbleStep(uint32_t elapsed) {
+  const RumbleStep& step = activePattern->steps[activeStep];
+  int strength = step.strength;
+  if (activePattern->interpolate) {
+    const int previous = activeStep == 0 ? 0 : activePattern->steps[activeStep - 1].strength;
+    const int timeInStep = elapsed - (stepEndMs - step.durationMs);
+    strength = previous + (strength - previous) * timeInStep / step.durationMs;
+  }
+  writeMotor(activeIntensity, strength);
 }
 
 void updateHeartbeat() {
@@ -682,17 +695,18 @@ void startRumble(const RumbleRequest& request, uint32_t now) {
   activeStep = 0;
   rumbleStart = now;
   stepEndMs = activePattern->steps[0].durationMs;
-  applyRumbleStep();
+  applyRumbleStep(0);
   Serial.printf("[Atom Motor] t=%lums Rumble started via %s (%s at %u%% intensity).\n",
                 millis(), request.source, activePattern->name, static_cast<unsigned>(activeIntensity));
 }
 
 void updateMotor(uint32_t now) {
-  if (!activePattern || now - rumbleStart < stepEndMs) {
+  if (!activePattern) {
     return;
   }
   const uint32_t elapsed = now - rumbleStart;
-  do {
+  const bool stepChanged = elapsed >= stepEndMs;
+  while (elapsed >= stepEndMs) {
     ++activeStep;
     if (activeStep == activePattern->stepCount) {
       ledcWrite(kMotorChannel, 0);
@@ -703,8 +717,10 @@ void updateMotor(uint32_t now) {
       return;
     }
     stepEndMs += activePattern->steps[activeStep].durationMs;
-  } while (elapsed >= stepEndMs);
-  applyRumbleStep();
+  }
+  if (stepChanged || activePattern->interpolate) {
+    applyRumbleStep(elapsed);
+  }
 }
 
 void drawScreen() {

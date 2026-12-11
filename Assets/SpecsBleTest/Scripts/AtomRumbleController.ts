@@ -2,8 +2,6 @@ import Event from "InteractionKit.lspkg/Utils/Event";
 import { DirectionCueFinder, PreviewTargetFound } from "../../BendReality/Scripts/Haptics/DirectionCueFinder";
 import { WifiHeartbeat } from "./WifiHeartbeat";
 
-require("LensStudio:RawLocationModule");
-
 const phoneTestName = "SpecsBLE";
 const serviceUuid = "09f23cbd-8ebe-4784-bb6b-ef88bca10341";
 const characteristicUuid = "09f23cbd-8ebe-4784-bb6b-ef88bca10342";
@@ -11,10 +9,11 @@ const defaultRumbleIntensity = 50;
 const defaultHeartbeatAudioDelayMs = 140;
 const defaultPreviewGazeHold = 2;
 // Match the Atom's pattern order when putting a mode into the BLE payload.
-const rumbleModes = ["pulse", "double", "ramp", "heartbeat"];
+const rumbleModes = ["pulse", "double", "ramp", "heartbeat", "portal"];
 const enterNorthDegrees = 8;
 const leaveNorthDegrees = 15;
 const pulseCooldownSeconds = 0.55;
+const portalRumbleSeconds = 4.7;
 const defaultEventWaitSeconds = 0.85;
 const reconnectDelaySeconds = 3;
 const scanTimeoutSeconds = 12;
@@ -55,6 +54,11 @@ export class AtomRumbleController extends BaseScriptComponent {
     useBleTest: boolean = false;
 
     @input
+    @label("Enable North Heading Test")
+    @hint("Enable the standalone north-heading rumble on Specs. Keep off during the game hunt.")
+    enableNorthHeadingTest: boolean = false;
+
+    @input
     @label("Prefer BLE Write Without Response")
     @hint("Enable for the second BLE test when the Atom advertises both write modes.")
     preferBleWriteWithoutResponse: boolean = false;
@@ -73,7 +77,7 @@ export class AtomRumbleController extends BaseScriptComponent {
 
     @input
     @label("Rumble Mode")
-    @hint("Pattern for the north trigger: pulse, double, ramp, or heartbeat.")
+    @hint("Pattern for the north trigger: pulse, double, ramp, heartbeat, or portal.")
     rumbleMode: string = "pulse";
 
     @input
@@ -235,7 +239,7 @@ export class AtomRumbleController extends BaseScriptComponent {
             print(`[North Haptics] Wi-Fi rumble configured for ${this.wifiRumbleUrl}.`);
         }
 
-        if (!isPreview && !this.directionCuesOwnRumble) {
+        if (!isPreview && this.enableNorthHeadingTest && !this.directionCuesOwnRumble) {
             this.startHeadingUpdates();
         }
         this.readyForRumble = true;
@@ -244,6 +248,7 @@ export class AtomRumbleController extends BaseScriptComponent {
 
     private startHeadingUpdates(): void {
         try {
+            require("LensStudio:RawLocationModule");
             this.locationService = GeoLocation.createLocationService();
             this.locationService.accuracy = GeoLocationAccuracy.Navigation;
             this.headingRegistration = this.locationService.onNorthAlignedOrientationUpdate.add(
@@ -446,14 +451,24 @@ export class AtomRumbleController extends BaseScriptComponent {
         }
     }
 
-    /** Begin discovery for a fixed world-space direction supplied by the experience controller. */
-    setDirectionCue(worldDirection: vec3): boolean {
-        if (!this.directionCueFinder.setTargetDirection(worldDirection)) {
+    /** Start or retarget the search for an instantiated model. The model may stay hidden. */
+    beginObjectSearch(model: SceneObject | null | undefined, worldDirection: vec3): boolean {
+        if (!this.directionCueFinder.beginObjectSearch(model, worldDirection)) {
             return false;
         }
         this.directionCuesOwnRumble = true;
         this.headingStartupTimeout.cancel();
         return true;
+    }
+
+    /** Update the bearing after the experience controller has supplied a ready model. */
+    setDirectionCue(worldDirection: vec3): boolean {
+        return this.directionCueFinder.setTargetDirection(worldDirection);
+    }
+
+    /** Commit a wall arrival for the active model once, and stop discovery. */
+    confirmObjectFound(model: SceneObject | null | undefined): boolean {
+        return this.directionCueFinder.confirmObjectFound(model);
     }
 
     /** Stop discovery after the wall reveal or when the search is cancelled. */
@@ -502,7 +517,7 @@ export class AtomRumbleController extends BaseScriptComponent {
         }
         const mode = rumbleModes.indexOf(typeof pattern === "string" ? pattern.trim().toLowerCase() : "");
         if (mode < 0) {
-            print("[North Haptics] Rumble mode must be pulse, double, ramp, or heartbeat.");
+            print("[North Haptics] Rumble mode must be pulse, double, ramp, heartbeat, or portal.");
             return false;
         }
         if (this.getScaledRumbleIntensity(intensity) === 0) {
@@ -563,20 +578,27 @@ export class AtomRumbleController extends BaseScriptComponent {
         this.eventWriting = !isDirectionHeartbeat;
         const commandStartedAt = getTime();
         const useLegacyCommand = intensity === defaultRumbleIntensity && mode === 0;
+        let sentPattern = rumbleModes[mode];
         let accepted = false;
         try {
             if (this.wifiRumbleUrl && this.internetModule) {
                 const url = useLegacyCommand ? this.wifiRumbleUrl
-                    : `${this.wifiRumbleUrl}&intensity=${intensity}&mode=${rumbleModes[mode]}`;
+                    : `${this.wifiRumbleUrl}&intensity=${intensity}&mode=${sentPattern}`;
                 const startedAt = getTime();
                 print(`[North Haptics] GET ${url} (${source}).`);
                 try {
                     const request = new Request(url, { method: "GET" });
-                    const response = await this.internetModule.fetch(request);
+                    let response = await this.internetModule.fetch(request);
+                    if (sentPattern === "portal" && response.status === 400 && (await response.text()).includes("Mode must be")) {
+                        print("[North Haptics] Atom needs firmware v1.0.18 for portal rumble. Using a short ramp.");
+                        sentPattern = "ramp";
+                        const fallbackUrl = `${this.wifiRumbleUrl}&intensity=${intensity}&mode=${sentPattern}`;
+                        response = await this.internetModule.fetch(new Request(fallbackUrl, { method: "GET" }));
+                    }
                     const elapsedMs = Math.round((getTime() - startedAt) * 1000);
                     if (response.status === 202) {
                         accepted = true;
-                        print(`[North Haptics] Atom queued the Wi-Fi rumble command (${rumbleModes[mode]} at ${intensity}%) in ${elapsedMs} ms.`);
+                        print(`[North Haptics] Atom queued the Wi-Fi rumble command (${sentPattern} at ${intensity}%) in ${elapsedMs} ms.`);
                     } else {
                         const body = await response.text().catch(() => "");
                         print(`[North Haptics] Rumble request returned HTTP ${response.status} after ${elapsedMs} ms. ${body.trim().slice(0, 160)}`);
@@ -591,7 +613,8 @@ export class AtomRumbleController extends BaseScriptComponent {
         } finally {
             // Direction cues have their own beat schedule. Network latency should not add to it.
             this.oneShotRumbleFailed = !accepted;
-            this.nextPulseAt = (isDirectionHeartbeat ? commandStartedAt : getTime()) + pulseCooldownSeconds;
+            const cooldown = accepted && sentPattern === "portal" ? portalRumbleSeconds : pulseCooldownSeconds;
+            this.nextPulseAt = (isDirectionHeartbeat ? commandStartedAt : getTime()) + cooldown;
             if (!isDirectionHeartbeat && accepted) {
                 this.eventPriorityUntil = this.nextPulseAt;
             }

@@ -61,22 +61,46 @@ capture is finished (capture first, then switch BLE on before `Generating`).
 
 ## Portal reveal effects
 
-Open the **Portal Reveal Effects** prefab to edit the shared composition, or edit its scene instance to try a variation. The starter cues use a blue expanding ring, a sweep, and a ramp rumble, followed by a gold ring, a chime, and a double rumble.
+Open the **Portal Reveal Effects** prefab to edit the shared composition, or edit its scene instance to try a variation. **Opening** plays a blue expanding ring and continuous rumble that rises into the impact and fades with the buzz. **Opening Sound** plays `portalOpeningSound.wav` 0.12 s later to give the motor a head start. Atom firmware v1.0.18 runs the 4.7-second motor envelope locally. Older Wi-Fi firmware plays a short ramp.
 
 Each enabled child with a **PortalEffectCue** can:
 
 - Start at its own time in seconds. Duplicate a child to add beats or offset a single track.
 - Play an expanding ring or a visual prefab. Adjust duration, start and end scale, and offset along the portal normal. The default ring also exposes its radius and color. Set visual duration to zero to skip it.
-- Play an audio clip at its own volume. Clear the track to skip audio.
-- Trigger an Atom `pulse`, `double`, `ramp`, or `heartbeat` at 0–100% intensity. Zero skips the tactile cue. The player's rumble grace period allows a short wait when the sender is busy.
+- Play an audio clip at its own volume. Adjust **Start Time (s)** on **Opening Sound** to tune the audio offset. Clear the track to skip audio.
+- Trigger an Atom `pulse`, `double`, `ramp`, `heartbeat`, or `portal` at 0–100% intensity. Zero skips the tactile cue. The player's rumble grace period allows a short wait when the sender is busy.
 
 In Interactive Preview, look at the gold sphere for two seconds to reveal the portal. The sphere disappears, the discovery heartbeat stops, and the effect plays at the sphere's position. **Preview Gaze Hold (s)** on **Atom Rumble** controls the hold duration. Assign **Preview Cue** on the player to audition one child at time zero. **Preview Atom Rumble** controls physical rumble. Reset Preview to restore the sphere.
 
-When the experience controller confirms the reveal, it should stop discovery and play the effect at the final wall pose. The pose's local +Z axis faces into the room.
+## Integrate the object-gated search
+
+On `harry/game-loop`, `AppController.join()` emits `onAssetReady` when it has built the finished `Asset`. Use `asset.model` as the search gate even though the model is disabled until the portal shows it. `GuidedObjectScan` photo submission and `MeshyUploadTest.onShapeLoaded` happen earlier in this pipeline.
+
+1. Bring the **Atom Rumble** controller and **Portal Reveal Effects** prefab into the game scene. Set the prefab's **Rumble Sender** to the controller, then expose both as component inputs on `AppController`. The imports from `Scripts/Core/AppController.ts` are `../../../SpecsBleTest/Scripts/AtomRumbleController` and `../Haptics/PortalRevealEffects`. Turn off **Preview Direction Cues** in the game scene and leave **Enable North Heading Test** off. The rumble branch's standalone Preview still uses its gold sphere as the stand-in model.
+2. In `enterSignal()`, start the existing Geiger detector after the asset is ready. Feed its `currentAim.position` to the rumble controller as a direction from `brHeadPose().position`. Refresh that bearing during `Signal` and `Hunt` so it follows the Geiger aim when the detector snaps to a wall. Keep the model hidden under `BR_ModelRoot` until the portal shows it. Leave `simulateReady` off. Set the Geiger's `volume` to `0`, turn off `playPortalSound`, and leave `hapticMirror` empty when using these feedback cues.
 
 ```ts
-rumbleSender.clearDirectionCue();
-portalEffects.playAt(wallPosition, wallRotation);
+const model = this.currentAsset?.model;
+const aim = this.geiger?.currentAim;
+if (model && aim) {
+    this.atomRumble?.beginObjectSearch(model, aim.position.sub(brHeadPose().position));
+}
+```
+
+Calling `beginObjectSearch` again with the same model updates the bearing without restarting the heartbeat. Missing or destroyed models cannot start a search. Destroying the active model stops it. Call `clearDirectionCue()` when a run is cancelled, reset, or leaves the hunt without finding the object.
+
+3. Use `GeigerCounter.onArrived` through `AppController.arrive()` as the wall confirmation. After the round and stage guards, validate the model before advancing to `Portal`. `confirmObjectFound` accepts the active live model once and stops the heartbeat. If the Director opens the portal directly as a rehearsal bypass, check the current model and call `clearDirectionCue()` before advancing.
+
+```ts
+const model = this.currentAsset?.model;
+if (!model || isNull(model)) return;
+if (this.atomRumble && !this.atomRumble.confirmObjectFound(model)) return;
+```
+
+4. In `enterPortal()`, after validating `lastHit` and `currentAsset`, call `playFeedbackAt` once with the same wall pose used by the portal team. This plays the authored audio and rumble. The existing `PortalModule.open(hit, asset, done)` handles the visuals and model reveal. `playAt()` and the standalone sphere preview also play the authored preview visuals.
+
+```ts
+this.portalFeedback?.playFeedbackAt(hit.position, quat.lookAt(hit.normal, vec3.up()));
 ```
 
 Keep placement, generation, and reveal state in the experience controller. The effects player owns timing and playback, and shares the existing Atom sender for haptic writes. An accepted event gets the next motor slot ahead of the discovery heartbeat. The audio and visuals run on the authored schedule while the single motor serializes commands. Tune **Heartbeat Audio Delay (ms)** on **Atom Rumble** to give the motor a head start during discovery. **Master Rumble Scale (%)** on the same component scales every Atom effect. At 10%, a cue authored at 65% sends 7% to the motor. At 0%, audio and visuals still play.

@@ -3,7 +3,6 @@ import type { HeartbeatAudioClock, HeartbeatClock } from "../../../SpecsBleTest/
 import { createDirectionPreviewSphere, PreviewSphereAssets, PreviewTargetSphere } from "./DirectionPreviewSphere";
 
 const degreesPerRadian = 180 / Math.PI;
-const previewBearingOffset = 55;
 const enterCueDegrees = 40;
 const exitCueDegrees = 45;
 const fastestHeartbeatSeconds = 0.62;
@@ -14,6 +13,7 @@ export type PreviewTargetFound = { position: vec3; rotation: quat };
 type PreviewGaze = { holdSeconds: number; onFound: (target: PreviewTargetFound) => void };
 
 export class DirectionCueFinder {
+    private targetObject?: SceneObject;
     private targetYaw?: number;
     private pendingPreviewBearing = false;
     private previewAssets?: PreviewSphereAssets;
@@ -38,31 +38,60 @@ export class DirectionCueFinder {
     ) {}
 
     startPreviewDemo(mesh: RenderMesh | undefined, material: Material | undefined, gaze: PreviewGaze): void {
-        this.pendingPreviewBearing = this.targetYaw === undefined;
-        this.previewGaze = gaze;
-        if (mesh && material) {
-            this.previewAssets = { mesh, material };
+        if (this.targetObject) {
+            return;
         }
+        if (!mesh || !material) {
+            print("[Direction Cues] Assign the Preview sphere mesh and material to try the hunt.");
+            return;
+        }
+        this.previewGaze = gaze;
+        this.previewAssets = { mesh, material };
+        this.pendingPreviewBearing = true;
     }
 
-    /** The vector is a fixed world-space bearing. Its height and length do not affect the cue. */
-    setTargetDirection(worldDirection: vec3): boolean {
+    /** A hidden model still counts as ready. The bearing comes from the current hunt target. */
+    beginObjectSearch(model: SceneObject | null | undefined, worldDirection: vec3): boolean {
+        if (!model || isNull(model)) {
+            return false;
+        }
         const yaw = this.getYaw(worldDirection);
         if (yaw === undefined) {
             return false;
         }
-        this.pendingPreviewBearing = false;
-        this.removePreviewSphere();
-        this.pendingAudio = undefined;
+        if (this.targetObject !== model || this.previewSphere) {
+            this.clearTarget();
+            this.targetObject = model;
+        }
         this.targetYaw = yaw;
+        return true;
+    }
+
+    /** Update the world-space bearing of an active game search. */
+    setTargetDirection(worldDirection: vec3): boolean {
+        const yaw = this.getYaw(worldDirection);
+        if (!this.hasLiveTarget() || this.previewSphere || yaw === undefined) {
+            return false;
+        }
+        this.targetYaw = yaw;
+        return true;
+    }
+
+    confirmObjectFound(model: SceneObject | null | undefined): boolean {
+        if (!this.hasLiveTarget() || this.targetObject !== model) {
+            return false;
+        }
+        this.clearTarget();
         return true;
     }
 
     clearTarget(): void {
         this.pendingPreviewBearing = false;
         this.removePreviewSphere();
+        this.targetObject = undefined;
         this.targetYaw = undefined;
         this.inCueRange = false;
+        this.lastHeartbeatAt = -Infinity;
         this.pause();
     }
 
@@ -86,8 +115,19 @@ export class DirectionCueFinder {
         this.gazeStartedAt = undefined;
     }
 
+    private hasLiveTarget(): boolean {
+        if (!this.targetObject) {
+            return false;
+        }
+        if (isNull(this.targetObject)) {
+            this.clearTarget();
+            return false;
+        }
+        return true;
+    }
+
     update(now: number): void {
-        if (this.targetYaw === undefined && !this.pendingPreviewBearing && !this.previewSphere) {
+        if (!this.hasLiveTarget() && !this.pendingPreviewBearing) {
             return;
         }
 
@@ -105,14 +145,11 @@ export class DirectionCueFinder {
             if (this.previewAssets) {
                 try {
                     this.previewSphere = createDirectionPreviewSphere(this.host, camera, headYaw, this.previewAssets);
+                    this.targetObject = this.previewSphere.object;
                     print("[Direction Cues] Drag the gold sphere to change the bearing. Look at it to reveal the portal.");
                 } catch (error) {
                     print(`[Direction Cues] Could not create the draggable target: ${String(error)}`);
                 }
-            }
-            if (!this.previewSphere) {
-                this.targetYaw = headYaw + previewBearingOffset;
-                print("[Direction Cues] Heartbeat demo ready. Turn right from the starting view to find the test bearing.");
             }
         }
         if (this.previewSphere) {
@@ -205,7 +242,9 @@ export class DirectionCueFinder {
         const normal = offset.normalize().uniformScale(-1);
         const up = Math.abs(normal.y) > 0.99 ? new vec3(0, 0, 1) : vec3.up();
         const rotation = quat.lookAt(normal, up);
-        this.clearTarget();
+        if (!this.confirmObjectFound(sphere.object)) {
+            return false;
+        }
         print("[Direction Cues] Preview target found. Heartbeat stopped.");
         gaze.onFound({ position, rotation });
         return true;

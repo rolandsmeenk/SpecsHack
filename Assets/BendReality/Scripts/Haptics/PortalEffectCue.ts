@@ -54,6 +54,7 @@ export class PortalEffectCue extends BaseScriptComponent {
         new ComboBoxItem("Double", "double"),
         new ComboBoxItem("Ramp", "ramp"),
         new ComboBoxItem("Heartbeat", "heartbeat"),
+        new ComboBoxItem("Portal Rise and Fade", "portal"),
     ]))
     rumblePattern: string = "ramp";
 

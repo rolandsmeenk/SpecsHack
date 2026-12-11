@@ -45,6 +45,7 @@ export class PortalRevealEffects extends BaseScriptComponent {
     private rumbles: ScheduledRumble[] = [];
     private visuals: CueVisual[] = [];
     private audio: CueAudio[] = [];
+    private playVisuals = true;
     private unsubscribePreviewTarget?: () => void;
 
     onAwake(): void {
@@ -74,6 +75,11 @@ export class PortalRevealEffects extends BaseScriptComponent {
         this.start(worldPosition, worldRotation);
     }
 
+    /** Play the reveal sound and rumble alongside the game's portal effect. */
+    playFeedbackAt(worldPosition: vec3, worldRotation: quat): void {
+        this.start(worldPosition, worldRotation, undefined, false);
+    }
+
     stop(): void {
         if (!isNull(this.rumbleSender)) {
             this.rumbleSender?.cancelPendingRumble(this);
@@ -92,8 +98,9 @@ export class PortalRevealEffects extends BaseScriptComponent {
         this.audio = [];
     }
 
-    private start(position: vec3, rotation: quat, audition?: PortalEffectCue): void {
+    private start(position: vec3, rotation: quat, audition?: PortalEffectCue, playVisuals = true): void {
         this.stop();
+        this.playVisuals = playVisuals;
         this.scheduled = audition ? [{ cue: audition, at: 0 }] : this.readCues();
         if (this.scheduled.length === 0) {
             print("[Portal Effects] Add an enabled PortalEffectCue to a child of the player.");
@@ -148,7 +155,7 @@ export class PortalRevealEffects extends BaseScriptComponent {
 
     private playCue(root: SceneObject, cue: PortalEffectCue, elapsed: number): void {
         const name = cue.sceneObject.name;
-        if (cue.visualDuration > 0 && (cue.visualPrefab || this.ringMaterial)) {
+        if (this.playVisuals && cue.visualDuration > 0 && (cue.visualPrefab || this.ringMaterial)) {
             this.startVisual(root, cue, name, elapsed);
         }
         if (cue.audioTrack && cue.audioVolume > 0) {

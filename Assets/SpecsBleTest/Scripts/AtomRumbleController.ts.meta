@@ -31,6 +31,7 @@
   ScriptInputsHidden:
     atomWifiIp: false
     bluetoothModule: false
+    enableNorthHeadingTest: false
     heartbeatAudioDelayMs: false
     masterRumbleScale: false
     preferBleWriteWithoutResponse: false
@@ -54,6 +55,7 @@
     - bluetoothModule: !<reference.BluetoothCentralModule> 00000000-0000-0000-0000-000000000000
       atomWifiIp: ""
       useBleTest: false
+      enableNorthHeadingTest: false
       preferBleWriteWithoutResponse: false
       rumbleIntensity: !<float> 0.000000
       masterRumbleScale: !<float> 100.000000
@@ -71,10 +73,11 @@
     - // @input Asset.BluetoothCentralModule bluetoothModule
     - "// @input string atomWifiIp {\"label\":\"Atom Wi-Fi IP\", \"hint\":\"Enter the Atom's IPv4 address from the serial monitor.\"}"
     - '// @input bool useBleTest {"label":"Use BLE Test", "hint":"Enable only for direct Bluetooth testing."}'
+    - '// @input bool enableNorthHeadingTest {"label":"Enable North Heading Test", "hint":"Enable the standalone north-heading rumble on Specs. Keep off during the game hunt."}'
     - '// @input bool preferBleWriteWithoutResponse {"label":"Prefer BLE Write Without Response", "hint":"Enable for the second BLE test when the Atom advertises both write modes."}'
     - '// @input float rumbleIntensity = 50 {"label":"Rumble Intensity (%)", "hint":"Enter a percentage from 0 to 100. Use 70 for a motor test. At 0, the motor stays quiet.", "widget":"slider", "min":0, "max":100}'
     - "// @input float masterRumbleScale = 100 {\"label\":\"Master Rumble Scale (%)\", \"hint\":\"Multiply every Atom rumble by this percentage. 0 mutes the motor. 100 uses each effect's authored intensity.\", \"widget\":\"slider\", \"min\":0, \"max\":100}"
-    - '// @input string rumbleMode = "pulse" {"label":"Rumble Mode", "hint":"Pattern for the north trigger: pulse, double, ramp, or heartbeat."}'
+    - '// @input string rumbleMode = "pulse" {"label":"Rumble Mode", "hint":"Pattern for the north trigger: pulse, double, ramp, heartbeat, or portal."}'
     - '// @input float heartbeatAudioDelayMs = 140 {"label":"Heartbeat Audio Delay (ms)", "hint":"Delay the discovery heartbeat audio after the tactile beat starts, giving the motor time to ramp up.", "widget":"slider", "min":0, "max":400}'
     - '// @input bool previewDirectionCues = true {"label":"Preview Direction Cues", "hint":"Show the draggable heartbeat target sphere in Interactive Preview."}'
     - '// @input float previewGazeHold = 2 {"label":"Preview Gaze Hold (s)", "hint":"How long to look at the placeholder sphere before revealing the portal in Preview.", "widget":"slider", "min":0.25, "max":3}'
