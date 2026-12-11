@@ -37,13 +37,18 @@ const MODEL_ENTER_LEAD_SECONDS = 0.12
 const ANGLE_HOLD_SECONDS = 0.32
 const FULL_TURN = 2 * Math.PI
 const QUARTER_TURN = Math.PI / 2
-const PHOTO_SIZE = 9.5
+/** Review photos: one row of four squares (the shots are square crops), in turn order, across the panel. */
+const PHOTO_SIZE = 8.4
+const PHOTO_GAP = 0.8
 const PANEL_WIDTH = 36
 const INSTRUCTIONS_HEIGHT = 3.5
 const CONTROL_HEIGHT = 4
 const SCAN_HEIGHT = 2 + INSTRUCTIONS_HEIGHT + CONTROL_HEIGHT + 1.2
-const PHOTO_ROW_HEIGHT = PHOTO_SIZE + CONTROL_HEIGHT + 0.6
-const GALLERY_HEIGHT = PHOTO_ROW_HEIGHT * 2 + 0.6
+/** Retake under each photo: smaller than the panel's main pair (Use photos / Start over). */
+const RETAKE_HEIGHT = 2.8
+const RETAKE_TEXT_SIZE = 32
+const PHOTO_ROW_HEIGHT = PHOTO_SIZE + RETAKE_HEIGHT + 0.6
+const GALLERY_HEIGHT = PHOTO_ROW_HEIGHT + 0.6
 const REVIEW_HEIGHT = SCAN_HEIGHT + GALLERY_HEIGHT + 0.6
 const PANEL_DISTANCE = 80
 // While capturing, the panel's top edge sits this far under the gaze (at PANEL_DISTANCE): just below the
@@ -53,6 +58,8 @@ const PANEL_TOP_BELOW_GAZE = 12
 /** After Capture: this long holding still (your hand drops out of the shot), then the shutter. */
 const COUNTDOWN_SECONDS = 2
 const VIEWFINDER_DISTANCE = 65
+/** The turn cube eases after the gaze at this rate (1/s), so head tremor doesn't shake it. The shot aims along the gaze. */
+const VIEWFINDER_FOLLOW_RATE = 6
 const FACE_WINDOW = Math.cos(18 * Math.PI / 180)
 const FRAME_WINDOW = Math.cos(12 * Math.PI / 180)
 /** A cube's corner distance from its centre, per unit of side. */
@@ -95,6 +102,8 @@ export class GuidedObjectScan extends BaseScriptComponent {
   private current = 0
   private walkAnchor?: WalkAnchor
   private sample?: Pose
+  /** The eased head pose the turn cube follows (undefined while it's hidden: it snaps into place when shown). */
+  private viewPose?: Pose
   private steadySince = 0
   private turnStart = 0
   private yaw = 0
@@ -255,27 +264,24 @@ export class GuidedObjectScan extends BaseScriptComponent {
 
   private buildGallery(parent: SceneObject): void {
     this.gallery = this.slot(parent, "Photo review", PANEL_WIDTH, GALLERY_HEIGHT)
-    const grid = this.layout(this.gallery, PANEL_WIDTH, GALLERY_HEIGHT, FlexDirection.Column)
-    for (let index = 0; index < VIEW_ORDER.length; index += 2) {
-      const row = this.slot(this.gallery, "Photo row", PANEL_WIDTH, PHOTO_ROW_HEIGHT)
-      const columns = this.layout(row, PANEL_WIDTH, PHOTO_ROW_HEIGHT, FlexDirection.Row)
-      VIEW_ORDER.slice(index, index + 2).forEach((view, column) => {
-        const tile = this.slot(row, view + " photo tile", 14, PHOTO_ROW_HEIGHT)
-        const content = this.layout(tile, 14, PHOTO_ROW_HEIGHT, FlexDirection.Column)
-        const surface = this.slot(tile, view + " photo", PHOTO_SIZE, PHOTO_SIZE)
-        surface.getTransform().setLocalScale(new vec3(PHOTO_SIZE, PHOTO_SIZE, 1))
-        const image = surface.createComponent("Component.Image")
-        image.mainMaterial = IMAGE_MATERIAL_ASSET.clone()
-        image.stretchMode = StretchMode.Fit
-        image.renderOrder = BR_RENDER_ORDER.image
-        this.galleryImages.push(image)
-        const retake = this.button(tile, "Retake " + view, () => this.retake(index + column), "Secondary")
-        retake.label.text = this.photoLabel(index + column) + " · Retake"
-        content.refreshChildren()
-      })
-      columns.refreshChildren()
-    }
-    grid.refreshChildren()
+    // One row, so the review stays short enough to sit under the step tag and above the display's bottom edge.
+    const row = this.layout(this.gallery, PANEL_WIDTH, GALLERY_HEIGHT, FlexDirection.Row)
+    row.columnGap = PHOTO_GAP
+    VIEW_ORDER.forEach((view, index) => {
+      const tile = this.slot(this.gallery, view + " photo tile", PHOTO_SIZE, PHOTO_ROW_HEIGHT)
+      const content = this.layout(tile, PHOTO_SIZE, PHOTO_ROW_HEIGHT, FlexDirection.Column)
+      const surface = this.slot(tile, view + " photo", PHOTO_SIZE, PHOTO_SIZE)
+      surface.getTransform().setLocalScale(new vec3(PHOTO_SIZE, PHOTO_SIZE, 1))
+      const image = surface.createComponent("Component.Image")
+      image.mainMaterial = IMAGE_MATERIAL_ASSET.clone()
+      image.stretchMode = StretchMode.Fit
+      image.renderOrder = BR_RENDER_ORDER.image
+      this.galleryImages.push(image)
+      brButton(tile, "Retake", () => this.retake(index), "Secondary", PHOTO_SIZE - 0.4,
+        {height: RETAKE_HEIGHT, textSize: RETAKE_TEXT_SIZE})
+      content.refreshChildren()
+    })
+    row.refreshChildren()
   }
 
   private showGallery(visible: boolean): void {
@@ -344,7 +350,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
     this.countdown.enabled = false
     this.showGallery(false)
     this.progress.text = "Scan an object"
-    this.status.text = "Choose how to take four photos."
+    this.status.text = ""
     this.controls("Walk around", "Turn object")
   }
 
@@ -551,6 +557,16 @@ export class GuidedObjectScan extends BaseScriptComponent {
     }
     this.countdown.enabled = countdown > 0
     this.updateViewfinder(pose)
+    this.collapseEmptyStatus()
+  }
+
+  /** No subheadings: an empty instruction line takes no room, so the title sits right above the buttons. */
+  private collapseEmptyStatus(): void {
+    const line = this.status.getSceneObject()
+    const show = this.status.text !== ""
+    if (line.enabled === show) return
+    line.enabled = show
+    this.panelLayout.refreshChildren()
   }
 
   /**
@@ -617,26 +633,53 @@ export class GuidedObjectScan extends BaseScriptComponent {
   private updateViewfinder(pose: Pose): void {
     if (this.finishedCapturing()) {
       this.viewfinder.hide()
+      this.viewPose = undefined
       return
     }
     const anchored = this.mode === "walk" ? this.walkAnchor : undefined
+    // The walk cube stands still in the world; the turn cube floats on the gaze, eased so it doesn't jitter.
+    const view = anchored ? pose : this.easedPose(pose)
     const target = anchored?.center
-      ?? pose.position.add(pose.forward.uniformScale(VIEWFINDER_DISTANCE))
-    const towardViewer = pose.position.sub(target)
-    if (towardViewer.dot(pose.forward) >= 0 || towardViewer.length < 15) {
+      ?? view.position.add(view.forward.uniformScale(VIEWFINDER_DISTANCE))
+    const towardViewer = view.position.sub(target)
+    if (towardViewer.dot(view.forward) >= 0 || towardViewer.length < 15) {
       this.viewfinder.hide()
+      this.viewPose = undefined
       this.countdown.enabled = false
       return
     }
-    this.viewfinder.show(target, pose, this.yaw, anchored && {
+    this.viewfinder.show(target, view, this.yaw, anchored && {
       rotation: anchored.rotation, size: anchored.size, side: this.current,
     })
     if (this.countdown.enabled) {
       const transform = this.countdown.getSceneObject().getTransform()
       transform.setWorldPosition(target)
-      transform.setWorldRotation(quat.lookAt(pose.forward.uniformScale(-1), pose.up))
+      transform.setWorldRotation(quat.lookAt(view.forward.uniformScale(-1), view.up))
       transform.setWorldScale(vec3.one().uniformScale(towardViewer.length / VIEWFINDER_DISTANCE))
     }
+  }
+
+  /**
+   * The head pose, eased (frame-rate independent): the turn cube trails the gaze by about 1/VIEWFINDER_FOLLOW_RATE s,
+   * so small head tremor no longer shakes it. Held still for the shot, it settles back onto the gaze line, which is
+   * what the crop aims along.
+   */
+  private easedPose(pose: Pose): Pose {
+    const last = this.viewPose
+    if (!last) {
+      this.viewPose = pose
+      return pose
+    }
+    const blend = 1 - Math.exp(-VIEWFINDER_FOLLOW_RATE * Math.min(0.1, getDeltaTime()))
+    const ease = (from: vec3, to: vec3): vec3 => vec3.lerp(from, to, blend)
+    const eased: Pose = {
+      position: ease(last.position, pose.position),
+      forward: ease(last.forward, pose.forward).normalize(),
+      up: ease(last.up, pose.up).normalize(),
+      right: ease(last.right, pose.right).normalize(),
+    }
+    this.viewPose = eased
+    return eased
   }
 
   private walkPosition(pose: Pose): WalkPosition {
@@ -698,7 +741,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
     this.stopCamera()
     this.stopDepth()
     this.progress.text = "Review four photos"
-    this.status.text = "Check each photo before confirming."
+    this.status.text = ""
     this.showGallery(true)
     this.controls("Use photos", "Start over")
     print("[GuidedScan] Review ready with four views")
@@ -724,7 +767,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
     this.state = "confirmed"
     this.showGallery(false)
     this.progress.text = "Four photos confirmed"
-    this.status.text = "Ready to brew the shape."
+    this.status.text = ""
     this.controls("Brew it", "Review again")
     print("[GuidedScan] Four photos confirmed")
   }
@@ -763,7 +806,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
     if (completed) this.photos = []
     else this.feedback?.play("error")
     this.state = completed ? "done" : "confirmed"
-    this.status.text = completed ? "Scan again for a new shape." : "Didn't send. Try again."
+    this.status.text = completed ? "" : "Didn't send. Try again."
     this.controls(completed ? "New scan" : "Brew it", completed ? "" : "Review again")
   }
 

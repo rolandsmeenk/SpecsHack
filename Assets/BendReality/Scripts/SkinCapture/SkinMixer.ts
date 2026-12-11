@@ -2,9 +2,13 @@
  * SkinMixer: turns the two textures SkinGrab collected into one skin. CPU, one-off (a 512² mix is roughly 262k
  * pixels, tens of milliseconds).
  *
- * A and B are mixed through a mask (checker, diagonal stripes or soft blobs) inside one tile, and the tile is laid out
- * mirrored 2×2 (as is, flipped across, flipped down, flipped both). Opposite edges then always match, so the result
- * repeats with no seams: ready for SkinPreview's triplanar tiling, the Meshy PNG upload and wall tiling. Give the
+ * Organic mixes (picked at random by default): camouflage (three-tone blotches), marble (swirled veins of both) and
+ * patches (B creeping over A in ragged patches). Their masks come from noise that wraps at the edges, built at the
+ * full size with no mirroring, and the edges are then cross-faded (TilePixels.blendWrapEdges), so the skin repeats
+ * with no seams and no kaleidoscope.
+ * Geometric mixes (checker, diagonal stripes, soft blobs; stripes is also in the random pick): the mask is made inside
+ * one tile and laid out mirrored 2×2 (as is, flipped across, flipped down, flipped both), so opposite edges match.
+ * Either way the result is ready for SkinPreview's triplanar tiling, the Meshy PNG upload and wall tiling. Give the
  * material that shows it a Repeat sampler.
  *
  * Inputs can be any Texture: SkinGrab's slots are CPU-readable ProceduralTextures already; anything else (a GPU-only
@@ -16,8 +20,13 @@
  * out for a fresh random one; getLastMix() says which seed was used, so the Director can pin it.
  */
 
-export type MixPattern = "checker" | "stripes" | "blobs"
-export const MIX_PATTERNS: MixPattern[] = ["checker", "stripes", "blobs"]
+import {blendWrapEdges} from "../Skin/TilePixels"
+
+export type MixPattern = "camo" | "marble" | "patches" | "checker" | "stripes" | "blobs"
+/** The random pick when no pattern is given: mostly the organic mixes, plus the original stripes. */
+export const MIX_PATTERNS: MixPattern[] = ["camo", "marble", "patches", "stripes"]
+/** Built at full size from wrapping noise (no mirroring). */
+const ORGANIC: MixPattern[] = ["camo", "marble", "patches"]
 
 /** What the last combineSkins call used. `ms` is -1 while a mix is running or if it threw. */
 export interface MixInfo {
@@ -51,6 +60,13 @@ export function combineSkins(a: Texture, b: Texture, pattern?: MixPattern, size 
   const chosen = pattern ?? MIX_PATTERNS[Math.min(MIX_PATTERNS.length - 1, Math.floor(pick() * MIX_PATTERNS.length))]
   lastMix = {pattern: chosen, seed: usedSeed, ms: -1}
 
+  if (ORGANIC.indexOf(chosen) >= 0) {
+    // Mixed at the catches' own size (tile, 256² for a 512² skin), then doubled: the same detail, a quarter the work.
+    const organic = mixOrganic(chosen, squareAt(readPixels(a), tile), squareAt(readPixels(b), tile), tile,
+      mulberry32(usedSeed))
+    return finish(doubled(organic, tile), side, chosen, usedSeed, started)
+  }
+
   const first = squareAt(readPixels(a), tile)
   const second = squareAt(readPixels(b), tile)
   const mask = makeMask(chosen, tile, mulberry32(usedSeed))
@@ -80,12 +96,158 @@ export function combineSkins(a: Texture, b: Texture, pattern?: MixPattern, size 
       out[to + 3] = 255
     }
   }
+  return finish(out, side, chosen, usedSeed, started)
+}
+
+function finish(pixels: Uint8Array, side: number, pattern: MixPattern, seed: number, started: number): Texture {
   const result = ProceduralTextureProvider.createWithFormat(side, side, TextureFormat.RGBA8Unorm)
-  ;(result.control as ProceduralTextureProvider).setPixels(0, 0, side, side, out)
+  ;(result.control as ProceduralTextureProvider).setPixels(0, 0, side, side, pixels)
   const ms = Date.now() - started
-  lastMix = {pattern: chosen, seed: usedSeed, ms}
-  print(`[SkinMixer] ${chosen} mix, ${side}² seed ${usedSeed} in ${ms} ms`)
+  lastMix = {pattern, seed, ms}
+  print(`[SkinMixer] ${pattern} mix, ${side}² seed ${seed} in ${ms} ms`)
   return result
+}
+
+/** The noise field is built at this size (wrapping) and read with bilinear filtering: smooth, and 4× cheaper at 512². */
+const FIELD_SIZE = 128
+
+/**
+ * Camouflage, marble or patches: A and B (side² each) through a mask from wrapping noise, then the wrap edges
+ * cross-faded so the skin repeats with no seams. Every random draw comes from `rand`.
+ */
+function mixOrganic(pattern: MixPattern, first: Uint8Array, second: Uint8Array, size: number,
+  rand: () => number): Uint8Array {
+  const random = (low: number, high: number) => low + rand() * (high - low)
+  const base = Math.floor(random(3, 5))
+  const shape = fbmField(FIELD_SIZE, base, rand)
+  const warp = fbmField(FIELD_SIZE, base, rand)
+  // B's share of each pixel, and (camo only) how far into the dark blotches it is.
+  let maskAt: (u: number, v: number) => number
+  let shadeAt: (u: number, v: number) => number = () => 0
+
+  if (pattern === "camo") {
+    // Three tones with crisp, blotchy edges: A as the ground, B blotches, and dark blotches in shadow.
+    const dark = fbmField(FIELD_SIZE, base + 1, rand)
+    const ground = percentile(shape, random(0.42, 0.52))
+    const shadow = percentile(dark, random(0.74, 0.82))
+    const soft = 0.012
+    maskAt = (u, v) => {
+      const w = 0.08 * (sampleGrid(warp, FIELD_SIZE, u, v) - 0.5)
+      return smoothstep(ground - soft, ground + soft, sampleGrid(shape, FIELD_SIZE, u + w, v - w))
+    }
+    shadeAt = (u, v) => smoothstep(shadow - soft, shadow + soft, sampleGrid(dark, FIELD_SIZE, u, v))
+  } else if (pattern === "marble") {
+    // Swirled veins: a wave across the tile (whole cycles, so it wraps) bent by the noise, softly blended.
+    const cyclesX = Math.floor(random(1, 3))
+    const cyclesY = Math.floor(random(1, 3)) * (rand() < 0.5 ? -1 : 1)
+    const bend = random(1.2, 2.0)
+    maskAt = (u, v) => {
+      const n = sampleGrid(shape, FIELD_SIZE, u, v) + 0.5 * sampleGrid(warp, FIELD_SIZE, u, v)
+      return smoothstep(-0.35, 0.35, Math.sin(Math.PI * 2 * (cyclesX * u + cyclesY * v + bend * n)))
+    }
+  } else {
+    // Patches: B grows over A in ragged patches (about a third), with a fine broken edge.
+    const grain = fbmField(FIELD_SIZE, base * 4, rand)
+    const level = percentile(shape, random(0.6, 0.7))
+    maskAt = (u, v) => {
+      const w = 0.06 * (sampleGrid(warp, FIELD_SIZE, u, v) - 0.5)
+      const f = sampleGrid(shape, FIELD_SIZE, u + w, v + w) + 0.08 * (sampleGrid(grain, FIELD_SIZE, u, v) - 0.5)
+      return smoothstep(level - 0.02, level + 0.02, f)
+    }
+  }
+
+  const out = new Uint8Array(size * size * 4)
+  for (let y = 0; y < size; y++) {
+    const v = (y + 0.5) / size
+    for (let x = 0; x < size; x++) {
+      const u = (x + 0.5) / size
+      const m = maskAt(u, v)
+      const dim = 1 - 0.3 * shadeAt(u, v)
+      const o = (y * size + x) * 4
+      out[o] = (first[o] + (second[o] - first[o]) * m) * dim
+      out[o + 1] = (first[o + 1] + (second[o + 1] - first[o + 1]) * m) * dim
+      out[o + 2] = (first[o + 2] + (second[o + 2] - first[o + 2]) * m) * dim
+      out[o + 3] = 255
+    }
+  }
+  blendWrapEdges(out, size)
+  return out
+}
+
+/** size² RGBA → (2·size)² RGBA, each pixel doubled (the GPU's filtering smooths it when shown). */
+function doubled(pixels: Uint8Array, size: number): Uint8Array {
+  const side = size * 2
+  const out = new Uint8Array(side * side * 4)
+  const words = new Uint32Array(pixels.buffer, pixels.byteOffset, size * size)
+  const outWords = new Uint32Array(out.buffer)
+  for (let y = 0; y < side; y++) {
+    const row = (y >> 1) * size
+    const outRow = y * side
+    for (let x = 0; x < side; x++) outWords[outRow + x] = words[row + (x >> 1)]
+  }
+  return out
+}
+
+/**
+ * Wrapping fractal value noise, size² in 0..1: three octaves on lattices of `period`, 2× and 4× cells per side.
+ * Every lattice wraps at the edge, so the field (and anything thresholded from it) tiles seamlessly.
+ */
+function fbmField(size: number, period: number, rand: () => number): Float32Array {
+  const field = new Float32Array(size * size)
+  const octaves = [{cells: period, weight: 0.55}, {cells: period * 2, weight: 0.3}, {cells: period * 4, weight: 0.15}]
+  for (const octave of octaves) {
+    const cells = Math.max(1, Math.floor(octave.cells))
+    const lattice = new Float32Array(cells * cells)
+    for (let i = 0; i < lattice.length; i++) lattice[i] = rand()
+    for (let y = 0; y < size; y++) {
+      const gy = (y / size) * cells
+      const y0 = Math.floor(gy)
+      const ty = fade(gy - y0)
+      const r0 = (y0 % cells) * cells
+      const r1 = ((y0 + 1) % cells) * cells
+      for (let x = 0; x < size; x++) {
+        const gx = (x / size) * cells
+        const x0 = Math.floor(gx)
+        const tx = fade(gx - x0)
+        const c0 = x0 % cells
+        const c1 = (x0 + 1) % cells
+        const top = lattice[r0 + c0] + (lattice[r0 + c1] - lattice[r0 + c0]) * tx
+        const bottom = lattice[r1 + c0] + (lattice[r1 + c1] - lattice[r1 + c0]) * tx
+        field[y * size + x] += (top + (bottom - top) * ty) * octave.weight
+      }
+    }
+  }
+  return field
+}
+
+/** Bilinear, wrapping read of a size² grid at (u, v) in tile units (any value: it wraps). */
+function sampleGrid(grid: Float32Array, size: number, u: number, v: number): number {
+  const gx = (u - Math.floor(u)) * size - 0.5
+  const gy = (v - Math.floor(v)) * size - 0.5
+  const x0 = Math.floor(gx)
+  const y0 = Math.floor(gy)
+  const tx = gx - x0
+  const ty = gy - y0
+  const xa = (x0 + size) % size
+  const xb = (x0 + 1 + size) % size
+  const ya = ((y0 + size) % size) * size
+  const yb = ((y0 + 1 + size) % size) * size
+  const top = grid[ya + xa] + (grid[ya + xb] - grid[ya + xa]) * tx
+  const bottom = grid[yb + xa] + (grid[yb + xb] - grid[yb + xa]) * tx
+  return top + (bottom - top) * ty
+}
+
+/** The value below which `share` of the field lies (from every 7th sample). */
+function percentile(field: Float32Array, share: number): number {
+  const sample: number[] = []
+  for (let i = 0; i < field.length; i += 7) sample.push(field[i])
+  sample.sort((p, q) => p - q)
+  return sample[Math.max(0, Math.min(sample.length - 1, Math.floor(sample.length * share)))]
+}
+
+/** Quintic fade: smooth lattice interpolation with no creases. */
+function fade(t: number): number {
+  return t * t * t * (t * (6 * t - 15) + 10)
 }
 
 /** The pattern, seed and time of the last combineSkins call (a copy). */

@@ -142,7 +142,7 @@ Files marked "to build" don't exist yet; their paths are the plan's.
 
 | Surface | Stage | Built by / file | Contents |
 |---|---|---|---|
-| Title card | Title | FlowHUD, `Scripts/UI/FlowHUD.ts` (to build) | BEND REALITY wordmark at 70 cm with the split settling, tagline, tags SHAPE · TEXTURES · RIFT, lime Start |
+| Title card | Title | FlowHUD, `Scripts/UI/FlowHUD.ts` (to build) | BEND REALITY wordmark at 70 cm with the split settling, tagline, lime Start (no subheading) |
 | Instruction strip | every stage | FlowHUD `say(tag, line)` | mono step tag + one Grotesk line, 60 cm, 12° below the gaze |
 | Scan cube + panel | ScanShape | `Scripts/Capture/GuidedObjectScan.ts` (exists; Harry + Liam) | upright lime guide cube and knob, panel under it, Photo n of 4, countdown, review grid, Brew it. Frozen for the film except copy |
 | Ink pen | Catch | `Scripts/SkinCapture/SkinGrab.ts` (🟨 port, Claude; Julia co-author) | ice ink ribbon. On close the ink dries and pulses ("Lower your hand…"), then a white flash, a shutter click and the still. The square flies to the badge |
@@ -154,7 +154,7 @@ Files marked "to build" don't exist yet; their paths are the plan's.
 | Wall marker / LOCK brackets | Director set-up, Hunt | `GeigerTarget.ts`, GeigerCounter (🟨) | lime corner brackets, `WALL 01 · 2.4 m`. Magenta shimmer at the target under 3.5 m is a Should |
 | Rift | Portal | Sofya's portal in `portalSlot`, else `Scripts/Hunt/PortalLite.ts` (to build) | ≤ 70 cm vortex of the hybrid, white-hot core, magenta rim that draws itself then overshoots, sparks |
 | Grab ring | Emerge | `Scripts/Hunt/Emerge.ts` (to build) | lime ring under the bobbing object. Grab itself is a Should |
-| Caught card | Caught | FlowHUD | A + B = hybrid, `No. 003 · RUST × MOSS`, "Reality: bent.", Again / Done. Beside the wall, not over it |
+| Caught card | Caught | FlowHUD | A + B = hybrid, `No. 003 · RUST × MOSS`, Again / Done (no subheading). Beside the wall, not over it |
 | Error card | any | FlowHUD (AppController triggers it) | amber icon, one Ink line, Retry / Use a spare |
 | Director panel | off camera | `Scripts/Game/DirectorPanel.ts` (to build) | 2 s long-pinch on the wordmark: Register wall · Cached shape · Test textures · Pin seed · Force signal · Open rift here · Replay payoff · Reset, plus a build label. Never in frame |
 
@@ -179,7 +179,6 @@ say `No. 01`.
 | Catch, loop closed | Lower your hand… | `lowerHand` |
 | Catch fail | Couldn't fit a square. Draw a rounder loop. | `catchFail` |
 | Catch, camera busy | Camera busy. Finish the scan first, then draw again. | none (SkinGrab `BUSY_HINT`) |
-| Splice prompt | Two textures. Splice them? | `splicePrompt` |
 | Splice button | Splice (docs write SPLICE for the action; the label is sentence case) | none (SkinGrab still says Combine) |
 | Splice done | SPLICED: RUST × MOSS | none |
 | Brewing | BREWING. Keep your ears open. (the chip shows `BREWING 0:42`) | `brewing` |
@@ -189,7 +188,6 @@ say `No. 01`.
 | Open-here chip | Open it here | `openHere` |
 | Lock | LOCK | none |
 | Emerge | It's yours. Grab it. | `emerge` |
-| Caught | Reality: bent. Catch another? | `caught` |
 | Caught buttons | Again · Done | none |
 | Error | That didn't bend. Try again? | `error` |
 | Error buttons | Retry · Use a spare | `useSpare` (Retry: none) |
