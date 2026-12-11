@@ -1,4 +1,5 @@
 import {Asset as BRAsset, PayoffModule, WallHit} from "../Core/BendRealityTypes"
+import {PlaceholderSound} from "../Sound/PlaceholderSound"
 import WorldCameraFinder from "InteractionKit.lspkg/Providers/CameraProvider/WorldCameraFinderProvider"
 import {
   clamp01,
@@ -254,9 +255,14 @@ export class FaceBomb extends BaseScriptComponent implements PayoffModule {
   private orbitCentre: vec3 | null = null
   private statusWarned = false
   private attachWarned = false
+  private feedback?: PlaceholderSound
+  private nextAttachCue = 0
 
   onAwake(): void {
     this.ensureClocks()
+    this.createEvent("OnStartEvent").bind(() => {
+      this.feedback = new PlaceholderSound(this.sceneObject, ["faceAttach"])
+    })
     // Bound before the clocks hook their own OnDestroyEvent, so this runs while they still work.
     this.createEvent("OnDestroyEvent").bind(() => this.stopNow(true))
   }
@@ -453,6 +459,10 @@ export class FaceBomb extends BaseScriptComponent implements PayoffModule {
     slot.popFrom = clamp01(slot.scale)
     slot.shrinkAt = -1
     this.facesFound++
+    if (this.playing && now >= this.nextAttachCue) {
+      this.nextAttachCue = now + 0.21
+      this.feedback?.play("faceAttach")
+    }
     print(TAG + " face " + slot.index + " found " + Math.round(seen.distance(head.position)) +
       " cm away: the object pops in front of it")
   }
@@ -695,6 +705,7 @@ export class FaceBomb extends BaseScriptComponent implements PayoffModule {
   // ---------------------------------------------------------------- ending
 
   private finish(): void {
+    this.feedback?.stop()
     const done = this.onDone
     this.onDone = null
     this.playing = false
@@ -710,6 +721,8 @@ export class FaceBomb extends BaseScriptComponent implements PayoffModule {
    * EXIT_S on the exit clock and are then destroyed. Trackers always go at once. Safe any number of times.
    */
   private stopNow(immediate: boolean): void {
+    this.feedback?.stop()
+    this.nextAttachCue = 0
     const was = this.playing || this.root !== null || this.slots.length > 0
     if (this.clock) this.clock.cancelAll()
     const trackers = this.releaseTrackers()

@@ -1,4 +1,5 @@
 import {Asset as BRAsset, PayoffModule, WallHit} from "../Core/BendRealityTypes"
+import {PlaceholderSound} from "../Sound/PlaceholderSound"
 import {
   clamp01,
   destroyObject,
@@ -208,9 +209,13 @@ export class SurfaceTakeover extends BaseScriptComponent implements PayoffModule
   private plays = 0
   private defaultMaterial: Material | null = null
   private defaultMaterialTried = false
+  private feedback?: PlaceholderSound
 
   onAwake(): void {
     this.clock = new PayoffClock(this, TAG)
+    this.createEvent("OnStartEvent").bind(() => {
+      this.feedback = new PlaceholderSound(this.sceneObject, ["spread"])
+    })
     this.createEvent("OnDestroyEvent").bind(() => this.stop())
   }
 
@@ -244,6 +249,7 @@ export class SurfaceTakeover extends BaseScriptComponent implements PayoffModule
    * during that recede, a new play(), or the owner's destruction destroys it at once. Safe any time, any number of times.
    */
   stop(): void {
+    this.feedback?.stop()
     const show = this.live
     const was = this.playing || show !== null
     this.live = null
@@ -314,6 +320,7 @@ export class SurfaceTakeover extends BaseScriptComponent implements PayoffModule
       // The wall starts at once on the best floor guess (where the stain stops); World Query refines it.
       const fold = this.foldOf(basis, quickFloor(basis))
       this.buildWall(show, width, height, fold)
+      if (show.built) this.feedback?.play("spread")
       findFloor(this.clock, basis, (floorY) => {
         if (show.destroyed || this.live !== show) return
         show.fold = this.foldOf(basis, floorY)
@@ -325,6 +332,7 @@ export class SurfaceTakeover extends BaseScriptComponent implements PayoffModule
         if (show.destroyed || this.live !== show) return
         this.buildFloor(show, width, height, floorY)
         show.startAt = this.clock.elapsed
+        if (show.built && this.playing) this.feedback?.play("spread")
         print(TAG + " floor " + Math.round(-show.fold) + " cm below the rift (" + source + "): pour " +
           Math.round(show.pourReach) + " cm, pool to " + Math.round(maxRadius) + " cm")
       })
@@ -509,6 +517,7 @@ export class SurfaceTakeover extends BaseScriptComponent implements PayoffModule
 
   /** done(), once. The stain stays until stop(). */
   private finish(): void {
+    this.feedback?.stop()
     const done = this.onDone
     this.onDone = null
     this.playing = false

@@ -12,6 +12,7 @@ import {createChildSceneObjectWithParentLayer as child} from "UIKit.lspkg/Script
 import {RoundedRectangle, RoundedRectBlendMode} from "UIKit.lspkg/Scripts/Visuals/RoundedRectangle/RoundedRectangle"
 import {measureDepth, RightCameraAim} from "../Capture/RightCameraAim"
 import {MeshyUploadTest} from "../Generation/MeshyUploadTest"
+import {PlaceholderSound} from "../Sound/PlaceholderSound"
 import {
   BR_COLOUR,
   BR_COPY,
@@ -484,6 +485,7 @@ export class SkinGrab extends BaseScriptComponent {
   private shutterAudio: AudioComponent | null = null
   private landAudio: AudioComponent | null = null
   private spliceAudio: AudioComponent | null = null
+  private feedback?: PlaceholderSound
   private soundLevel = 0
   private handSpeed = 0
   private lastPinchPos: vec3 | null = null
@@ -565,6 +567,7 @@ export class SkinGrab extends BaseScriptComponent {
     this.points = []
     this.state = GrabState.Idle
     this.stopDrawSound()
+    this.feedback?.stop()
     this.strokeVisual.sceneObject.enabled = false
     this.hideFill()
     this.cardObject.enabled = false
@@ -664,6 +667,7 @@ export class SkinGrab extends BaseScriptComponent {
     this.shutterAudio = this.makeAudio(this.shutterSound)
     this.landAudio = this.makeAudio(this.landSound)
     this.spliceAudio = this.makeAudio(this.spliceSound)
+    this.feedback = new PlaceholderSound(this.sceneObject, ["press", "error", "splice"])
 
     // Nothing shows until begin().
     this.strokeVisual.sceneObject.enabled = false
@@ -1047,6 +1051,11 @@ export class SkinGrab extends BaseScriptComponent {
     this.drawingHand = null
     this.setState(GrabState.Idle, false)
     this.setHint(this.cameraRefused ? BR_COPY.catchBusy : BR_COPY.catchMissed)
+    this.playFeedback("error")
+  }
+
+  private playFeedback(cue: "press" | "error" | "splice"): void {
+    this.feedback?.play(cue, this.sfxVolume)
   }
 
   private startDrawing(hand: TrackedHand): void {
@@ -1263,6 +1272,7 @@ export class SkinGrab extends BaseScriptComponent {
       print(`${TAG} Shutter skipped: no test skin and no simulated camera in Preview`)
       this.setState(GrabState.Idle, false)
       this.setHint(BR_COPY.catchMissed)
+      this.playFeedback("error")
       return
     }
     const size = preview ? new vec2(preview.getWidth(), preview.getHeight()) : this.stillPixels()
@@ -1272,6 +1282,7 @@ export class SkinGrab extends BaseScriptComponent {
       print(`${TAG} Shape too thin to fit a square, try a rounder shape`)
       this.setState(GrabState.Idle, false)
       this.setHint(BR_COPY.catchFail)
+      this.playFeedback("error")
       return
     }
     print(`${TAG} Shutter ${reason}`)
@@ -1392,6 +1403,7 @@ export class SkinGrab extends BaseScriptComponent {
     if (!swatch) {
       print(`${TAG} No square to save`)
       this.setHint(result && "hint" in result ? result.hint : BR_COPY.catchMissed)
+      this.playFeedback("error")
       this.setState(GrabState.Idle, false)
       return
     }
@@ -1417,6 +1429,7 @@ export class SkinGrab extends BaseScriptComponent {
 
   private retake(): void {
     if (this.state !== GrabState.Review) return
+    this.playFeedback("press")
     this.setState(GrabState.Idle)
   }
 
@@ -1592,11 +1605,13 @@ export class SkinGrab extends BaseScriptComponent {
 
   private onCloseTapped(): void {
     if (this.state !== GrabState.Library) return
+    this.playFeedback("press")
     this.closeLibrary(() => this.setState(GrabState.Idle))
   }
 
   private onTileTapped(slot: number): void {
     if (this.state !== GrabState.Library || slot >= this.slotCount) return
+    this.playFeedback("press")
     this.closeLibrary(() => {
       this.targetSlot = slot
       this.setState(GrabState.Idle)
@@ -1685,7 +1700,8 @@ export class SkinGrab extends BaseScriptComponent {
     card.swatch.useTexture = false
     card.swatch.backgroundColor = BR_COLOUR.white
     card.swatch.borderColor = BR_COLOUR.white
-    this.playOneShot(this.spliceAudio)
+    if (this.spliceAudio) this.playOneShot(this.spliceAudio)
+    else this.playFeedback("splice")
     this.later(BR_MOTION.flash, () => {
       if (epoch === this.epoch) showSpecimen(card.swatch, hybrid, BR_COLOUR.magenta)
     })

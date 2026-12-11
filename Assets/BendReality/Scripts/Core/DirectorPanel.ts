@@ -1,6 +1,7 @@
 import {FlexDirection} from "UIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexTypes"
 import {CanvasController} from "UIKit.lspkg/Scripts/Utility/CanvasController"
 import {createChildSceneObjectWithParentLayer as child} from "UIKit.lspkg/Scripts/Utility/SceneUtilities"
+import {PlaceholderSound} from "../Sound/PlaceholderSound"
 import {BR_COLOUR, BR_MOTION, BR_SIZE, BRLazyFollow, brButton, brHeadPose, brLayout, brMono} from "../UI/BRTheme"
 import {AppStage} from "./BendRealityTypes"
 
@@ -91,6 +92,7 @@ export class DirectorPanel extends BaseScriptComponent {
   private root: SceneObject
   private follow: BRLazyFollow
   private statusText: Text
+  private feedback?: PlaceholderSound
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => this.onStart())
@@ -133,6 +135,7 @@ export class DirectorPanel extends BaseScriptComponent {
 
   private onStart(): void {
     if (this.built || this.disposed) return
+    this.feedback = new PlaceholderSound(this.sceneObject, ["press", "error"])
     if (this.startOpen) this.wantOpen = true
     try {
       this.build()
@@ -183,7 +186,10 @@ export class DirectorPanel extends BaseScriptComponent {
       [LABELS.nextEffect, () => this.call(LABELS.nextEffect, this.payoffOnStage(), (t) => t.nextPayoff())],
       [LABELS.reset, () => this.call(LABELS.reset, true, (t) => t.reset())],
     ])
-    this.row(root, 3, [[LABELS.close, () => this.close()]])
+    this.row(root, 3, [[LABELS.close, () => {
+      this.feedback?.play("press")
+      this.close()
+    }]])
   }
 
   private row(root: SceneObject, index: number, buttons: [string, () => void][]): void {
@@ -221,6 +227,7 @@ export class DirectorPanel extends BaseScriptComponent {
       return
     }
     try {
+      if (label !== LABELS.forceSignal && label !== LABELS.openRift) this.feedback?.play("press")
       action(target)
     } catch (error) {
       print(`${TAG} ${label} failed: ${error}`)
@@ -243,12 +250,14 @@ export class DirectorPanel extends BaseScriptComponent {
     }
     if (this.registering) return
     this.registering = true
+    this.feedback?.play("press")
     if (this.built) this.statusText.text = LABELS.registering
     let pending: Promise<boolean>
     try {
       pending = target.registerWall()
     } catch (error) {
       this.registering = false
+      this.feedback?.play("error")
       print(`${TAG} ${LABELS.registerWall} failed: ${error}`)
       this.refreshStatus()
       return
@@ -261,11 +270,13 @@ export class DirectorPanel extends BaseScriptComponent {
     pending.then(
       (ok) => {
         this.registering = false
+        if (!ok) this.feedback?.play("error")
         print(`${TAG} Wall ${ok ? "registered" : "not found"}`)
         this.refreshStatus()
       },
       (error) => {
         this.registering = false
+        this.feedback?.play("error")
         print(`${TAG} ${LABELS.registerWall} failed: ${error}`)
         this.refreshStatus()
       },
@@ -281,6 +292,7 @@ export class DirectorPanel extends BaseScriptComponent {
     }
     try {
       const seed = target.togglePinnedSeed()
+      this.feedback?.play("press")
       print(`${TAG} Seed ${seed === null || seed === undefined ? "random" : "pinned at " + seed}`)
     } catch (error) {
       print(`${TAG} ${LABELS.pinSeed} failed: ${error}`)
