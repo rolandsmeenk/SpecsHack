@@ -49,7 +49,8 @@ const PANEL_DISTANCE = 80
 // turn cube (65 cm away, 13.65 cm, its bottom 9.4 cm down at this distance), with the panel's bottom still
 // inside the Specs display (about 16° below the gaze).
 const PANEL_TOP_BELOW_GAZE = 12
-const COUNTDOWN_SECONDS = 3
+/** After Capture: this long holding still (your hand drops out of the shot), then the shutter. */
+const COUNTDOWN_SECONDS = 2
 const VIEWFINDER_DISTANCE = 65
 const FACE_WINDOW = Math.cos(18 * Math.PI / 180)
 const FRAME_WINDOW = Math.cos(12 * Math.PI / 180)
@@ -376,7 +377,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
     this.showView()
     print("[GuidedScan] Mode " + mode)
     if (mode === "turn") {
-      this.waitForTurn("Fill the box with the object.")
+      this.waitForTurn("Fill the box with the object, then tap Capture.")
       return
     }
     if (this.editor) {
@@ -495,12 +496,8 @@ export class GuidedObjectScan extends BaseScriptComponent {
   private waitForTurn(message: string): void {
     this.state = "waiting"
     this.status.text = message
-    this.controls("I'm ready", "Cancel")
-    if (this.demo) {
-      this.after(Math.max(0.65, this.guideRevealUntil - getTime()), () => {
-        if (this.demo && this.state === "waiting") this.armTurn()
-      })
-    }
+    // Every photo waits for Capture, in Preview's demo too: nothing advances on its own.
+    this.controls("Capture", "Cancel")
   }
 
   private armTurn(): void {
@@ -655,7 +652,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
         this.waitForWalk(true)
       } else {
         this.rotate(this.current * QUARTER_TURN, true)
-        this.waitForTurn("Rotate the object 90° to match the guide, then fill the box.")
+        this.waitForTurn("Turn the object 90° to match the guide, then tap Capture.")
       }
     } catch (error) {
       if (this.disposed || token !== this.abortToken) return
@@ -693,7 +690,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
       this.waitForWalk(true)
     } else {
       this.rotate(index * QUARTER_TURN, true)
-      this.waitForTurn("Match the guide for " + this.photoLabel(index).toLowerCase() + " and fill the box.")
+      this.waitForTurn("Match the guide for " + this.photoLabel(index).toLowerCase() + ", then tap Capture.")
     }
     print("[GuidedScan] Retaking " + view)
   }
