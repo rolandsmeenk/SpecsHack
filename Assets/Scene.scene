@@ -2957,15 +2957,11 @@
   Enabled: true
   ScriptAsset: !<reference> d6d78ede-ef56-43b5-930d-66d8d7d3d52b
   ScriptInputsDefault:
-    atomWifiIp: true
     useBleTest: true
     enableNorthHeadingTest: true
     preferBleWriteWithoutResponse: true
-    rumbleIntensity: true
     rumbleMode: true
-    heartbeatAudioDelayMs: true
     previewGazeHold: true
-    previewAtomRumble: true
     previewTargetMesh: true
     previewTargetMaterial: true
   ScriptTypesDefault:
@@ -2973,17 +2969,17 @@
   ScriptInputs:
     "":
       bluetoothModule: !<reference.BluetoothCentralModule> c2964b02-2699-4090-bf2d-f60c3dccb469
-      atomWifiIp: ""
+      atomWifiIp: 192.168.1.73
       useBleTest: false
       enableNorthHeadingTest: false
       preferBleWriteWithoutResponse: false
-      rumbleIntensity: !<float> 0.000000
+      rumbleIntensity: 7.450000
       masterRumbleScale: 41.490002
       rumbleMode: pulse
-      heartbeatAudioDelayMs: !<float> 140.000000
+      heartbeatAudioDelayMs: 63.830002
       previewDirectionCues: false
       previewGazeHold: !<float> 1.000000
-      previewAtomRumble: false
+      previewAtomRumble: true
       previewTargetMesh: !<reference.RenderMesh> 00000000-0000-0000-0000-000000000000
       previewTargetMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
   ScriptTypes:
