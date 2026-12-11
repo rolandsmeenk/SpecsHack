@@ -69,11 +69,11 @@
     - "// @input string surface = \"wall\" {\"hint\":\"Which surface turns: wall (the rift's wall) or floor (it pours down the wall and pools toward you)\", \"widget\":\"combobox\", \"values\":[{\"label\":\"Wall\", \"value\":\"wall\"}, {\"label\":\"Floor\", \"value\":\"floor\"}]}"
     - '// @input Asset.Material material {"hint":"SurfaceTakeover material (graph shader), cloned once per play. Empty = Materials/SurfaceTakeover.mat"}'
     - '// @input float repeatCm {"hint":"Real-world size of one repeat of the caught texture, in cm. 0 = 40 on a wall, 50 on the floor"}'
-    - "// @input float maxRadiusCm = 200 {\"hint\":\"How far the stain spreads from the rift (wall) or the wall's base (floor), in cm (200)\"}"
+    - "// @input float maxRadiusCm = 160 {\"hint\":\"How far the stain spreads from the rift (wall) or the wall's base (floor), in cm (160)\"}"
     - '// @input float growSeconds = 2.8 {"hint":"Seconds the spread takes to reach maxRadiusCm (2.8). Ease-out, in surges"}'
     - '// @input float featherCm = 15 {"hint":"Softness of the spreading edge in cm (15)"}'
-    - '// @input float opacity = 1 {"hint":"0..1: how strongly the material shows (1)"}'
-    - '// @input float brightness = 1.15 {"hint":"Colour gain (1.15). Specs is additive: raise it if a dark catch barely shows"}'
+    - '// @input float opacity = 0.85 {"hint":"0..1: how strongly the material shows (0.85)"}'
+    - '// @input float brightness = 0.8 {"hint":"Colour gain (0.8). Specs is additive: the full-strength catch filled the view on device, so keep it low"}'
     - '// @input float widthCm = 400 {"hint":"Width of the drawn surface in cm (400): along the wall, centred on the rift"}'
     - '// @input float heightCm = 300 {"hint":"Height of the wall surface in cm, centred on the rift (300); on the floor, how far out from the wall (300)"}'
     - '// @input float doneAfterSeconds = 4 {"hint":"Seconds after play() that done() is called (4). Keep it under 5; the stain stays until stop()"}'

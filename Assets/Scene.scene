@@ -2223,11 +2223,8 @@
   ScriptInputsDefault:
     surface: true
     repeatCm: true
-    maxRadiusCm: true
     growSeconds: true
     featherCm: true
-    opacity: true
-    brightness: true
     widthCm: true
     heightCm: true
     doneAfterSeconds: true
@@ -2239,11 +2236,11 @@
       surface: wall
       material: !<reference.Material> 7a5034ac-7b3e-4706-97ed-680671c89704
       repeatCm: !<float> 0.000000
-      maxRadiusCm: !<float> 200.000000
+      maxRadiusCm: !<float> 160.000000
       growSeconds: 2.800000
       featherCm: !<float> 15.000000
-      opacity: !<float> 1.000000
-      brightness: 1.150000
+      opacity: 0.850000
+      brightness: 0.800000
       widthCm: !<float> 400.000000
       heightCm: !<float> 300.000000
       doneAfterSeconds: !<float> 4.000000

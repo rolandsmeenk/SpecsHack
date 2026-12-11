@@ -672,6 +672,38 @@ Nodes:
             	return vec2(hash12(cell + vec2(salt, 3.1)), hash12(cell + vec2(17.7, salt + 9.2)));
             }
 
+            // Lace: where the takeover is solid inside the stain. Veins along the cracks of a wobbly cell pattern (like crazed
+            // glaze), about a quarter of the cells filled, and the real wall left showing in between, so the room still reads
+            // and the shape in front has something plain behind it. Cells are about 34 cm across.
+            float lace(vec2 s)
+            {
+            	vec2 w = vec2(valueNoise(s / 25.0 + vec2(1.7, 9.2)), valueNoise(s / 25.0 + vec2(-8.3, 2.6))) - 0.5;
+            	vec2 p = s / 34.0 + w * 0.7;
+            	vec2 i = floor(p);
+            	vec2 f = fract(p);
+            	float d1 = 8.0;
+            	float d2 = 8.0;
+            	vec2 near = i;
+            	for (int y = -1; y <= 1; y++) {
+            		for (int x = -1; x <= 1; x++) {
+            			vec2 g = vec2(float(x), float(y));
+            			vec2 o = vec2(hash12(i + g + vec2(4.1, 0.0)), hash12(i + g + vec2(19.1, 7.3)));
+            			float d = length(g + o - f);
+            			if (d < d1) {
+            				d2 = d1;
+            				d1 = d;
+            				near = i + g;
+            			} else if (d < d2) {
+            				d2 = d;
+            			}
+            		}
+            	}
+            	float width = 0.04 + 0.08 * valueNoise(s / 18.0 + vec2(6.6, -4.4));
+            	float vein = 1.0 - smoothstep(width, width + 0.05, d2 - d1);
+            	float filled = step(hash12(near + vec2(31.7, 12.9)), 0.24);
+            	return max(vein, filled);
+            }
+
             // One spreading stain: 1 inside, feathered to 0 at a lobed edge. squash.x > 1 narrows it; squash.y > 1 slows its
             // climb (stains run down). front peaks just inside the advancing edge.
             float stain(vec2 s, vec2 origin, float radius, vec2 squash, float lobes, float feather, out float front)
@@ -720,6 +752,9 @@ Nodes:
             	vec2 e = s + vec2(lobes, -lobes) * bf;
             	mask *= smoothstep(pBounds.x, pBounds.x + bf, e.x) * (1.0 - smoothstep(pBounds.z - bf, pBounds.z, e.x));
             	mask *= smoothstep(pBounds.y, pBounds.y + bf, e.y) * (1.0 - smoothstep(pBounds.w - bf, pBounds.w, e.y));
+            	if (mask > 0.002) {
+            		mask *= lace(s);
+            	}
 
             	// Real scale: one repeat is pRepeat cm. A gentle domain warp bends the repeat grid so it never reads as tiles.
             	float repeatCm = max(pRepeat, 1.0);

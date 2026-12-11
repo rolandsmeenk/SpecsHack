@@ -132,7 +132,7 @@ export const BR_COPY = {
   again: "Again",
   splice: "Splice",
   close: "Close",
-  brewing: "BREWING. Keep your ears open.",
+  brewing: "Still brewing. Catch another pair.",
   signal: "SIGNAL. Turn till it screams.",
   huntWalk: "Now walk. Follow it to a wall.",
   signalLost: "Lost it. Turn slowly.",

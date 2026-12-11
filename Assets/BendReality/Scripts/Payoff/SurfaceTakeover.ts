@@ -20,8 +20,10 @@ import {
 
 /**
  * SurfaceTakeover: the real wall (or floor) turns into the caught material. It creeps out from the rift like a stain or
- * a growth, at real scale, with a lobed, feathered edge, and stays: the room has changed. Harry's rule: reality stays
- * recognisable, so this is one seamless surface at real scale (skinA and skinB, never the mirrored hybrid), not cards.
+ * a growth, at real scale, with a lobed, feathered edge, and stays: the room has changed. Inside the stain it is lace,
+ * not a sheet (veins along crazed-glaze cracks, a quarter of the cells filled): on device a solid sheet filled the view and
+ * left the shape nothing to stand out against. Harry's rule: reality stays recognisable, so this is one seamless
+ * surface at real scale (skinA and skinB, never the mirrored hybrid), not cards.
  *
  *   surface "wall"   the rift's wall, 0.5 cm in front of it, widthCm × heightCm centred on the rift, stopping at the
  *                    floor line. The stain grows from the rift's rim to maxRadiusCm, faster downward than up.
@@ -31,7 +33,8 @@ import {
  *
  * Timeline (s after play()): 0 opacity ramps in over 0.35 · 0 – growSeconds the stain spreads (ease-out, in surges),
  * with a brighter "wet" front that dries over 1 s · doneAfterSeconds (4) done() · +0.7 (the portal has closed at
- * Caught) the clear hole round the rift heals over in 1 s · the edge keeps creeping very slowly until stop().
+ * Caught) the clear hole round the rift narrows to the shape's size in 1 s · the edge keeps creeping very slowly until
+ * stop().
  * stop() recedes it over 0.5 s, then destroys the mesh, root and material clone. A second play() or stop() during the
  * recede finishes it at once.
  *
@@ -52,8 +55,13 @@ const RENDER_ORDER = 20
 /** The surface sits this far in front of the wall and above the floor (cm). */
 const WALL_OFFSET_CM = 0.5
 const FLOOR_OFFSET_CM = 0.5
-/** The open rift stays clear inside this radius (PortalLite's vortex is about 70 cm across). */
-const RIFT_CLEAR_CM = 34
+/**
+ * The open rift stays clear inside this radius (PortalLite's vortex is about 70 cm across, so its rim overlaps the
+ * stain's start). Wide on purpose: the shape comes out here, and plain wall behind it is what makes it readable.
+ */
+const RIFT_CLEAR_CM = 58
+/** Once the portal has closed the hole shrinks to this, not to nothing: the trophy still bobs in front of it. */
+const SHAPE_CLEAR_CM = 44
 /** The wall stain starts just inside the rim, so it seems to come out from under it. */
 const RIM_START_CM = 30
 /** The wall stain climbs this much slower than it runs down (stains run down). */
@@ -74,7 +82,7 @@ const SURGE_AMPLITUDE = 0.035
 const SURGE_COUNT = 2.5
 /** The edge creeps at this fraction of real time once the growth is over (alive, not sliding). */
 const IDLE_CREEP = 0.3
-/** The hole round the rift heals over this long after done() (the portal closes over 0.4 s at Caught). */
+/** The hole round the rift narrows this long after done() (the portal closes over 0.4 s at Caught). */
 const HEAL_DELAY_SECONDS = 0.7
 const HEAL_SECONDS = 1.0
 /** stop() recedes the stain over this long, then destroys it. */
@@ -104,11 +112,11 @@ const POOL_PULL_CM = 20
 const DEFAULTS = {
   repeatWallCm: 40,
   repeatFloorCm: 50,
-  maxRadiusCm: 200,
+  maxRadiusCm: 160,
   growSeconds: 2.8,
   featherCm: 15,
-  opacity: 1,
-  brightness: 1.15,
+  opacity: 0.85,
+  brightness: 0.8,
   widthCm: 400,
   heightCm: 300,
   doneAfterSeconds: 4,
@@ -158,8 +166,8 @@ export class SurfaceTakeover extends BaseScriptComponent implements PayoffModule
   repeatCm: number = 0
 
   @input
-  @hint("How far the stain spreads from the rift (wall) or the wall's base (floor), in cm (200)")
-  maxRadiusCm: number = 200
+  @hint("How far the stain spreads from the rift (wall) or the wall's base (floor), in cm (160)")
+  maxRadiusCm: number = 160
 
   @input
   @hint("Seconds the spread takes to reach maxRadiusCm (2.8). Ease-out, in surges")
@@ -170,12 +178,12 @@ export class SurfaceTakeover extends BaseScriptComponent implements PayoffModule
   featherCm: number = 15
 
   @input
-  @hint("0..1: how strongly the material shows (1)")
-  opacity: number = 1
+  @hint("0..1: how strongly the material shows (0.85)")
+  opacity: number = 0.85
 
   @input
-  @hint("Colour gain (1.15). Specs is additive: raise it if a dark catch barely shows")
-  brightness: number = 1.15
+  @hint("Colour gain (0.8). Specs is additive: the full-strength catch filled the view on device, so keep it low")
+  brightness: number = 0.8
 
   @input
   @hint("Width of the drawn surface in cm (400): along the wall, centred on the rift")
@@ -487,9 +495,9 @@ export class SurfaceTakeover extends BaseScriptComponent implements PayoffModule
     const wet = WET_LEVEL * (1 - smooth01((t - growEnd) / DRY_SECONDS))
     // Alive but not sliding: the edge creeps at full speed while it grows, then much slower.
     const creep = t <= growEnd ? t : growEnd + (t - growEnd) * IDLE_CREEP
-    // The hole round the rift heals once the portal has closed (it closes at Caught, right after done()).
+    // The hole round the rift narrows once the portal has closed (it closes at Caught, right after done()).
     const healAt = doneAt + HEAL_DELAY_SECONDS
-    show.clear = RIFT_CLEAR_CM * (1 - smooth01((now - healAt) / HEAL_SECONDS))
+    show.clear = RIFT_CLEAR_CM + (SHAPE_CLEAR_CM - RIFT_CLEAR_CM) * smooth01((now - healAt) / HEAL_SECONDS)
 
     pass.opacity = show.opacity
     pass.radius = show.radius

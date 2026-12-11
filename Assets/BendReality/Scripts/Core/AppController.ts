@@ -757,7 +757,7 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
   }
 
   /**
-   * §3.3: the scan is on only in ScanShape (reset as it's left); SkinGrab only in Catch (Catch turns it on); the
+   * §3.3: the scan is on only in ScanShape (reset as it's left); SkinGrab only in Catch and Brewing (each turns it on); the
    * Geiger stops in Title, Error and Portal. Portal covers a rift opened by our own fallback (the Geiger never
    * arrived, so its dial and clicks would run on); after a real onArrived, stop() only marks it idle, so the rift's
    * whoomp plays out.
@@ -884,7 +884,18 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
     this.later(0, () => {
       if (this.pendingShape && this.hybrid) this.join("shape ready")
       else if (this.shapeFailed && !this.shapeInFlight) this.toError("brew", this.shapeFailed)
+      else this.catchWhileBrewing(token)
     }, token)
+  }
+
+  /**
+   * Still brewing after a splice: something to do while it waits. SkinGrab comes back (its slots emptied, as the last
+   * pair was spliced) and a new pair splices again, so the latest pair is the one that joins the shape. The shape
+   * landing ends it: join() moves on to Signal and applyObjects stops SkinGrab.
+   */
+  private catchWhileBrewing(token: number): void {
+    this.withHud("say", (hud) => hud.say(BR_COPY.brewing, this.catchIntroSeconds))
+    this.later(this.catchIntroSeconds, () => this.startSkinGrab(), token)
   }
 
   private enterSignal(): void {
@@ -1267,7 +1278,7 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
   // ---------------------------------------------------------------- textures, hybrid and tiles
 
   private onPairReady(textures: Texture[]): void {
-    if (this.currentStage !== AppStage.Catch) {
+    if (this.currentStage !== AppStage.Catch && this.currentStage !== AppStage.Brewing) {
       print("[BR] SkinGrab paired in " + this.currentStage + ": ignored")
       return
     }
