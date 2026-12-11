@@ -28,6 +28,7 @@ import {BR_COPY, brHeadPose} from "../UI/BRTheme"
 import {AtomRumbleController} from "../../../SpecsBleTest/Scripts/AtomRumbleController"
 import {PortalRevealEffects} from "../Haptics/PortalRevealEffects"
 import {PlaceholderSound} from "../Sound/PlaceholderSound"
+import {MusicBed} from "../Sound/MusicBed"
 
 /**
  * AppController: the one place the game loop lives.
@@ -236,6 +237,8 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
   private destroyed = false
   private unsubscribers: (() => void)[] = []
   private feedback?: PlaceholderSound
+  /** Harry's music loops: background from the start, noise from the catch, drums from the reveal. */
+  private music?: MusicBed
   private createdObjects: SceneObject[] = []
   private skinGrabWired = false
 
@@ -593,6 +596,10 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
     if (this.started) return
     this.started = true
     this.feedback = new PlaceholderSound(this.sceneObject, ["brew"])
+    this.guard("music", () => {
+      this.music = new MusicBed(this)
+      this.music.start()
+    })
     this.guard("resolve modules", () => this.resolveModules())
     this.guard("model root", () => this.ensureModelRoot())
     this.guard("create modules", () => this.createOwnModules())
@@ -775,6 +782,7 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
    * whoomp plays out.
    */
   private applyObjects(stage: AppStage, from: AppStage): void {
+    this.guard("music.onStage", () => this.music?.onStage(stage))
     if (from === AppStage.Intro) this.compassIntro.stop()
     if (from === AppStage.ScanShape && stage !== AppStage.ScanShape) this.resetGuidedScan()
     this.setGuidedScan(stage === AppStage.ScanShape)
