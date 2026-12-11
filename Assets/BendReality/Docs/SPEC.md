@@ -47,7 +47,7 @@ skin, the rift, the wall tiles and the end card. **AppController** is the only w
 | 8 | `Portal` | Stands still | UI hides, 250 ms of silence, a bright rift of the hybrid opens on the wall | Sofya's portal if it passes Gate 1, else `PortalLite` |
 | 9 | `Emerge` | Watches; (Should) pinches the object and pulls it close | The shape pushes out of the rift wearing the hybrid skin (or Liam's layered A + B skin, if it passes Gate 1), settles and bobs | `Emerge.ts`, unless the portal emerges it itself |
 | 10 | `Payoff` | Steps back and watches | The hybrid spreads across the wall in tiles (≤ 6 s) | `TilePayoff`. Liam's MD is a skin, not a payoff; a teammate payoff only if it passes Gate 1 |
-| 11 | `Caught` | Pinches **Again** or **Done** | Card: A + B = hybrid, name, "Reality: bent." Again keeps the shape and goes back to Catch: no new brew, no credits. Done goes back to `Title` | AppController + FlowHUD |
+| 11 | `Caught` | Pinches **Again** or **Done** | Card: A + B = hybrid, name. Again keeps the shape and goes back to Catch: no new brew, no credits. Done goes back to `Title` | AppController + FlowHUD |
 | E | `Error` (from any stage) | Pinches **Retry** or **Use a spare** | One card, amber icon. A spare is the banked shape plus the spare swatches | AppController |
 
 The old values (`Idle`, `CaptureShape` … `Placed`) stay in the enum so existing code compiles. The loop uses only the

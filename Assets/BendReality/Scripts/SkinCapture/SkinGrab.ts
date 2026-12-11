@@ -1567,7 +1567,8 @@ export class SkinGrab extends BaseScriptComponent {
       : full ? BR_COLOUR.lime : count > 0 ? BR_COLOUR.ink : BR_COLOUR.fog
     // Nothing to splice or re-catch yet: the badge only shows progress.
     this.badgeButton.inactive = count === 0
-    this.spliceTitle.text = full ? BR_COPY.splicePrompt : BR_COPY.recatchTitle
+    // Full: the Splice button says it all, so no line above it. Otherwise how to re-catch (a tap isn't obvious).
+    this.spliceTitle.text = full ? "" : BR_COPY.recatchTitle
     // Back from a splice's magenta mono SPLICED.
     if (this.spliceTitleFont) this.spliceTitle.font = this.spliceTitleFont
     this.spliceTitle.textFill.color = BR_COLOUR.ink

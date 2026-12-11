@@ -132,14 +132,12 @@ export const BR_COPY = {
   again: "Again",
   splice: "Splice",
   close: "Close",
-  splicePrompt: "Two textures. Splice them?",
   brewing: "BREWING. Keep your ears open.",
   signal: "SIGNAL. Turn till it screams.",
   huntWalk: "Now walk. Follow it to a wall.",
   signalLost: "Lost it. Turn slowly.",
   openHere: "Open it here",
   emerge: "It's yours. Grab it.",
-  caught: "Reality: bent. Catch another?",
   error: "That didn't bend. Try again?",
   useSpare: "Use a spare",
 }
@@ -210,15 +208,18 @@ export function brMono(object: SceneObject, size: number = BR_SIZE.body, colour:
  * for the rest (UIKit's outline). The label is in BR_FONT.body.
  */
 export function brButton(parent: SceneObject, name: string, onPress: () => void,
-  style: "Primary" | "Secondary" = "Primary", width: number = BR_SIZE.buttonWidth): BRControl {
-  const slot = brSlot(parent, name, width, BR_SIZE.controlHeight)
+  style: "Primary" | "Secondary" = "Primary", width: number = BR_SIZE.buttonWidth,
+  size?: {height?: number; textSize?: number}): BRControl {
+  // A smaller size is for secondary, per-item actions (e.g. Retake under each photo), below the main pair.
+  const height = size?.height ?? BR_SIZE.controlHeight
+  const slot = brSlot(parent, name, width, height)
   const object = child(name + " button", slot)
   const button = object.createComponent(Button.getTypeName()) as Button
   button.setVariant({theme: "System3", shape: "Rectangle", style})
-  button.size = new vec3(width, BR_SIZE.controlHeight, 1)
+  button.size = new vec3(width, height, 1)
   button.renderOrder = BR_RENDER_ORDER.button
   button.initialize()
-  const label = addContentToElement(object, {text: name})
+  const label = addContentToElement(object, size?.textSize ? {text: name, textSize: size.textSize} : {text: name})
   labelFont(label, BR_FONT.body)
   if (style === "Primary") paintLime(button, label)
   button.onTriggerUp.add(onPress)

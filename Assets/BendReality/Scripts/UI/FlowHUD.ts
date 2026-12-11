@@ -54,7 +54,6 @@ const DIRECTOR_HOTSPOTS: ("stepTag" | "wordmark")[] = ["stepTag", "wordmark"]
 // wallSet, stepTags).
 const HUD_COPY = {
   wordmark: "BEND REALITY",
-  titleTags: "SHAPE · TEXTURES · RIFT",
   start: "Start",
   again: "Again",
   done: "Done",
@@ -150,8 +149,8 @@ const WORDMARK_Y = 5.6
 const WORDMARK_BOX = new vec3(34, 5, 0.5)
 const SPLIT_OFFSET = 0.3
 const TITLE_LINE_Y = 1.4
-const TITLE_TAGS_Y = -2.4
-const TITLE_ACTIONS_Y = -6.2
+// No subheading under the tagline: Start sits right below it.
+const TITLE_ACTIONS_Y = -4.2
 
 // Error card.
 const ERROR_ICON_Y = 5.2
@@ -165,8 +164,8 @@ const CAUGHT_SQUARE = 6
 const CAUGHT_SQUARE_X = 11
 const CAUGHT_ROW_Y = 4.6
 const CAUGHT_NAME_Y = 0.4
-const CAUGHT_LINE_Y = -2.8
-const CAUGHT_ACTIONS_Y = -6.8
+// No subheading under the name: Again / Done sit right below it.
+const CAUGHT_ACTIONS_Y = -3.6
 
 /** Specimen squares: 12 % rounded corners, a hairline about 2 mm wide (as SkinGrab's). */
 const CORNER = 0.12
@@ -799,10 +798,6 @@ export class FlowHUD extends BaseScriptComponent {
     line.getTransform().setLocalPosition(new vec3(0, TITLE_LINE_Y, 0))
     outlined(brText(line, BR_SIZE.body, BR_COLOUR.ink, BR_SIZE.panelWidth, 6)).text = BR_COPY.title
 
-    const tags = child("Title tags", card)
-    tags.getTransform().setLocalPosition(new vec3(0, TITLE_TAGS_Y, 0))
-    brMono(tags, SIZE_SECONDARY, BR_COLOUR.fog, BR_SIZE.panelWidth, 2.5).text = HUD_COPY.titleTags
-
     const actions = child("Title actions", card)
     actions.getTransform().setLocalPosition(new vec3(0, TITLE_ACTIONS_Y, 0))
     new CanvasController(actions).ensure(new vec2(BR_SIZE.buttonWidth, BR_SIZE.controlHeight))
@@ -920,10 +915,6 @@ export class FlowHUD extends BaseScriptComponent {
     name.getTransform().setLocalPosition(new vec3(0, CAUGHT_NAME_Y, 0))
     this.caughtName = brMono(name, SIZE_CAUGHT_NAME, BR_COLOUR.ink, BR_SIZE.panelWidth, 2.6)
     this.caughtName.horizontalOverflow = HorizontalOverflow.Shrink
-
-    const line = child("Caught line", card)
-    line.getTransform().setLocalPosition(new vec3(0, CAUGHT_LINE_Y, 0))
-    outlined(brText(line, BR_SIZE.body, BR_COLOUR.ink, BR_SIZE.panelWidth, LINE_HEIGHT)).text = BR_COPY.caught
 
     const actions = child("Caught actions", card)
     actions.getTransform().setLocalPosition(new vec3(0, CAUGHT_ACTIONS_Y, 0))
