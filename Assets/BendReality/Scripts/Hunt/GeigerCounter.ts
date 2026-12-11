@@ -120,6 +120,9 @@ export class GeigerCounter extends BaseScriptComponent {
   @hint("Overall Geiger volume (each click also varies 0.75–1.0)")
   volume: number = 1
 
+  /** Silent clicks (AppController sets it when the heartbeat guides the hunt). The bezel still flashes; alarm, roar and sting still sound. */
+  clicksMuted = false
+
   @input
   @hint("Where the signal comes from. Empty = the GeigerTarget on this object (added if missing)")
   @allowUndefined
@@ -491,7 +494,7 @@ export class GeigerCounter extends BaseScriptComponent {
       const voice = this.clickVoices[this.clickOrder[this.clickCursor]]
       this.clickCursor++
       if (this.clickCursor >= this.clickOrder.length) this.shuffleClicks()
-      if (voice && voice.audioTrack) {
+      if (voice && voice.audioTrack && !this.clicksMuted) {
         voice.volume = (0.75 + 0.25 * Math.random()) * this.volume
         if (voice.isPlaying()) voice.stop(false)
         voice.play(1)

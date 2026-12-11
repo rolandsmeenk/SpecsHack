@@ -128,8 +128,8 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
   atomRumble?: AtomRumbleController
 
   @input
-  @hint("Mute the Geiger's clicks while the Atom is wired in. Off (default) = both: the hunt still sounds if the Atom drops out")
-  atomMutesGeiger: boolean = false
+  @hint("Hunt sound: Roland's heartbeat (the Atom direction cues, audio-only without the Atom) instead of the Geiger's clicks. The Geiger's alarm and lock roar still sound. Off = clicks and heartbeat together")
+  heartbeatHunt: boolean = true
 
   @input
   @allowUndefined
@@ -675,7 +675,7 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
     // simulateReady would sound a signal 1 s after the Geiger's OnStart (at Title). Runs before that OnStart when
     // BR_AppController sits above BR_Geiger.
     const geiger = this.geiger
-    if (geiger && this.atomRumble && this.atomMutesGeiger) geiger.volume = 0
+    if (geiger && this.atomRumble && this.heartbeatHunt) geiger.clicksMuted = true
     if (geiger && this.portalFeedback) geiger.playPortalSound = false
     if (geiger && geiger.simulateReady) {
       geiger.simulateReady = false

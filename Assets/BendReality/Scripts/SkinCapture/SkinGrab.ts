@@ -135,8 +135,8 @@ interface SpecimenCard {
 }
 
 const TAG = "[SkinGrab]"
-/** The shutter click is louder than the landing and splice, so it plays at this share of sfxVolume (30% down). */
-const SHUTTER_GAIN = 0.7
+/** The shutter click is louder than the splice, so it plays at this share of sfxVolume (two 30% cuts: 0.7 × 0.7). */
+const SHUTTER_GAIN = 0.49
 const DEG = Math.PI / 180
 /** Frames to wait after re-pointing the crop provider before its output is valid. */
 const CROP_SETTLE_FRAMES = 2
@@ -338,7 +338,7 @@ export class SkinGrab extends BaseScriptComponent {
 
   @input
   @allowUndefined
-  @hint("A swatch landing in its slot (Audio/SkinGrab/glitter_short_1)")
+  @hint("Not played: the landing twinkle was dropped (Harry, 11 Dec). Kept so the scene's reference stays valid")
   landSound: AudioTrackAsset
 
   @input
@@ -347,7 +347,7 @@ export class SkinGrab extends BaseScriptComponent {
   spliceSound: AudioTrackAsset
 
   @input
-  @hint("Volume of the click, the landing and the splice (0..1)")
+  @hint("Volume of the splice and, scaled down, the shutter click (0..1)")
   sfxVolume: number = 0.9
 
   @input
@@ -485,7 +485,6 @@ export class SkinGrab extends BaseScriptComponent {
   // Sound: the draw loop's volume follows hand speed, fades in on pinch and out on release.
   private drawAudio: AudioComponent | null = null
   private shutterAudio: AudioComponent | null = null
-  private landAudio: AudioComponent | null = null
   private spliceAudio: AudioComponent | null = null
   private feedback?: PlaceholderSound
   private soundLevel = 0
@@ -667,7 +666,6 @@ export class SkinGrab extends BaseScriptComponent {
 
     this.drawAudio = this.makeAudio(this.drawLoopSound)
     this.shutterAudio = this.makeAudio(this.shutterSound)
-    this.landAudio = this.makeAudio(this.landSound)
     this.spliceAudio = this.makeAudio(this.spliceSound)
     this.feedback = new PlaceholderSound(this.sceneObject, ["press", "error", "splice"])
 
@@ -1439,7 +1437,6 @@ export class SkinGrab extends BaseScriptComponent {
     this.library[slot] = texture
     this.targetSlot = null
     this.refreshSpecimens()
-    this.playOneShot(this.landAudio)
     print(`${TAG} Saved ${texture.getWidth()}x${texture.getHeight()} texture in slot ${slot + 1}/${this.slotCount}`)
     this.emit(this.textureCapturedEvent, {slot, texture})
     if (!this.active) return
@@ -1726,7 +1723,6 @@ export class SkinGrab extends BaseScriptComponent {
     this.later(SPLICE_HOLD, () => {
       if (epoch !== this.epoch) return
       this.collectHybrid(epoch, () => {
-        this.playOneShot(this.landAudio)
         this.roundCombined = true
         this.end()
         this.emit(this.pairReadyEvent, textures)
