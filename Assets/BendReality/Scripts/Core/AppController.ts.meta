@@ -97,6 +97,7 @@
     - "// @input AssignableType_2 skinGrab {\"hint\":\"BR_SkinGrab → SkinGrab. Empty = the first one in the scene. Clear its own 'generator' input\"}"
     - '// @input AssignableType_3 geiger {"hint":"BR_Geiger → GeigerCounter. Empty = the first one in the scene. Never disabled"}'
     - '// @input AssignableType_4 atomRumble {"hint":"Atom Rumble controller for direction cues during the hunt"}'
+    - "// @input bool atomMutesGeiger {\"hint\":\"Mute the Geiger's clicks while the Atom is wired in. Off (default) = both: the hunt still sounds if the Atom drops out\"}"
     - '// @input AssignableType_5 portalFeedback {"hint":"Portal Reveal Effects component for the opening sound and rumble"}'
     - "// @input AssignableType_6 geigerTarget {\"hint\":\"BR_Geiger → GeigerTarget (Register wall). Empty = the one on the Geiger's object\"}"
     - '// @input SceneObject guidedScan {"hint":"BR_GuidedScan. Empty = the object holding GuidedObjectScan. On only in ScanShape"}'
