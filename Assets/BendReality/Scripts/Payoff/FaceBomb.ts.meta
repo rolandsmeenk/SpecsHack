@@ -1,0 +1,65 @@
+- !<AssetImportMetadata/f8e3aad5-c818-4403-8f34-3953688f9da1>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> bc41e8e5-2c9e-4d61-bd1b-2f0985dda3a8
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> bc41e8e5-2c9e-4d61-bd1b-2f0985dda3a8
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> b9764ac6-e969-4e73-949b-9c9ee4209cff
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/b9764ac6-e969-4e73-949b-9c9ee4209cff>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: d3fbabee-77ff-48d9-9b9b-05837a243c93
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    copyScaleCm: false
+    faceWaitSeconds: false
+    maxFaces: false
+    offsetCm: false
+    orbitCount: false
+    orbitRadiusCm: false
+    seed: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - maxFaces: !<float> 4.000000
+      copyScaleCm: !<float> 20.000000
+      offsetCm: !<float> 12.000000
+      faceWaitSeconds: 1.500000
+      orbitCount: !<float> 6.000000
+      orbitRadiusCm: !<float> 90.000000
+      seed: !<float> 1105.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input float maxFaces = 4 {"hint":"Faces to track at once (4): one Head tracker per face index 0..n−1, under the world camera. Up to 6"}'
+    - '// @input float copyScaleCm = 20 {"hint":"Size of the copy in front of each face: its longest side, in cm (20)"}'
+    - "// @input float offsetCm = 12 {\"hint\":\"How far the copy's centre floats in front of the face centre, toward the wearer, in cm (12)\"}"
+    - '// @input float faceWaitSeconds = 1.5 {"hint":"Seconds with no face before copies drift out of the rift and circle the wearer instead (1.5)"}'
+    - '// @input float orbitCount = 6 {"hint":"Copies that circle the wearer when no face is found (6). Capped by cloneBudget"}'
+    - "// @input float orbitRadiusCm = 90 {\"hint\":\"Distance of the circling copies from the wearer's head, in cm (90)\"}"
+    - '// @input float seed = 1105 {"hint":"Random seed: the same seed gives the same take (1105)"}'

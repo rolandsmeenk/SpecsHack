@@ -75,6 +75,19 @@ const MAX_SPARE_PX = 2048
 
 type ShapeSourceName = LoadedShape["source"]
 
+/**
+ * What a payoff slot may offer beyond play/stop: PayoffDeck does (one effect per round). Duck-typed, never imported:
+ * a slot without these is played as a single effect.
+ */
+interface PayoffDeckLike {
+  /** Name of the effect the next play() starts with. */
+  current?: () => string
+  /** Director: move to the next effect; returns its name. */
+  next?: () => string
+  /** A new round: move to the next effect (unless pinned). */
+  advance?: () => void
+}
+
 /** A shape that has loaded but isn't skinned yet: disabled, waiting for the join (or the next round). */
 interface PendingShape {
   wrapper: SceneObject
@@ -247,6 +260,8 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
   private openHereSeq = 0
   private replaying = false
   private portalOpened = false
+  /** A payoff was started this round, so the deck moves on when the round ends. */
+  private payoffShown = false
 
   onAwake(): void {
     // Only bindings here: lower objects aren't awake yet, so every module is touched from OnStart.
@@ -490,6 +505,31 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
     this.setStage(AppStage.Payoff, "director replay")
   }
 
+  /**
+   * Next effect: the payoff deck moves on. In Emerge, Payoff or Caught with a caught shape it replays at once with the
+   * new effect; otherwise the new effect plays at the next payoff.
+   */
+  nextPayoff(): void {
+    const deck = this.payoffDeck()
+    if (!deck || typeof deck.next !== "function") {
+      print("[BR] Next effect: the payoff slot isn't a deck (" + this.payoffName() + ")")
+      return
+    }
+    let name = "?"
+    this.guard("deck.next", () => {
+      name = String(deck.next!())
+    })
+    const stage = this.currentStage
+    const canReplay = this.currentAsset !== null && this.lastHit !== null
+      && (stage === AppStage.Emerge || stage === AppStage.Payoff || stage === AppStage.Caught)
+    if (canReplay) {
+      print("[BR] next effect: " + name + ", replaying")
+      this.replayPayoff()
+    } else {
+      print("[BR] next effect: " + name + " (plays at the next payoff)")
+    }
+  }
+
   /** Reset: back to Title from anywhere. Keeps an unused shape, the pinned seed, the wall and the count. */
   reset(): void {
     this.softReset(true)
@@ -514,6 +554,7 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
       wall = "?"
     }
     parts.push("WALL " + wall)
+    parts.push("FX " + this.payoffName().toUpperCase())
     if (this.demoMode) parts.push("DEMO")
     return parts.join(" · ")
   }
@@ -941,6 +982,7 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
       this.later(0, () => finish("nothing to pay off"), token)
       return
     }
+    this.payoffShown = true
     const slot = this.slotPayoff()
     if (slot && this.playPayoff(slot, asset, hit, anchor, finish)) return
     if (this.tilePayoff && this.playPayoff(this.tilePayoff, asset, hit, anchor, finish)) return
@@ -1312,6 +1354,7 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
   private startNewRound(requestShape: boolean): void {
     this.guard("emerge.stop", () => this.emerge?.stop())
     this.stopPayoff()
+    this.advancePayoffDeck()
     this.closePortal()
     const asset = this.currentAsset
     if (asset && !isNull(asset.model)) {
@@ -1342,6 +1385,7 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
     if (lite) this.guard("portalLite.close", () => lite.close())
     this.guard("emerge.stop", () => this.emerge?.stop())
     this.stopPayoff()
+    this.advancePayoffDeck()
     if (cancelBrew) {
       const generator = this.generator
       if (generator) this.guard("generator.cancel", () => generator.cancel())
@@ -1530,6 +1574,41 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
       return null
     }
     return slot as unknown as PayoffModule
+  }
+
+  /** The payoff slot as a deck (current/next/advance, any of them), or null if the slot is empty. */
+  private payoffDeck(): PayoffDeckLike | null {
+    const slot = this.payoffSlot
+    if (!slot || isNull(slot)) return null
+    return slot as unknown as PayoffDeckLike
+  }
+
+  /** The effect the next payoff plays, for the Director: the deck's current one, the slot's name, or Tiles. */
+  private payoffName(): string {
+    const slot = this.payoffSlot
+    // Same test as slotPayoff(), without its log line (describe() runs twice a second).
+    if (!slot || isNull(slot) || typeof (slot as unknown as {play?: unknown}).play !== "function") return "Tiles"
+    const deck = slot as unknown as PayoffDeckLike
+    if (typeof deck.current === "function") {
+      try {
+        return String(deck.current())
+      } catch (error) {
+        return "?"
+      }
+    }
+    try {
+      return slot.getSceneObject().name.replace(/^BR_/, "")
+    } catch (error) {
+      return "slot"
+    }
+  }
+
+  /** A round that showed a payoff has ended (Again, Rescan, Done, Reset): the deck deals the next effect. */
+  private advancePayoffDeck(): void {
+    if (!this.payoffShown) return
+    this.payoffShown = false
+    const deck = this.payoffDeck()
+    if (deck && typeof deck.advance === "function") this.guard("deck.advance", () => deck.advance!())
   }
 
   private resolveGeigerTarget(): GeigerTarget | null {

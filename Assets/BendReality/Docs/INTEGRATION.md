@@ -198,7 +198,20 @@ export interface PortalModule {
   emerges?: boolean
 }
 
-/** The "reality bends" effect. Implemented by TilePayoff (ours) or Liam's effect. ≤ 6 s, ≤ 16 clones. */
+/**
+ * The "reality bends" effect. Implemented by PayoffDeck (one effect per round from BR_Payoffs' children), each effect
+ * under it, and TilePayoff (the fallback when payoffSlot is empty). Rules (Docs/INTEGRATION.md §11):
+ * - play() starts it. Call done() exactly once, by about 5 s after play() (AppController's watchdog stops it at 6 s;
+ *   PayoffDeck calls done() itself at 5.5 s). Never call done() synchronously inside play().
+ * - After done() the visuals may stay in the room through the Caught card. stop() comes on Again, Done, Reset, the
+ *   Director's Replay payoff and Next effect, and the watchdog.
+ * - stop() is idempotent and safe at any moment, mid-play too: cancel every timer and event, destroy everything the
+ *   effect made, and never touch asset.model itself (it is the trophy), only copies (PayoffKit.cloneModel).
+ *   A second play() while one is running stops the first.
+ * - Copies of the model: at most PayoffKit.cloneBudget(asset, wanted) (up to about 24, under 400k triangles with the
+ *   trophy), sharing asset.material; never clone a material per copy.
+ * - Keep reality recognisable: real scale, physical behaviour, seamless skins (skinA / skinB), no abstract tile grids.
+ */
 export interface PayoffModule {
   play(asset: Asset, hit: WallHit, anchor: SceneObject, done: () => void): void
   stop(): void
@@ -235,8 +248,8 @@ export interface PayoffModule {
   package installs.
 - **Bright and unlit only.** Specs' display is additive: black is see-through, so a dark hole shows as nothing. Give the
   rift a white-hot core, never a void.
-- **Size and time.** Portal ≤ 70 cm across (it's filmed from about 1.7 m). Payoff ≤ 6 s and ≤ 16 clones of a
-  20k-triangle mesh.
+- **Size and time.** Portal ≤ 70 cm across (it's filmed from about 1.7 m). Payoff: done() by about 5 s, copies within
+  `cloneBudget` ([§11](#11-adding-a-payoff-effect-for-liam)).
 - **Use the Asset's textures.** `asset.skin` is the hybrid. `asset.material` is the triplanar clone on the model: reuse
   it for wall tiling. `asset.skinA` and `skinB` are the two catches, for layered or animated skins. Never edit
   `TriplanarSkinPreview.graphShader`: duplicate it into your own Materials folder.
@@ -303,3 +316,46 @@ stay untouched.
   and Liam's skin must beat the static hybrid.
 - **Pass:** it stays in. **Fail:** Harry removes the instance and ours stays, no debate. Theirs can still be filmed as
   B-roll.
+
+## 11. Adding a payoff effect (for Liam)
+Added 11 Dec, 02:40. The payoff slot holds **PayoffDeck** (`Scripts/Payoff/PayoffDeck.ts`) on `BR_Payoffs`; it plays
+one effect per round, so every round bends reality a different way. TilePayoff stays the fallback when the slot is empty.
+
+**The contract** (`PayoffModule` in `BendRealityTypes.ts`, quoted in §10):
+- `play(asset, hit, anchor, done)` starts it. Call `done()` **exactly once, by about 5 s**, never inside `play()` itself.
+  The deck calls it for you at 5.5 s if you forget; AppController's watchdog stops everything at 6 s.
+- After `done()` your visuals **may stay** through the Caught card. `stop()` comes on Again, Done, Reset, the Director's
+  Replay payoff and Next effect, and the watchdog.
+- `stop()`: safe at any moment and any number of times. Cancel every timer, destroy everything you made. **Never touch
+  `asset.model`** (it's the trophy): work on copies from `cloneModel()`. A second `play()` stops the first.
+- Copies: at most `cloneBudget(asset, wanted)` (≤ 24, ≤ 400k triangles with the trophy; the banked shape is 20k
+  triangles, so 19 fit). They share `asset.material`: never clone a material per copy.
+
+**Start from the template.** Copy `Scripts/Payoff/PayoffTemplate.ts` to `Scripts/Payoff/<Name>Payoff.ts`, rename the
+class and its `[Tag]`, and replace the show. It already uses the kit (`Scripts/Payoff/PayoffKit.ts`): `wallBasis` /
+`wallPoint` (wall space in cm, +Z out of the wall), `findFloor` / `quickFloor` (World Query on Specs, head − 150 cm in
+Preview), `cloneModel`, `cloneBudget`, `PayoffClock` (`after`, `onFrame`, `tween`, `own`, `cancelAll`), `SeededRandom`,
+easings, `stepBody` (fall, bounce, rest), `makeRoot`, `pickSkin`, `quadMesh`, `unlitMaterial`. Two traps:
+- Write `@input` defaults as **number literals** (`count: number = 3`). Lens Studio reads them from the source text; a
+  constant (`= DEFAULTS.count`) is stored as 0. Treat 0 or less as "use the default" in code as well.
+- Make every timer through your `PayoffClock` so `stop()` is one `clock.cancelAll()` plus one `destroyObject(root)`.
+
+**Add it to the deck** (Harry or Claude, in `Scene.scene`):
+1. Under `BR_Payoffs` (the object with PayoffDeck), add a child named `BR_<Name>` (e.g. `BR_Spill`) with your script.
+   The deck logs it as `[Deck] playing Spill (2/3)`.
+2. Leave the deck's `effects` list empty to use the children in hierarchy order, or list the scripts in the order you
+   want. Disable a child to drop it from the rotation.
+3. After adding the component, read its inputs back in the Inspector and set them explicitly (a new component can keep
+   stale values from the `.ts.meta`).
+
+**Choosing what plays.** The deck plays the same effect on a Director Replay payoff and moves on only when a round ends
+(Again, Rescan, Done, Reset after a payoff) or on the Director's **Next effect** (which replays at once in Emerge,
+Payoff or Caught). The Director's status line shows `FX <NAME>`. For filming, set the deck's `pinIndex` to the effect's
+index (0 = first); −1 cycles. `startIndex` picks the first round's effect.
+
+**The look (Harry's rule).** Reality must stay recognisable. Real scale, seamless on-surface re-skins with organic,
+feathered, spreading edges, physical behaviour (things fall, land, pile, rest). Use the seamless catches
+(`pickSkin(asset, "A" | "B")`, i.e. `asset.skinA` / `skinB`), not `asset.skin` (the mirrored 2×2 hybrid reads as a
+kaleidoscope). No card grids, kaleidoscopes or abstract tiles: the weirdness is in **what happens** (twenty copies
+pour out, the wall turns to rust, a stranger's face gets the object), never in an unreadable image. Specs is additive:
+black is see-through, so fade by scaling colour, and keep what you draw bright and unlit.

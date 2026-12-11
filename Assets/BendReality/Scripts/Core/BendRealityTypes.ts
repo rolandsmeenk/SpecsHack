@@ -72,7 +72,20 @@ export interface PortalModule {
   emerges?: boolean
 }
 
-/** The "reality bends" effect. Implemented by TilePayoff (ours) or Liam's effect. ≤ 6 s, ≤ 16 clones. */
+/**
+ * The "reality bends" effect. Implemented by PayoffDeck (one effect per round from BR_Payoffs' children), each effect
+ * under it, and TilePayoff (the fallback when payoffSlot is empty). Rules (Docs/INTEGRATION.md §11):
+ * - play() starts it. Call done() exactly once, by about 5 s after play() (AppController's watchdog stops it at 6 s;
+ *   PayoffDeck calls done() itself at 5.5 s). Never call done() synchronously inside play().
+ * - After done() the visuals may stay in the room through the Caught card. stop() comes on Again, Done, Reset, the
+ *   Director's Replay payoff and Next effect, and the watchdog.
+ * - stop() is idempotent and safe at any moment, mid-play too: cancel every timer and event, destroy everything the
+ *   effect made, and never touch asset.model itself (it is the trophy), only copies (PayoffKit.cloneModel).
+ *   A second play() while one is running stops the first.
+ * - Copies of the model: at most PayoffKit.cloneBudget(asset, wanted) (up to about 24, under 400k triangles with the
+ *   trophy), sharing asset.material; never clone a material per copy.
+ * - Keep reality recognisable: real scale, physical behaviour, seamless skins (skinA / skinB), no abstract tile grids.
+ */
 export interface PayoffModule {
   play(asset: Asset, hit: WallHit, anchor: SceneObject, done: () => void): void
   stop(): void

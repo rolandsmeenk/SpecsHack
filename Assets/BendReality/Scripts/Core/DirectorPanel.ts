@@ -24,6 +24,7 @@ const LABELS = {
   forceSignal: "Force signal",
   openRift: "Open rift here",
   replayPayoff: "Replay payoff",
+  nextEffect: "Next effect",
   reset: "Reset",
   close: "Close",
   header: "DIRECTOR",
@@ -31,10 +32,10 @@ const LABELS = {
   registering: "REGISTERING WALL…",
 }
 
-// Layout, in scan-panel units (the panel is scaled distanceCm / 80).
-const HEADER_Y = 9.6
-const STATUS_Y = 7.0
-const ROW_Y = [2.4, -2.2, -6.8]
+// Layout, in scan-panel units (the panel is scaled distanceCm / 80). Four rows 4.6 apart, the block centred on the gaze.
+const HEADER_Y = 11.9
+const STATUS_Y = 9.3
+const ROW_Y = [4.7, 0.1, -4.5, -9.1]
 const BUTTON_WIDTH = 11
 const BUTTON_GAP = 1.5
 const ROW_WIDTH = 3 * BUTTON_WIDTH + 2 * BUTTON_GAP
@@ -42,6 +43,8 @@ const SIZE_HEADER = Math.round(BR_SIZE.body * 0.65) // 27
 const SIZE_STATUS = Math.round(BR_SIZE.body * 0.5) // 21
 /** The status line refreshes this often while open (s). */
 const STATUS_PERIOD = 0.5
+/** A second press of the same button this soon after the first is ignored (the simulated hand can fire twice). */
+const REPEAT_GUARD_S = 0.5
 
 /** What the Director drives. AppController implements it; DirectorPanel never imports AppController. */
 export interface DirectorTarget {
@@ -54,8 +57,10 @@ export interface DirectorTarget {
   forceSignal(): void
   openRiftHere(): void
   replayPayoff(): void
+  /** Next payoff effect (PayoffDeck); replays at once in Emerge, Payoff or Caught. */
+  nextPayoff(): void
   reset(): void
-  /** One mono status line (stage, shape, hybrid, seed, wall). */
+  /** One mono status line (stage, shape, hybrid, seed, wall, payoff effect). */
   describe(): string
 }
 
@@ -81,6 +86,7 @@ export class DirectorPanel extends BaseScriptComponent {
   private registering = false
   private statusClock = 0
   private updateErrorLogged = false
+  private lastPress: {label: string; at: number} = {label: "", at: -1}
 
   private root: SceneObject
   private follow: BRLazyFollow
@@ -161,7 +167,7 @@ export class DirectorPanel extends BaseScriptComponent {
     this.statusText.horizontalOverflow = HorizontalOverflow.Shrink
     this.statusText.text = ""
 
-    // 3 × 3: the eight shortcuts (Secondary) and Close (Primary).
+    // 3 × 3 + 1: the nine shortcuts (Secondary), then Close (Primary) on its own row.
     this.row(root, 0, [
       [LABELS.registerWall, () => this.registerWall()],
       [LABELS.cachedShape, () => this.call(LABELS.cachedShape, false, (t) => t.useCachedShape())],
@@ -174,9 +180,10 @@ export class DirectorPanel extends BaseScriptComponent {
     ])
     this.row(root, 2, [
       [LABELS.replayPayoff, () => this.call(LABELS.replayPayoff, true, (t) => t.replayPayoff())],
+      [LABELS.nextEffect, () => this.call(LABELS.nextEffect, this.payoffOnStage(), (t) => t.nextPayoff())],
       [LABELS.reset, () => this.call(LABELS.reset, true, (t) => t.reset())],
-      [LABELS.close, () => this.close()],
     ])
+    this.row(root, 3, [[LABELS.close, () => this.close()]])
   }
 
   private row(root: SceneObject, index: number, buttons: [string, () => void][]): void {
@@ -199,6 +206,12 @@ export class DirectorPanel extends BaseScriptComponent {
    * the target throws.
    */
   private call(label: string, closes: boolean, action: (target: DirectorTarget) => void): void {
+    const now = getTime()
+    if (this.lastPress.label === label && now - this.lastPress.at < REPEAT_GUARD_S) {
+      print(`${TAG} ${label} again within ${REPEAT_GUARD_S} s: ignored`)
+      return
+    }
+    this.lastPress = {label, at: now}
     print(`${TAG} ${label}`)
     if (closes) this.close()
     const target = this.target
@@ -213,6 +226,12 @@ export class DirectorPanel extends BaseScriptComponent {
       print(`${TAG} ${label} failed: ${error}`)
     }
     this.refreshStatus()
+  }
+
+  /** Next effect replays at once from these stages, so the panel closes like Replay payoff; earlier it stays open. */
+  private payoffOnStage(): boolean {
+    const stage = this.target ? this.target.stage : null
+    return stage === AppStage.Emerge || stage === AppStage.Payoff || stage === AppStage.Caught
   }
 
   private registerWall(): void {

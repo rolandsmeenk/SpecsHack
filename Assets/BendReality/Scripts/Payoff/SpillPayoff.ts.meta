@@ -1,0 +1,80 @@
+- !<AssetImportMetadata/a1f77840-2e44-4e20-95fe-679828884ca4>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 57e0477b-710b-40d3-85c1-9a6e49b2d1b7
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 57e0477b-710b-40d3-85c1-9a6e49b2d1b7
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> c69f9d3e-9afe-4b46-8769-f52c5568ecab
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/c69f9d3e-9afe-4b46-8769-f52c5568ecab>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 9cbec878-a8d4-46cd-9cf4-b237ec5e95f0
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    debugColliders: false
+    doneAfterSeconds: false
+    emitIntervalMs: false
+    freezeSettled: false
+    impactSound: false
+    impactVolume: false
+    launchSpeedMax: false
+    launchSpeedMin: false
+    maxScale: false
+    minScale: false
+    seed: false
+    wantedCopies: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - wantedCopies: !<float> 20.000000
+      minScale: 0.500000
+      maxScale: !<float> 1.000000
+      emitIntervalMs: !<float> 70.000000
+      launchSpeedMin: !<float> 150.000000
+      launchSpeedMax: !<float> 250.000000
+      seed: !<float> -1.000000
+      doneAfterSeconds: 4.500000
+      impactSound: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      impactVolume: 0.500000
+      freezeSettled: true
+      debugColliders: false
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input float wantedCopies = 20 {"hint":"Copies that pour out of the rift (20). Capped by cloneBudget: 19 for the banked 20k-triangle model"}'
+    - "// @input float minScale = 0.5 {\"hint\":\"Smallest copy, as a fraction of the model's size (0.5)\"}"
+    - "// @input float maxScale = 1 {\"hint\":\"Largest copy, as a fraction of the model's size (1.0)\"}"
+    - '// @input float emitIntervalMs = 70 {"hint":"Milliseconds between one copy and the next, ±15 % (70)"}'
+    - '// @input float launchSpeedMin = 150 {"hint":"Outward launch speed of the last copies, cm/s (150). Scaled down if the pile would reach the wearer"}'
+    - '// @input float launchSpeedMax = 250 {"hint":"Outward launch speed of the first copies, cm/s (250). Early copies fly further"}'
+    - '// @input float seed = -1 {"hint":"Random seed: -1 = a new spill every time (the log prints it); 0 or more = the same spill again (filming)"}'
+    - '// @input float doneAfterSeconds = 4.5 {"hint":"Seconds after play() that done() is called (4.5). Capped at 5"}'
+    - "// @input Asset.AudioTrackAsset impactSound {\"hint\":\"Thud on each copy's first landing. Empty = Audio/Payoff/spill_thud_01..03\"}"
+    - '// @input float impactVolume = 0.5 {"hint":"Thud volume, 0..1 (0.5). Harder landings are louder"}'
+    - '// @input bool freezeSettled = true {"hint":"Freeze copies once the pile has settled, to save CPU on Specs (on)"}'
+    - '// @input bool debugColliders {"hint":"Draw the colliders (floor, wall, copies) as wireframes in Preview, for tuning (off)"}'

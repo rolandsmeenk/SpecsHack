@@ -1,0 +1,53 @@
+- !<AssetImportMetadata/f29609b2-be63-41cf-bf55-1f44606a67bb>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 047c8a0a-e5c3-459c-ada7-8d14be54d3a8
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 047c8a0a-e5c3-459c-ada7-8d14be54d3a8
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 1f3ac0e2-41da-430a-a0d0-0eb63f7d1581
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/1f3ac0e2-41da-430a-a0d0-0eb63f7d1581>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 49cc6fc1-6d5d-4337-ba36-8821e1204c55
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    count: false
+    doneAfterSeconds: false
+    seed: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - count: !<float> 3.000000
+      doneAfterSeconds: 3.500000
+      seed: !<float> 1105.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input float count = 3 {"hint":"Copies that tip out of the rift (3). Capped by cloneBudget"}'
+    - '// @input float doneAfterSeconds = 3.5 {"hint":"Seconds after play() that done() is called (3.5). Keep it under 5"}'
+    - '// @input float seed = 1105 {"hint":"Random seed: the same seed gives the same take (1105)"}'

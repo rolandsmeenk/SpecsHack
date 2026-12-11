@@ -1,0 +1,873 @@
+SchemaVersion: 1
+Nodes:
+  ChildNodes:
+    Node0:
+      DependencyIndex: 0
+      LevelID: 1
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Group:
+          String: Surface
+        PixelSize:
+          IOType: 1
+          Variable: [0.0, 0.0]
+        ScriptName:
+          String: texA
+        SortIndex:
+          Variable: 0
+        Texture:
+          ClassType2: TEXTURE_OBJECT_2D
+          IOType: 1
+        TextureSize:
+          IOType: 1
+          Variable: [0.0, 0.0]
+        Title:
+          String: Skin A
+        Tooltip:
+          String: "The first caught texture (seamless tile)"
+      PositionX: -900
+      PositionY: -900
+      TemplateID: nodes_inputs_parameters_texture2d_object
+      TemplateVersionMinor: 1
+      Title1: Texture 2D Object Parameter
+      Title2: Skin A
+    Node1:
+      DependencyIndex: 1
+      LevelID: 2
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Group:
+          String: Surface
+        PixelSize:
+          IOType: 1
+          Variable: [0.0, 0.0]
+        ScriptName:
+          String: texB
+        SortIndex:
+          Variable: 1
+        Texture:
+          ClassType2: TEXTURE_OBJECT_2D
+          IOType: 1
+        TextureSize:
+          IOType: 1
+          Variable: [0.0, 0.0]
+        Title:
+          String: Skin B
+        Tooltip:
+          String: "The second caught texture (seamless tile)"
+      PositionX: -900
+      PositionY: -790
+      TemplateID: nodes_inputs_parameters_texture2d_object
+      TemplateVersionMinor: 1
+      Title1: Texture 2D Object Parameter
+      Title2: Skin B
+    Node2:
+      DependencyIndex: 2
+      LevelID: 3
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Default:
+          Variable: [40.0, 40.0, 40.0, 40.0]
+        Group:
+          String: Surface
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: repeatCm
+        SortIndex:
+          Variable: 2
+        Step:
+          Variable: 0.1
+        Title:
+          String: "Repeat (cm)"
+        Tooltip:
+          String: "Real-world size of one repeat of the texture, in cm"
+      PositionX: -900
+      PositionY: -680
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Repeat (cm)"
+    Node3:
+      DependencyIndex: 3
+      LevelID: 4
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Default:
+          Variable: [130.0, 130.0, 130.0, 130.0]
+        Group:
+          String: Surface
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: mixCm
+        SortIndex:
+          Variable: 3
+        Step:
+          Variable: 0.1
+        Title:
+          String: "Patch Size (cm)"
+        Tooltip:
+          String: "Size of the soft patches where one catch gives way to the other"
+      PositionX: -900
+      PositionY: -570
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Patch Size (cm)"
+    Node4:
+      DependencyIndex: 4
+      LevelID: 5
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Default:
+          Variable: [0.12, 0.12, 0.12, 0.12]
+        Group:
+          String: Surface
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: warp
+        SortIndex:
+          Variable: 4
+        Step:
+          Variable: 0.1
+        Title:
+          String: "Warp"
+        Tooltip:
+          String: "Gentle bend of the repeat grid, in repeats (0 = straight)"
+      PositionX: -900
+      PositionY: -460
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Warp"
+    Node5:
+      DependencyIndex: 5
+      LevelID: 6
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Default:
+          Variable: [1.0, 1.0, 1.0, 1.0]
+        Group:
+          String: Surface
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: gain
+        SortIndex:
+          Variable: 5
+        Step:
+          Variable: 0.1
+        Title:
+          String: "Brightness"
+        Tooltip:
+          String: "Colour gain (additive display: brighter shows more)"
+      PositionX: -900
+      PositionY: -350
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Brightness"
+    Node6:
+      DependencyIndex: 6
+      LevelID: 7
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Default:
+          Variable: [1.0, 1.0, 1.0, 1.0]
+        Group:
+          String: Surface
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: opacity
+        SortIndex:
+          Variable: 6
+        Step:
+          Variable: 0.1
+        Title:
+          String: "Opacity"
+        Tooltip:
+          String: "0..1, scales the light added"
+      PositionX: -900
+      PositionY: -240
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Opacity"
+    Node7:
+      DependencyIndex: 7
+      LevelID: 8
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 4
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        Group:
+          String: Stain
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: origin
+        SortIndex:
+          Variable: 7
+        Step:
+          Variable: 0.1
+        Title:
+          String: "Origin"
+        Tooltip:
+          String: "Centre of the wall stain, surface cm (the rift is 0, 0)"
+      PositionX: -900
+      PositionY: -130
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Origin"
+    Node8:
+      DependencyIndex: 8
+      LevelID: 9
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Default:
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        Group:
+          String: Stain
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: radius
+        SortIndex:
+          Variable: 8
+        Step:
+          Variable: 0.1
+        Title:
+          String: "Radius (cm)"
+        Tooltip:
+          String: "Radius of the wall stain (0 = none)"
+      PositionX: -900
+      PositionY: -20
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Radius (cm)"
+    Node9:
+      DependencyIndex: 9
+      LevelID: 10
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 4
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: [1.0, 1.0, 0.0, 0.0]
+        Group:
+          String: Stain
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: squash
+        SortIndex:
+          Variable: 9
+        Step:
+          Variable: 0.1
+        Title:
+          String: "Squash"
+        Tooltip:
+          String: "x > 1 narrows the stain; y > 1 slows its climb (stains run down)"
+      PositionX: -900
+      PositionY: 90
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Squash"
+    Node10:
+      DependencyIndex: 10
+      LevelID: 11
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 4
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: [0.0, -150.0, 0.0, 0.0]
+        Group:
+          String: Stain
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: origin2
+        SortIndex:
+          Variable: 10
+        Step:
+          Variable: 0.1
+        Title:
+          String: "Floor Origin"
+        Tooltip:
+          String: "Centre of the floor pool, surface cm (below Fold)"
+      PositionX: -900
+      PositionY: 200
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Floor Origin"
+    Node11:
+      DependencyIndex: 11
+      LevelID: 12
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Default:
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        Group:
+          String: Stain
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: radius2
+        SortIndex:
+          Variable: 11
+        Step:
+          Variable: 0.1
+        Title:
+          String: "Floor Radius (cm)"
+        Tooltip:
+          String: "Radius of the floor pool (0 = none)"
+      PositionX: -900
+      PositionY: 310
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Floor Radius (cm)"
+    Node12:
+      DependencyIndex: 12
+      LevelID: 13
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Default:
+          Variable: [-10000.0, -10000.0, -10000.0, -10000.0]
+        Group:
+          String: Stain
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: foldY
+        SortIndex:
+          Variable: 12
+        Step:
+          Variable: 0.1
+        Title:
+          String: "Fold (cm)"
+        Tooltip:
+          String: "Surface y of the wall/floor corner: the wall stain stays above, the floor pool below"
+      PositionX: -900
+      PositionY: 420
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Fold (cm)"
+    Node13:
+      DependencyIndex: 13
+      LevelID: 14
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Default:
+          Variable: [15.0, 15.0, 15.0, 15.0]
+        Group:
+          String: Edge
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: feather
+        SortIndex:
+          Variable: 13
+        Step:
+          Variable: 0.1
+        Title:
+          String: "Feather (cm)"
+        Tooltip:
+          String: "Softness of the spreading edge"
+      PositionX: -900
+      PositionY: 530
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Feather (cm)"
+    Node14:
+      DependencyIndex: 14
+      LevelID: 15
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Default:
+          Variable: [0.28, 0.28, 0.28, 0.28]
+        Group:
+          String: Edge
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: edgeNoise
+        SortIndex:
+          Variable: 14
+        Step:
+          Variable: 0.1
+        Title:
+          String: "Lobes"
+        Tooltip:
+          String: "How lobed the edge is, as a fraction of the radius"
+      PositionX: -900
+      PositionY: 640
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Lobes"
+    Node15:
+      DependencyIndex: 15
+      LevelID: 16
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Default:
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        Group:
+          String: Edge
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: wetness
+        SortIndex:
+          Variable: 15
+        Step:
+          Variable: 0.1
+        Title:
+          String: "Wet Front"
+        Tooltip:
+          String: "Brightening just inside the advancing edge"
+      PositionX: -900
+      PositionY: 750
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Wet Front"
+    Node16:
+      DependencyIndex: 16
+      LevelID: 17
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Default:
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        Group:
+          String: Edge
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: time
+        SortIndex:
+          Variable: 16
+        Step:
+          Variable: 0.1
+        Title:
+          String: "Time"
+        Tooltip:
+          String: "Seconds: the edge creeps slowly with it"
+      PositionX: -900
+      PositionY: 860
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Time"
+    Node17:
+      DependencyIndex: 17
+      LevelID: 18
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Default:
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        Group:
+          String: Edge
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: clearRadius
+        SortIndex:
+          Variable: 17
+        Step:
+          Variable: 0.1
+        Title:
+          String: "Rift Clear (cm)"
+        Tooltip:
+          String: "Radius kept clear round the rift (0 = healed over)"
+      PositionX: -900
+      PositionY: 970
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Rift Clear (cm)"
+    Node18:
+      DependencyIndex: 18
+      LevelID: 19
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Channels:
+          ItemIndex: 0
+          ItemList: "xyzw : rgba : xyz : rgb : xy : x"
+        Default:
+          Variable: [-10000.0, -10000.0, 10000.0, 10000.0]
+        Group:
+          String: Edge
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: bounds
+        SortIndex:
+          Variable: 18
+        Step:
+          Variable: 0.1
+        Title:
+          String: "Bounds"
+        Tooltip:
+          String: "minX, minY, maxX, maxY in surface cm: fades out before the drawn edges"
+      PositionX: -900
+      PositionY: 1080
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Bounds"
+    Node19:
+      DependencyIndex: 19
+      LevelID: 20
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Default:
+          Variable: [25.0, 25.0, 25.0, 25.0]
+        Group:
+          String: Edge
+        Output:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        ScriptName:
+          String: boundsFeather
+        SortIndex:
+          Variable: 19
+        Step:
+          Variable: 0.1
+        Title:
+          String: "Bounds Feather (cm)"
+        Tooltip:
+          String: "How far inside Bounds the fade starts"
+      PositionX: -900
+      PositionY: 1190
+      TemplateID: nodes_inputs_parameters_float
+      Title1: Float Parameter
+      Title2: "Bounds Feather (cm)"
+    Node20:
+      DependencyIndex: 20
+      LevelID: 21
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        Code:
+          ClassType1: TEXT
+          String: |-
+            // Surface Takeover: the caught material spreads over a real wall or floor at real scale, outward from the rift,
+            // like a stain or a growth. UV0 carries surface coordinates in cm (baked by SurfaceTakeover.ts): the rift centre is
+            // (0, 0), y is up the wall, and the floor is the wall unfolded downward past pFold, so one map covers both.
+            // Stain 1 (pOrigin, pRadius, pSquash) lives above pFold (the wall), stain 2 (pOrigin2, pRadius2) below it (the floor).
+            // Unlit and blended: Specs' display is additive, so black is see-through and alpha only scales the light added.
+            input_texture_2d skinA;
+            input_texture_2d skinB;
+            input_float pRepeat;
+            input_vec2 pOrigin;
+            input_float pRadius;
+            input_vec2 pSquash;
+            input_vec2 pOrigin2;
+            input_float pRadius2;
+            input_float pFold;
+            input_float pFeather;
+            input_float pEdgeNoise;
+            input_float pClear;
+            input_float pOpacity;
+            input_float pGain;
+            input_float pWet;
+            input_float pTime;
+            input_vec4 pBounds;
+            input_float pBoundsFeather;
+            input_float pMix;
+            input_float pWarp;
+            output_vec4 result;
+
+            float hash12(vec2 p)
+            {
+            	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+            	p3 += dot(p3, p3.yzx + 33.33);
+            	return fract((p3.x + p3.y) * p3.z);
+            }
+
+            float valueNoise(vec2 p)
+            {
+            	vec2 i = floor(p);
+            	vec2 f = fract(p);
+            	vec2 u = f * f * (3.0 - 2.0 * f);
+            	float a = hash12(i);
+            	float b = hash12(i + vec2(1.0, 0.0));
+            	float c = hash12(i + vec2(0.0, 1.0));
+            	float d = hash12(i + vec2(1.0, 1.0));
+            	return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+            }
+
+            // Two octaves of value noise, 0..1.
+            float fbm2(vec2 p)
+            {
+            	return 0.65 * valueNoise(p) + 0.35 * valueNoise(p * 2.13 + vec2(17.3, -9.1));
+            }
+
+            // The mip level for a repeat sampled with fract(): from the unwrapped UV's derivatives, so there is no seam line.
+            float mipLevel(vec2 dx, vec2 dy)
+            {
+            	float rho = max(dot(dx, dx), dot(dy, dy));
+            	return max(0.5 * log2(max(rho, 0.00000001)), 0.0);
+            }
+
+            // One spreading stain: 1 inside, feathered to 0 at a lobed edge. squash.x > 1 narrows it; squash.y > 1 slows its
+            // climb (stains run down). front peaks just inside the advancing edge.
+            float stain(vec2 s, vec2 origin, float radius, vec2 squash, float lobes, float feather, out float front)
+            {
+            	front = 0.0;
+            	if (radius <= 0.01) {
+            		return 0.0;
+            	}
+            	vec2 d = s - origin;
+            	d.x *= max(squash.x, 0.05);
+            	if (d.y > 0.0) {
+            		d.y *= max(squash.y, 0.05);
+            	}
+            	float edge = length(d) + lobes * radius;
+            	float f = min(feather, radius);
+            	float inside = 1.0 - smoothstep(radius - f, radius, edge);
+            	front = smoothstep(radius - f * 3.0, radius - f * 0.5, edge) * inside;
+            	return inside;
+            }
+
+            void main()
+            {
+            	vec2 s = system.getSurfaceUVCoord0();
+            	float t = pTime;
+
+            	// A lobed edge that creeps slowly; the noise is fixed to the surface, so the front fills the lobes as it passes.
+            	float lobes = (fbm2(s / 55.0 + vec2(t * 0.031, t * 0.019)) - 0.5) * 2.0 * pEdgeNoise;
+            	float feather = max(pFeather, 0.5);
+
+            	float frontA = 0.0;
+            	float frontB = 0.0;
+            	float above = smoothstep(pFold - 1.5, pFold + 1.5, s.y);
+            	float maskA = stain(s, pOrigin, pRadius, pSquash, lobes, feather, frontA) * above;
+            	float maskB = stain(s, pOrigin2, pRadius2, vec2(1.0, 1.0), lobes, feather, frontB) * (1.0 - above);
+            	float mask = max(maskA, maskB);
+            	float front = max(frontA * above, frontB * (1.0 - above));
+
+            	// The open rift stays clear (it is the surface origin); shrinking pClear to 0 heals it over.
+            	if (pClear > 0.5) {
+            		float hole = length(s) + lobes * 8.0;
+            		mask *= smoothstep(pClear - 7.0, pClear + 1.0, hole);
+            	}
+
+            	// Fade out before the edges of the drawn surface, along a lobed line too.
+            	float bf = max(pBoundsFeather, 0.5);
+            	vec2 e = s + vec2(lobes, -lobes) * bf;
+            	mask *= smoothstep(pBounds.x, pBounds.x + bf, e.x) * (1.0 - smoothstep(pBounds.z - bf, pBounds.z, e.x));
+            	mask *= smoothstep(pBounds.y, pBounds.y + bf, e.y) * (1.0 - smoothstep(pBounds.w - bf, pBounds.w, e.y));
+
+            	// Real scale: one repeat is pRepeat cm. A gentle domain warp bends the repeat grid so it never reads as tiles.
+            	float repeatCm = max(pRepeat, 1.0);
+            	vec2 bend = vec2(valueNoise(s / 90.0 + vec2(3.1, 7.7)), valueNoise(s / 90.0 + vec2(-5.2, 11.3))) - 0.5;
+            	vec2 uv = s / repeatCm + bend * 2.0 * pWarp;
+            	// The second catch sits half a repeat off, so the two grids never line up.
+            	vec2 uvB = uv + vec2(0.5, 0.37);
+            	vec2 dx = dFdx(uv);
+            	vec2 dy = dFdy(uv);
+            	vec2 sizeA = max(skinA.textureSize(), vec2(1.0, 1.0));
+            	vec2 sizeB = max(skinB.textureSize(), vec2(1.0, 1.0));
+            	float lodA = mipLevel(dx * sizeA, dy * sizeA);
+            	float lodB = mipLevel(dx * sizeB, dy * sizeB);
+
+            	vec3 colour = vec3(0.0);
+            	if (mask > 0.002) {
+            		vec3 a = skinA.sampleLod(fract(uv), lodA).rgb;
+            		vec3 b = skinB.sampleLod(fract(uvB), lodB).rgb;
+            		// Big soft patches of one catch and the other.
+            		float patches = smoothstep(0.3, 0.7, fbm2(s / max(pMix, 1.0) + vec2(11.0, 4.0)));
+            		vec3 c = mix(a, b, patches);
+            		// A little light and wear variation, so it reads as a real material rather than a printed repeat.
+            		c *= 0.82 + 0.36 * fbm2(s / 70.0 + vec2(-3.0, 8.0));
+            		c *= max(pGain, 0.0);
+            		// The wet front: brighter right where the edge is advancing.
+            		c += pWet * front * (c * 0.7 + vec3(0.08));
+            		colour = c;
+            	}
+            	result = vec4(colour, mask * clamp(pOpacity, 0.0, 1.0));
+            }
+        Stage:
+          ItemIndex: 1
+          ItemList: "Vertex : Pixel"
+        Title:
+          ClassType1: STRING
+          String: Surface Takeover
+        ngs_Height:
+          Variable: 900
+        ngs_Version:
+          String: 0.1.0
+        result:
+          IOType: 1
+          Variable: [0.0, 0.0, 0.0, 0.0]
+        pBounds:
+          Connection0:
+            NodeLevelID: 19
+            PortID: Output
+          Variable: [-10000.0, -10000.0, 10000.0, 10000.0]
+        pBoundsFeather:
+          Connection0:
+            NodeLevelID: 20
+            PortID: Output
+          Variable: 25.0
+        pClear:
+          Connection0:
+            NodeLevelID: 18
+            PortID: Output
+          Variable: 0.0
+        pEdgeNoise:
+          Connection0:
+            NodeLevelID: 15
+            PortID: Output
+          Variable: 0.28
+        pFeather:
+          Connection0:
+            NodeLevelID: 14
+            PortID: Output
+          Variable: 15.0
+        pFold:
+          Connection0:
+            NodeLevelID: 13
+            PortID: Output
+          Variable: -10000.0
+        pGain:
+          Connection0:
+            NodeLevelID: 6
+            PortID: Output
+          Variable: 1.0
+        pMix:
+          Connection0:
+            NodeLevelID: 4
+            PortID: Output
+          Variable: 130.0
+        pOpacity:
+          Connection0:
+            NodeLevelID: 7
+            PortID: Output
+          Variable: 1.0
+        pOrigin:
+          Connection0:
+            NodeLevelID: 8
+            PortID: Output
+          Variable: [0.0, 0.0]
+        pOrigin2:
+          Connection0:
+            NodeLevelID: 11
+            PortID: Output
+          Variable: [0.0, -150.0]
+        pRadius:
+          Connection0:
+            NodeLevelID: 9
+            PortID: Output
+          Variable: 0.0
+        pRadius2:
+          Connection0:
+            NodeLevelID: 12
+            PortID: Output
+          Variable: 0.0
+        pRepeat:
+          Connection0:
+            NodeLevelID: 3
+            PortID: Output
+          Variable: 40.0
+        pSquash:
+          Connection0:
+            NodeLevelID: 10
+            PortID: Output
+          Variable: [1.0, 1.0]
+        pTime:
+          Connection0:
+            NodeLevelID: 17
+            PortID: Output
+          Variable: 0.0
+        pWarp:
+          Connection0:
+            NodeLevelID: 5
+            PortID: Output
+          Variable: 0.12
+        pWet:
+          Connection0:
+            NodeLevelID: 16
+            PortID: Output
+          Variable: 0.0
+        skinA:
+          ClassType2: TEXTURE_OBJECT_2D
+          Connection0:
+            NodeLevelID: 1
+            PortID: Texture
+        skinB:
+          ClassType2: TEXTURE_OBJECT_2D
+          Connection0:
+            NodeLevelID: 2
+            PortID: Texture
+      PositionX: -400
+      PositionY: -200
+      TemplateID: node_util_custom
+      TemplateVersionMinor: 2
+      Title1: Surface Takeover
+    Node21:
+      DependencyIndex: 21
+      LevelID: 22
+      NodeCount: 0
+      NodeType: 1
+      Ports:
+        FinalColor:
+          ClassType1: COLOR
+          Connection0:
+            NodeLevelID: 21
+            PortID: result
+          Variable: [1.0, 1.0, 1.0, 1.0]
+      PositionX: 0
+      PositionY: -200
+      TemplateID: nodes_main_graph
+      Title1: Shader
+      Title2: 3D
+  IsSubGraph0: true
+  IsSubGraph1: true
+  IsSubGraph2: true
+  IsSubGraph3: true
+  LevelID: 0
+  NodeType: 3
+  PositionX: 0
+  PositionY: 0
+  TemplateID: nodes_main_subgraph
+  Title1: ""
+SystemID: dev.snap.shaders
