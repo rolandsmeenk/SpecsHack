@@ -14,6 +14,7 @@
     - !<own> 281c6337-03d7-4d86-8405-5ad7331d2681
     - !<own> 768b84f5-2a36-4c46-b44f-20cbee08b184
     - !<own> 34ef753c-c4bd-4314-a07c-07c1d366329f
+    - !<own> bf4e6aac-8954-4ca7-8350-6dc290c48f7d
   layers: !<Layers/267ee9a7-aff2-4f9d-9a49-f71214747d03>
     userLayers:
       - id: 1
@@ -186,6 +187,34 @@
   FalloffType: None
   FalloffRange: .inf
   ShadowType: None
+- !<ScriptComponent/003d681b-acc8-4b68-90df-04eecd59a96d>
+  PrefabRemaps:
+    []
+  Name: FaceBomb
+  Enabled: true
+  ScriptAsset: !<reference> bc41e8e5-2c9e-4d61-bd1b-2f0985dda3a8
+  ScriptInputsDefault:
+    maxFaces: true
+    copyScaleCm: true
+    offsetCm: true
+    faceWaitSeconds: true
+    orbitCount: true
+    orbitRadiusCm: true
+    seed: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      maxFaces: !<float> 4.000000
+      copyScaleCm: !<float> 20.000000
+      offsetCm: !<float> 12.000000
+      faceWaitSeconds: 1.500000
+      orbitCount: !<float> 6.000000
+      orbitRadiusCm: !<float> 90.000000
+      seed: !<float> 1105.000000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/00880ed6-4e71-401a-be8e-283b0661f485>
   PrefabRemaps:
     []
@@ -702,6 +731,44 @@
     - !<own> d0f80f6f-188e-4daf-b28b-15310f73f732
   Components:
     []
+- !<ScriptComponent/26e1da25-9e29-4ca7-a180-d0768f6f247c>
+  PrefabRemaps:
+    []
+  Name: SpillPayoff
+  Enabled: true
+  ScriptAsset: !<reference> 57e0477b-710b-40d3-85c1-9a6e49b2d1b7
+  ScriptInputsDefault:
+    wantedCopies: true
+    minScale: true
+    maxScale: true
+    emitIntervalMs: true
+    launchSpeedMin: true
+    launchSpeedMax: true
+    seed: true
+    doneAfterSeconds: true
+    impactSound: true
+    impactVolume: true
+    freezeSettled: true
+    debugColliders: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      wantedCopies: !<float> 20.000000
+      minScale: 0.500000
+      maxScale: !<float> 1.000000
+      emitIntervalMs: !<float> 70.000000
+      launchSpeedMin: !<float> 150.000000
+      launchSpeedMax: !<float> 250.000000
+      seed: !<float> -1.000000
+      doneAfterSeconds: 4.500000
+      impactSound: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      impactVolume: 0.500000
+      freezeSettled: true
+      debugColliders: false
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/2709a077-b6b6-4a6d-90d3-cf857096d2c9>
   PrefabRemaps:
     []
@@ -1468,6 +1535,21 @@
     CapitalizationOverride: None
   DepthTest: false
   TwoSided: false
+- !<SceneObject/678a69aa-6658-4e5d-b58b-0dda11a77d9a>
+  PrefabRemaps:
+    []
+  Name: BR_Spill
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 26e1da25-9e29-4ca7-a180-d0768f6f247c
 - !<SceneObject/67a8eb26-f953-4902-8ca0-69bb176ae537>
   PrefabRemaps:
     []
@@ -2132,6 +2214,43 @@
     []
   Components:
     - !<own> 66279d34-5724-446c-8a6d-3d5ed131a5a7
+- !<ScriptComponent/90736c2b-10bd-4fe7-b35c-d07ede883d34>
+  PrefabRemaps:
+    []
+  Name: SurfaceTakeover
+  Enabled: true
+  ScriptAsset: !<reference> 1124c9bc-642e-4fe6-8702-1b7b9c81f284
+  ScriptInputsDefault:
+    surface: true
+    repeatCm: true
+    maxRadiusCm: true
+    growSeconds: true
+    featherCm: true
+    opacity: true
+    brightness: true
+    widthCm: true
+    heightCm: true
+    doneAfterSeconds: true
+    seed: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      surface: wall
+      material: !<reference.Material> 7a5034ac-7b3e-4706-97ed-680671c89704
+      repeatCm: !<float> 0.000000
+      maxRadiusCm: !<float> 200.000000
+      growSeconds: 2.800000
+      featherCm: !<float> 15.000000
+      opacity: !<float> 1.000000
+      brightness: 1.150000
+      widthCm: !<float> 400.000000
+      heightCm: !<float> 300.000000
+      doneAfterSeconds: !<float> 4.000000
+      seed: !<float> 0.000000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/975c13e2-98e1-4d83-b705-c487e961c947>
   PrefabRemaps:
     []
@@ -2368,6 +2487,29 @@
     - !<own> 6f9eee35-7ae8-47ed-bd30-e558cf5598c1
   Components:
     []
+- !<ScriptComponent/a487c093-a3a7-431f-9f0c-12d94c9d631c>
+  PrefabRemaps:
+    []
+  Name: PayoffDeck
+  Enabled: true
+  ScriptAsset: !<reference> 1676e4aa-a12f-4afc-a6e5-738359448a69
+  ScriptInputsDefault:
+    effects: true
+    pinIndex: true
+    startIndex: true
+    doneBySeconds: true
+  ScriptTypesDefault:
+    {}
+  ScriptInputs:
+    "":
+      effects: !<reference.ScriptComponent[]>
+        []
+      pinIndex: !<float> -1.000000
+      startIndex: !<float> 0.000000
+      doneBySeconds: 5.500000
+  ScriptTypes:
+    "":
+      {}
 - !<SceneObject/a7e58f02-9be0-4de9-9945-780d7b29bebe>
   PrefabRemaps:
     []
@@ -2383,6 +2525,21 @@
     - !<own> fd2a8e9f-6679-46b5-a39b-5626570dcf96
   Components:
     []
+- !<SceneObject/a8c50d7a-9d0c-45bf-b819-0b6d6bb72372>
+  PrefabRemaps:
+    []
+  Name: BR_Takeover
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 90736c2b-10bd-4fe7-b35c-d07ede883d34
 - !<SceneObject/a9e79a10-33bf-48c7-b089-bdd9281c8f05>
   PrefabRemaps:
     []
@@ -2729,6 +2886,23 @@
     - !<own> 7111f745-0ae3-43a7-88f2-99a98ecce5ac
   Components:
     - !<own> e1b890ae-9848-458a-ba0d-a76b79fd933c
+- !<SceneObject/bf4e6aac-8954-4ca7-8350-6dc290c48f7d>
+  PrefabRemaps:
+    []
+  Name: BR_Payoffs
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    - !<own> a8c50d7a-9d0c-45bf-b819-0b6d6bb72372
+    - !<own> 678a69aa-6658-4e5d-b58b-0dda11a77d9a
+    - !<own> d585ba52-1c37-46da-8b21-1b680f8ca8a3
+  Components:
+    - !<own> a487c093-a3a7-431f-9f0c-12d94c9d631c
 - !<SceneObject/c20f29be-da51-40cf-b4bb-c6fc12601aac>
   PrefabRemaps:
     []
@@ -2820,7 +2994,6 @@
     hud: true
     director: true
     portalSlot: true
-    payoffSlot: true
     useLayeredSkin: true
     modelRoot: true
     demoMode: true
@@ -2847,7 +3020,7 @@
       hud: !<MappingBased.AssignableType_7> 00000000-0000-0000-0000-000000000000
       director: !<MappingBased.AssignableType_8> 00000000-0000-0000-0000-000000000000
       portalSlot: !<reference.ScriptComponent> 00000000-0000-0000-0000-000000000000
-      payoffSlot: !<reference.ScriptComponent> 00000000-0000-0000-0000-000000000000
+      payoffSlot: !<reference.ScriptComponent> a487c093-a3a7-431f-9f0c-12d94c9d631c
       previewMaterial: !<reference.Material> 98b89367-8724-4361-9b07-a0d6ed40a25e
       layersMaterial: !<reference.Material> 647a8df3-3966-41ff-8e46-8a6ba4354eed
       useLayeredSkin: true
@@ -3018,6 +3191,21 @@
     []
   Components:
     []
+- !<SceneObject/d585ba52-1c37-46da-8b21-1b680f8ca8a3>
+  PrefabRemaps:
+    []
+  Name: BR_FaceBomb
+  Enabled: true
+  Layers: 1
+  LocalTransform: !<TransformEntity>
+    Position: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
+    Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
+    HasSegmentScaleCompensation: false
+  Children:
+    []
+  Components:
+    - !<own> 003d681b-acc8-4b68-90df-04eecd59a96d
 - !<SceneObject/d7dfe169-2fa6-48fb-a50a-050cfa363a76>
   PrefabRemaps:
     []

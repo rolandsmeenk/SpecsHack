@@ -1,5 +1,6 @@
 import {Asset as BRAsset, WallHit} from "../Core/BendRealityTypes"
 import {brHeadPose} from "../UI/BRTheme"
+import {makeTexture, readSquare} from "../Skin/TilePixels"
 
 /**
  * PayoffKit: shared helpers for the payoff effects (plain module, no @component). Every effect under BR_Payoffs uses
@@ -21,6 +22,7 @@ import {brHeadPose} from "../UI/BRTheme"
  *   PayoffBody, stepBody()         falling, bouncing, resting on the floor (gravity in cm/s²)
  *   makeRoot(), destroyObject()    a scene-root parent for an effect's objects, and a safe destroy
  *   pickSkin(), quadMesh(), unlitMaterial()   a seamless catch, a shared unit quad, the unlit image material
+ *   evenSkin()                     a catch with its photo lighting evened out, for big real-scale repeats
  *
  * Units are cm and seconds; runtime rotations are radians. Specs' display is additive: black is see-through, so fade
  * by scaling colour towards black, and dark texels vanish.
@@ -889,6 +891,99 @@ export function pickSkin(asset: BRAsset, which: "A" | "B" = "A"): Texture | null
   const order = which === "B" ? [asset.skinB, asset.skinA, asset.skin] : [asset.skinA, asset.skinB, asset.skin]
   for (const texture of order) if (texture && !isNull(texture)) return texture
   return null
+}
+
+/** evenSkin's results, per source texture (a replay or a second effect reuses them). */
+const evenCache: {source: Texture; even: Texture}[] = []
+/** evenSkin's lighting map: this many cells across, blurred over BLUR_CELLS each way (wrapping). */
+const EVEN_GRID = 32
+const EVEN_BLUR_CELLS = 6
+/** How much of the lighting it takes out (1 = all), and the most it brightens or darkens a texel. */
+const EVEN_STRENGTH = 0.85
+const EVEN_GAIN_MIN = 0.6
+const EVEN_GAIN_MAX = 1.8
+
+/**
+ * `source` with its photo lighting evened out: a wrapping, heavily blurred brightness map is divided out, so a catch lit
+ * from one side no longer steps light-to-dark at every repeat across a wall. Colour and fine detail stay. CPU-readable
+ * catches only (SkinGrab's slots, the seamless tiles); anything else, or any failure, returns `source` unchanged.
+ * Cached per source; about 20 ms for a 512² tile in Preview. Call it in play(), not per frame.
+ */
+export function evenSkin(source: Texture): Texture {
+  if (!source || isNull(source)) return source
+  for (const known of evenCache) if (known.source === source) return known.even
+  try {
+    const started = Date.now()
+    const {size, bytes} = readSquare(source)
+    const cell = size / EVEN_GRID
+    // Mean brightness per cell.
+    const grid = new Float32Array(EVEN_GRID * EVEN_GRID)
+    for (let y = 0; y < size; y++) {
+      const row = Math.min(EVEN_GRID - 1, Math.floor(y / cell)) * EVEN_GRID
+      for (let x = 0; x < size; x++) {
+        const o = (y * size + x) * 4
+        grid[row + Math.min(EVEN_GRID - 1, Math.floor(x / cell))] += 0.299 * bytes[o] + 0.587 * bytes[o + 1] + 0.114 * bytes[o + 2]
+      }
+    }
+    const perCell = cell * cell
+    let mean = 0
+    for (let i = 0; i < grid.length; i++) {
+      grid[i] /= perCell
+      mean += grid[i]
+    }
+    mean /= grid.length
+    // Box blur, twice each way, wrapping (the tile repeats).
+    const blur = (from: Float32Array, horizontal: boolean): Float32Array => {
+      const to = new Float32Array(from.length)
+      const span = 2 * EVEN_BLUR_CELLS + 1
+      for (let a = 0; a < EVEN_GRID; a++) {
+        for (let b = 0; b < EVEN_GRID; b++) {
+          let sum = 0
+          for (let k = -EVEN_BLUR_CELLS; k <= EVEN_BLUR_CELLS; k++) {
+            const c = (b + k + EVEN_GRID) % EVEN_GRID
+            sum += horizontal ? from[a * EVEN_GRID + c] : from[c * EVEN_GRID + a]
+          }
+          if (horizontal) to[a * EVEN_GRID + b] = sum / span
+          else to[b * EVEN_GRID + a] = sum / span
+        }
+      }
+      return to
+    }
+    const light = blur(blur(blur(blur(grid, true), false), true), false)
+    // Each texel: divide by the bilinear (wrapping) lighting under it, towards the mean.
+    const out = new Uint8Array(bytes.length)
+    for (let y = 0; y < size; y++) {
+      const gy = (y + 0.5) / cell - 0.5
+      const y0 = Math.floor(gy)
+      const fy = gy - y0
+      const r0 = ((y0 % EVEN_GRID) + EVEN_GRID) % EVEN_GRID * EVEN_GRID
+      const r1 = ((y0 + 1) % EVEN_GRID + EVEN_GRID) % EVEN_GRID * EVEN_GRID
+      for (let x = 0; x < size; x++) {
+        const gx = (x + 0.5) / cell - 0.5
+        const x0 = Math.floor(gx)
+        const fx = gx - x0
+        const c0 = ((x0 % EVEN_GRID) + EVEN_GRID) % EVEN_GRID
+        const c1 = ((x0 + 1) % EVEN_GRID + EVEN_GRID) % EVEN_GRID
+        const here = (light[r0 + c0] * (1 - fx) + light[r0 + c1] * fx) * (1 - fy)
+          + (light[r1 + c0] * (1 - fx) + light[r1 + c1] * fx) * fy
+        const gain = Math.min(EVEN_GAIN_MAX, Math.max(EVEN_GAIN_MIN, mean / Math.max(here, 8)))
+        const k = 1 + (gain - 1) * EVEN_STRENGTH
+        const o = (y * size + x) * 4
+        out[o] = Math.min(255, bytes[o] * k)
+        out[o + 1] = Math.min(255, bytes[o + 1] * k)
+        out[o + 2] = Math.min(255, bytes[o + 2] * k)
+        out[o + 3] = 255
+      }
+    }
+    const even = makeTexture(out, size)
+    evenCache.push({source, even})
+    if (evenCache.length > 6) evenCache.shift()
+    print("[PayoffKit] evened a " + size + "² catch in " + (Date.now() - started) + " ms")
+    return even
+  } catch (error) {
+    print("[PayoffKit] evenSkin: kept the catch as it is (" + String(error) + ")")
+    return source
+  }
 }
 
 let sharedQuad: RenderMesh | null = null

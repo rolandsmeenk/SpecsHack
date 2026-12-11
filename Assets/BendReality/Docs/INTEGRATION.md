@@ -321,6 +321,10 @@ stay untouched.
 Added 11 Dec, 02:40. The payoff slot holds **PayoffDeck** (`Scripts/Payoff/PayoffDeck.ts`) on `BR_Payoffs`; it plays
 one effect per round, so every round bends reality a different way. TilePayoff stays the fallback when the slot is empty.
 
+**In the scene since 11 Dec, 10:30:** `BR_Payoffs` (PayoffDeck, AppController's `payoffSlot`) with `BR_Takeover`, `BR_Spill`
+and `BR_FaceBomb`, played in that order. All three run clean in Preview (FaceBomb shows its orbit fallback: Preview has
+no faces); not yet tried on Specs.
+
 **The contract** (`PayoffModule` in `BendRealityTypes.ts`, quoted in §10):
 - `play(asset, hit, anchor, done)` starts it. Call `done()` **exactly once, by about 5 s**, never inside `play()` itself.
   The deck calls it for you at 5.5 s if you forget; AppController's watchdog stops everything at 6 s.
@@ -335,7 +339,8 @@ one effect per round, so every round bends reality a different way. TilePayoff s
 class and its `[Tag]`, and replace the show. It already uses the kit (`Scripts/Payoff/PayoffKit.ts`): `wallBasis` /
 `wallPoint` (wall space in cm, +Z out of the wall), `findFloor` / `quickFloor` (World Query on Specs, head − 150 cm in
 Preview), `cloneModel`, `cloneBudget`, `PayoffClock` (`after`, `onFrame`, `tween`, `own`, `cancelAll`), `SeededRandom`,
-easings, `stepBody` (fall, bounce, rest), `makeRoot`, `pickSkin`, `quadMesh`, `unlitMaterial`. Two traps:
+easings, `stepBody` (fall, bounce, rest), `makeRoot`, `pickSkin`, `evenSkin` (a catch with its photo lighting evened out, for
+big real-scale repeats), `quadMesh`, `unlitMaterial`. Two traps:
 - Write `@input` defaults as **number literals** (`count: number = 3`). Lens Studio reads them from the source text; a
   constant (`= DEFAULTS.count`) is stored as 0. Treat 0 or less as "use the default" in code as well.
 - Make every timer through your `PayoffClock` so `stop()` is one `clock.cancelAll()` plus one `destroyObject(root)`.

@@ -1,0 +1,160 @@
+- !<Material/7a5034ac-7b3e-4706-97ed-680671c89704>
+  PackagePath: ""
+  PassesInfo:
+    - !<own> b2046d5c-b824-4c35-bb18-fa92b4f524d6
+- !<PassInfo/b2046d5c-b824-4c35-bb18-fa92b4f524d6>
+  CachedProperties:
+    - Port_Depth_N022:
+        typeIdx: 1
+        value: 1.000000
+    - Port_FinalColor1_N022:
+        typeIdx: 5
+        value: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+    - Port_FinalColor2_N022:
+        typeIdx: 5
+        value: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+    - Port_FinalColor3_N022:
+        typeIdx: 5
+        value: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+    - Port_GSplatPointSize_N022:
+        typeIdx: 1
+        value: 0.000000
+    - Port_GSplatRotation_N022:
+        typeIdx: 5
+        value: {x: 0.000000, y: 0.000000, z: 0.000000, w: 1.000000}
+    - Port_GSplatScale_N022:
+        typeIdx: 4
+        value: {x: 0.000000, y: 0.000000, z: 0.000000}
+    - Port_PrevWorldPosition_N022:
+        typeIdx: 4
+        value: {x: 0.000000, y: 0.000000, z: 0.000000}
+    - Port_RayDirection_N022:
+        typeIdx: 4
+        value: {x: 0.000000, y: 1.000000, z: 0.000000}
+    - Port_RayOrigin_N022:
+        typeIdx: 4
+        value: {x: 0.000000, y: 0.000000, z: 0.000000}
+    - Port_WorldNormal_N022:
+        typeIdx: 4
+        value: {x: 0.000000, y: 1.000000, z: 0.000000}
+    - Port_WorldPosition_N022:
+        typeIdx: 4
+        value: {x: 0.000000, y: 0.000000, z: 0.000000}
+    - Port_WorldTangent_N022:
+        typeIdx: 4
+        value: {x: 0.000000, y: 0.000000, z: 1.000000}
+  DepthWrite: false
+  DepthTest: true
+  DepthFunction: LessEqual
+  ShadingRate: Rate1x1
+  TwoSided: true
+  ColorMask: {x: true, y: true, z: true, w: true}
+  CullMode: Back
+  PolygonOffset: {x: 0.000000, y: 0.000000}
+  FrustumCulling: Auto
+  FrustumCullPad: 0.000000
+  InstanceCount: 1
+  Defines:
+    []
+  BlendMode: Normal
+  Properties:
+    PreviewEnabled:
+      typeIdx: 0
+      value: 0
+    bounds:
+      typeIdx: 5
+      value: {x: -10000.000000, y: -10000.000000, z: -10000.000000, w: -10000.000000}
+    boundsFeather:
+      typeIdx: 1
+      value: 25.000000
+    clearRadius:
+      typeIdx: 1
+      value: 0.000000
+    edgeNoise:
+      typeIdx: 1
+      value: 0.280000
+    feather:
+      typeIdx: 1
+      value: 15.000000
+    foldY:
+      typeIdx: 1
+      value: -10000.000000
+    gain:
+      typeIdx: 1
+      value: 1.000000
+    mixCm:
+      typeIdx: 1
+      value: 130.000000
+    opacity:
+      typeIdx: 1
+      value: 1.000000
+    origin:
+      typeIdx: 3
+      value: {x: 0.000000, y: 0.000000}
+    origin2:
+      typeIdx: 3
+      value: {x: 0.000000, y: 0.000000}
+    radius:
+      typeIdx: 1
+      value: 0.000000
+    radius2:
+      typeIdx: 1
+      value: 0.000000
+    repeatCm:
+      typeIdx: 1
+      value: 40.000000
+    squash:
+      typeIdx: 3
+      value: {x: 1.000000, y: 1.000000}
+    texA:
+      typeIdx: 9
+      value:
+        id: 00000000-0000-0000-0000-000000000000
+        sampler:
+          filteringMode: Bilinear
+          wrapModeU: ClampToEdge
+          wrapModeV: ClampToEdge
+          wrapModeW: ClampToEdge
+          borderColor: {x: 0.000000, y: 0.000000, z: 0.000000, w: 0.000000}
+          mipmaps: false
+        type: Texture2D
+    texASize:
+      typeIdx: 5
+      value: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+    texATransform:
+      typeIdx: 7
+      value:
+        0: {x: 1.000000, y: 0.000000, z: 0.000000}
+        1: {x: 0.000000, y: 1.000000, z: 0.000000}
+        2: {x: 0.000000, y: 0.000000, z: 1.000000}
+    texB:
+      typeIdx: 9
+      value:
+        id: 00000000-0000-0000-0000-000000000000
+        sampler:
+          filteringMode: Bilinear
+          wrapModeU: ClampToEdge
+          wrapModeV: ClampToEdge
+          wrapModeW: ClampToEdge
+          borderColor: {x: 0.000000, y: 0.000000, z: 0.000000, w: 0.000000}
+          mipmaps: false
+        type: Texture2D
+    texBSize:
+      typeIdx: 5
+      value: {x: 1.000000, y: 1.000000, z: 1.000000, w: 1.000000}
+    texBTransform:
+      typeIdx: 7
+      value:
+        0: {x: 1.000000, y: 0.000000, z: 0.000000}
+        1: {x: 0.000000, y: 1.000000, z: 0.000000}
+        2: {x: 0.000000, y: 0.000000, z: 1.000000}
+    time:
+      typeIdx: 1
+      value: 0.000000
+    warp:
+      typeIdx: 1
+      value: 0.120000
+    wetness:
+      typeIdx: 1
+      value: 0.000000
+  Pass: !<reference> 3937c6ac-0042-4c59-935c-309d77ca909c

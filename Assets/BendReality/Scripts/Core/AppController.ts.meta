@@ -29,6 +29,7 @@
   ExportUid: 00000000-0000-0000-0000-000000000000
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
+    atomMutesGeiger: false
     atomRumble: false
     brewTimeoutSeconds: false
     catchIntroSeconds: false
@@ -67,6 +68,7 @@
       skinGrab: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
       geiger: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
       atomRumble: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
+      atomMutesGeiger: false
       portalFeedback: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
       geigerTarget: !<MappingBased.AssignableType_6> 00000000-0000-0000-0000-000000000000
       guidedScan: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000

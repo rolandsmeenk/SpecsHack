@@ -647,6 +647,31 @@ Nodes:
             	return max(0.5 * log2(max(rho, 0.00000001)), 0.0);
             }
 
+            // Hex tiling (after Mikkelsen's practical hex-tiling): the three cell centres around st (in repeats) and their
+            // weights, sharpened so most of a cell shows one sample and only a narrow band between cells blends.
+            void hexCells(vec2 st, out vec2 v1, out vec2 v2, out vec2 v3, out vec3 w)
+            {
+            	st *= 2.0;
+            	vec2 skewed = vec2(st.x - 0.57735027 * st.y, 1.15470054 * st.y);
+            	vec2 base = floor(skewed);
+            	vec3 t = vec3(fract(skewed), 0.0);
+            	t.z = 1.0 - t.x - t.y;
+            	float s = step(0.0, -t.z);
+            	float s2 = 2.0 * s - 1.0;
+            	w = vec3(-t.z * s2, s - t.y * s2, s - t.x * s2);
+            	v1 = base + vec2(s, s);
+            	v2 = base + vec2(s, 1.0 - s);
+            	v3 = base + vec2(1.0 - s, s);
+            	w = pow(max(w, vec3(0.0)), vec3(5.0));
+            	w /= max(w.x + w.y + w.z, 0.00001);
+            }
+
+            // A cell's random offset into the tile (0..1 each way).
+            vec2 cellOffset(vec2 cell, float salt)
+            {
+            	return vec2(hash12(cell + vec2(salt, 3.1)), hash12(cell + vec2(17.7, salt + 9.2)));
+            }
+
             // One spreading stain: 1 inside, feathered to 0 at a lobed edge. squash.x > 1 narrows it; squash.y > 1 slows its
             // climb (stains run down). front peaks just inside the advancing edge.
             float stain(vec2 s, vec2 origin, float radius, vec2 squash, float lobes, float feather, out float front)
@@ -711,8 +736,21 @@ Nodes:
 
             	vec3 colour = vec3(0.0);
             	if (mask > 0.002) {
-            		vec3 a = skinA.sampleLod(fract(uv), lodA).rgb;
-            		vec3 b = skinB.sampleLod(fract(uvB), lodB).rgb;
+            		// Hex tiling: overlapping cells about one repeat across, each reading the catch at its own random offset, the
+            		// three around a point blended with sharpened weights. No seed, highlight or stain lines up in rows any more, and
+            		// the tile's own edges land at random (the catches' lighting is evened out on the CPU first).
+            		vec2 h1;
+            		vec2 h2;
+            		vec2 h3;
+            		vec3 hw;
+            		hexCells(uv, h1, h2, h3, hw);
+            		vec3 a = hw.x * skinA.sampleLod(fract(uv + cellOffset(h1, 0.0)), lodA).rgb
+            			+ hw.y * skinA.sampleLod(fract(uv + cellOffset(h2, 0.0)), lodA).rgb
+            			+ hw.z * skinA.sampleLod(fract(uv + cellOffset(h3, 0.0)), lodA).rgb;
+            		hexCells(uvB, h1, h2, h3, hw);
+            		vec3 b = hw.x * skinB.sampleLod(fract(uvB + cellOffset(h1, 7.3)), lodB).rgb
+            			+ hw.y * skinB.sampleLod(fract(uvB + cellOffset(h2, 7.3)), lodB).rgb
+            			+ hw.z * skinB.sampleLod(fract(uvB + cellOffset(h3, 7.3)), lodB).rgb;
             		// Big soft patches of one catch and the other.
             		float patches = smoothstep(0.3, 0.7, fbm2(s / max(pMix, 1.0) + vec2(11.0, 4.0)));
             		vec3 c = mix(a, b, patches);

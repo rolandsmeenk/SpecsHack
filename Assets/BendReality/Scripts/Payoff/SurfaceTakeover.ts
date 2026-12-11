@@ -9,6 +9,7 @@ import {
   lerp,
   makeRoot,
   PayoffClock,
+  evenSkin,
   pickSkin,
   quickFloor,
   SeededRandom,
@@ -260,13 +261,16 @@ export class SurfaceTakeover extends BaseScriptComponent implements PayoffModule
       print(TAG + " no SurfaceTakeover material: nothing to show")
       return
     }
-    const skinA = pickSkin(asset, "A")
-    const skinB = pickSkin(asset, "B")
-    if (!skinA || !skinB) {
+    const pickedA = pickSkin(asset, "A")
+    const pickedB = pickSkin(asset, "B")
+    if (!pickedA || !pickedB) {
       print(TAG + " the catch has no skin (skinA, skinB or skin): nothing to show")
       return
     }
     const hybridOnly = !(asset.skinA && !isNull(asset.skinA)) && !(asset.skinB && !isNull(asset.skinB))
+    // A 4 m wall repeats a catch ten times across: its photo lighting would step at every repeat, so even it out.
+    const skinA = evenSkin(pickedA)
+    const skinB = pickedB === pickedA ? skinA : evenSkin(pickedB)
 
     const material = base.clone()
     const pass = material.mainPass
