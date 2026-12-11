@@ -28,7 +28,7 @@ const gains: Record<keyof typeof clips, number> = {
 
 type Cue = keyof typeof clips
 
-/** One non-spatial voice per feature. Construct it from OnStartEvent. */
+/** One non-spatial voice per feature, created with its other audio players. */
 export class PlaceholderSound {
   private readonly tracks: Partial<Record<Cue, AudioTrackAsset>> = {}
   private voice?: AudioComponent

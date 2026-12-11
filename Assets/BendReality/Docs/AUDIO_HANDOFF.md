@@ -46,6 +46,13 @@ Keep hover, continuous resize, gaze updates, motion guidance, the hand-out wait,
 
 Paths beginning `Audio/` are relative to `Assets/BendReality/`.
 
+## Preview verification
+
+- 34 playback checks passed across three Interactive Preview runs. The tests drove the game handlers with sample photos, an offline bundled shape and test textures. Temporary counters recorded each `AudioComponent.play()` and its loaded track.
+- The scan played two countdown ticks and one shutter per accepted still. Cancelling stopped the countdown. Texture captures played one existing shutter and one landing each, including a replacement catch. After fixing SkinGrab's first-frame setup, an immediate capture failure played one warning, then a successful retry played the existing shutter and landing once each. The SkinGrab SFX mute also covered the new cues.
+- The integrated and standalone splice each played one flash cue. In both paths, an assigned cue took precedence over the placeholder. The assigned Caught cue also played once. The forced lock and rift each played their existing track once, the crossing and grab each played a new cue once, and automatic emergence skipped the grab cue. Tile and Spill used their existing playback. Recovery actions, the Director hold and Rescan also passed.
+- Wall and floor spread audio was exercised with a Preview fixture because the optional SurfaceTakeover effect's default `.mat` is missing. Supply its material if enabling that effect. A two-face fixture verified that simultaneous FaceBomb attachments share one cue. On-device sound levels and recording mix still need a Specs pass before promotion to `main`.
+
 ## Integration and playback checks
 
 - The approved playback hooks use the existing game scripts and respect assigned audio inputs. Harry owns `Scene.scene` and the staging merge. See [Integration §§1–5](INTEGRATION.md).

@@ -493,7 +493,6 @@ export class SkinGrab extends BaseScriptComponent {
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => {
       if (!this.setUp()) return
-      this.feedback = new PlaceholderSound(this.sceneObject, ["press", "error", "splice"])
       if (this.beginOnStart) this.begin()
     })
     this.createEvent("UpdateEvent").bind(() => this.onUpdate())
@@ -668,6 +667,7 @@ export class SkinGrab extends BaseScriptComponent {
     this.shutterAudio = this.makeAudio(this.shutterSound)
     this.landAudio = this.makeAudio(this.landSound)
     this.spliceAudio = this.makeAudio(this.spliceSound)
+    this.feedback = new PlaceholderSound(this.sceneObject, ["press", "error", "splice"])
 
     // Nothing shows until begin().
     this.strokeVisual.sceneObject.enabled = false
