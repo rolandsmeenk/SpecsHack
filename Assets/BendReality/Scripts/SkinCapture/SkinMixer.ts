@@ -2,7 +2,10 @@
  * SkinMixer: turns the two textures SkinGrab collected into one skin. CPU, one-off (a 512² mix is roughly 262k
  * pixels, tens of milliseconds).
  *
- * Organic mixes (picked at random by default): camouflage (three-tone blotches), marble (swirled veins of both) and
+ * Liam's alpha patterns (the default: one picked from the seed, see AlphaPatterns): A where the pattern is black, B
+ * where it is white, mixed at the catches' size and the wrap edges cross-faded. If none loads, the pick falls back to
+ * the procedural mixes below.
+ * Organic mixes (the fallback pick, or asked for by name): camouflage (three-tone blotches), marble (swirled veins of both) and
  * patches (B creeping over A in ragged patches). Their masks come from noise that wraps at the edges, built at the
  * full size with no mirroring, and the edges are then cross-faded (TilePixels.blendWrapEdges), so the skin repeats
  * with no seams and no kaleidoscope.
@@ -21,9 +24,10 @@
  */
 
 import {blendWrapEdges} from "../Skin/TilePixels"
+import {ALPHA_PATTERN_COUNT, alphaPatternMask, alphaPatternName} from "./AlphaPatterns"
 
-export type MixPattern = "camo" | "marble" | "patches" | "checker" | "stripes" | "blobs"
-/** The random pick when no pattern is given: mostly the organic mixes, plus the original stripes. */
+export type MixPattern = "alpha" | "camo" | "marble" | "patches" | "checker" | "stripes" | "blobs"
+/** The fallback pick when no alpha pattern loads: mostly the organic mixes, plus the original stripes. */
 export const MIX_PATTERNS: MixPattern[] = ["camo", "marble", "patches", "stripes"]
 /** Built at full size from wrapping noise (no mirroring). */
 const ORGANIC: MixPattern[] = ["camo", "marble", "patches"]
@@ -33,6 +37,8 @@ export interface MixInfo {
   pattern: MixPattern
   seed: number
   ms: number
+  /** Which alpha pattern (AlphaPatterns index) when pattern is "alpha", else -1. */
+  alphaIndex: number
 }
 
 type Pixels = {width: number; height: number; data: Uint8Array}
@@ -42,7 +48,7 @@ const SEED_RANGE = 2147483647
 /** Mixed into the seed for the pattern pick, so the mask is the same whether the pattern was picked or given. */
 const PATTERN_SALT = 0x9e3779b9
 
-let lastMix: MixInfo = {pattern: MIX_PATTERNS[0], seed: 0, ms: -1}
+let lastMix: MixInfo = {pattern: MIX_PATTERNS[0], seed: 0, ms: -1, alphaIndex: -1}
 
 /**
  * One seamless skin from two textures. `pattern` defaults to one picked from the seed, and each pattern takes its
@@ -57,8 +63,21 @@ export function combineSkins(a: Texture, b: Texture, pattern?: MixPattern, size 
   const side = Math.max(8, Math.floor(size / 2) * 2)
   const tile = side / 2
   const pick = mulberry32(usedSeed ^ PATTERN_SALT)
-  const chosen = pattern ?? MIX_PATTERNS[Math.min(MIX_PATTERNS.length - 1, Math.floor(pick() * MIX_PATTERNS.length))]
-  lastMix = {pattern: chosen, seed: usedSeed, ms: -1}
+  const alphaPick = pick()
+  if (pattern === undefined || pattern === "alpha") {
+    const index = Math.min(ALPHA_PATTERN_COUNT - 1, Math.floor(alphaPick * ALPHA_PATTERN_COUNT))
+    lastMix = {pattern: "alpha", seed: usedSeed, ms: -1, alphaIndex: index}
+    const mask = alphaPatternMask(index, tile)
+    if (mask) {
+      const mixed = mixThrough(mask, squareAt(readPixels(a), tile), squareAt(readPixels(b), tile), tile)
+      return finish(doubled(mixed, tile), side, "alpha", usedSeed, started, index)
+    }
+    print(`[SkinMixer] alpha pattern ${alphaPatternName(index)} unavailable: a procedural mix instead`)
+  }
+  const chosen = pattern !== undefined && pattern !== "alpha"
+    ? pattern
+    : MIX_PATTERNS[Math.min(MIX_PATTERNS.length - 1, Math.floor(pick() * MIX_PATTERNS.length))]
+  lastMix = {pattern: chosen, seed: usedSeed, ms: -1, alphaIndex: -1}
 
   if (ORGANIC.indexOf(chosen) >= 0) {
     // Mixed at the catches' own size (tile, 256² for a 512² skin), then doubled: the same detail, a quarter the work.
@@ -99,13 +118,29 @@ export function combineSkins(a: Texture, b: Texture, pattern?: MixPattern, size 
   return finish(out, side, chosen, usedSeed, started)
 }
 
-function finish(pixels: Uint8Array, side: number, pattern: MixPattern, seed: number, started: number): Texture {
+function finish(pixels: Uint8Array, side: number, pattern: MixPattern, seed: number, started: number,
+  alphaIndex = -1): Texture {
   const result = ProceduralTextureProvider.createWithFormat(side, side, TextureFormat.RGBA8Unorm)
   ;(result.control as ProceduralTextureProvider).setPixels(0, 0, side, side, pixels)
   const ms = Date.now() - started
-  lastMix = {pattern, seed, ms}
-  print(`[SkinMixer] ${pattern} mix, ${side}² seed ${seed} in ${ms} ms`)
+  lastMix = {pattern, seed, ms, alphaIndex}
+  const name = alphaIndex >= 0 ? `${pattern} (${alphaPatternName(alphaIndex)})` : pattern
+  print(`[SkinMixer] ${name} mix, ${side}² seed ${seed} in ${ms} ms`)
   return result
+}
+
+/** A and B (size² each) through a 0..1 mask (1 = B), then the wrap edges cross-faded so the skin repeats cleanly. */
+function mixThrough(mask: Float32Array, first: Uint8Array, second: Uint8Array, size: number): Uint8Array {
+  const out = new Uint8Array(size * size * 4)
+  for (let i = 0, o = 0; i < size * size; i++, o += 4) {
+    const m = mask[i]
+    out[o] = first[o] + (second[o] - first[o]) * m
+    out[o + 1] = first[o + 1] + (second[o + 1] - first[o + 1]) * m
+    out[o + 2] = first[o + 2] + (second[o + 2] - first[o + 2]) * m
+    out[o + 3] = 255
+  }
+  blendWrapEdges(out, size)
+  return out
 }
 
 /** The noise field is built at this size (wrapping) and read with bilinear filtering: smooth, and 4× cheaper at 512². */
@@ -250,9 +285,9 @@ function fade(t: number): number {
   return t * t * t * (t * (6 * t - 15) + 10)
 }
 
-/** The pattern, seed and time of the last combineSkins call (a copy). */
+/** The pattern, seed, time and alpha pattern of the last combineSkins call (a copy). */
 export function getLastMix(): MixInfo {
-  return {pattern: lastMix.pattern, seed: lastMix.seed, ms: lastMix.ms}
+  return {pattern: lastMix.pattern, seed: lastMix.seed, ms: lastMix.ms, alphaIndex: lastMix.alphaIndex}
 }
 
 /** mulberry32: a tiny, fast 32-bit PRNG. Returns floats in [0, 1). */

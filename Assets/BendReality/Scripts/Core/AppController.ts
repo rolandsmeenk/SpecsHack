@@ -265,6 +265,8 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
   private errorCause: ErrorCause = "brew"
   private pinnedSeed: number | null = null
   private lastSeed: number | null = null
+  /** The alpha pattern the current pair was spliced through (AlphaPatterns index), or -1 for a procedural mix. */
+  private alphaIndex = -1
   private lastHit: WallHit | null = null
   private lastAnchor: SceneObject | null = null
   private fallbackAnchor: SceneObject | null = null
@@ -1249,7 +1251,7 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
       skin = assembleSkin(shape.wrapper, tiles, hybrid, {
         layers: this.useLayeredSkin ? this.layersMaterial ?? null : null,
         preview: this.previewMaterial ?? null,
-      })
+      }, undefined, this.alphaIndex)
     } catch (error) {
       print("[BR] skinning failed: " + String(error))
       skin = {material: null, skinA: tiles.a, skinB: tiles.b, mode: "none", visuals: 0}
@@ -1307,6 +1309,7 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
     this.rawA = a
     this.rawB = b
     this.hybrid = null
+    this.alphaIndex = -1
     this.tileA = null
     this.tiles = null
     this.spliceFinished = false
@@ -1325,6 +1328,7 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
       this.hybrid = combineSkins(a, b, undefined, MIX_SIZE, seed)
       const mix = getLastMix()
       this.lastSeed = mix.seed
+      this.alphaIndex = mix.alphaIndex
       if (mix.ms > SLOW_MIX_MS) {
         print("[BR] note: the splice mix took " + Math.round(mix.ms) + " ms; try MIX_SIZE 256 in AppController")
       }
@@ -1468,6 +1472,7 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
     this.nameA = ""
     this.nameB = ""
     this.hybrid = null
+    this.alphaIndex = -1
     this.tileA = null
     this.tiles = null
     this.spliceFinished = false

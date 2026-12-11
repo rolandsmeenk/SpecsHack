@@ -14,6 +14,8 @@
 import {applySkinLayers, SkinLayerSettings} from "../Skin/SkinLayers"
 import {makeSeamlessTile} from "../Skin/SeamlessTile"
 import {applyPreviewSkin} from "../Download/SkinPreview"
+import {makeTexture, readSquare} from "../Skin/TilePixels"
+import {alphaPatternName, withPatternAlpha} from "../SkinCapture/AlphaPatterns"
 
 const TAG = "[SkinAssembly]"
 
@@ -120,7 +122,8 @@ export function assembleSkin(
   tiles: SkinTiles,
   hybrid: Texture,
   materials: SkinMaterials,
-  settings?: SkinLayerSettings
+  settings?: SkinLayerSettings,
+  patternIndex?: number
 ): AssembledSkin {
   const skinA = tiles ? tiles.a : hybrid
   const skinB = tiles ? tiles.b : hybrid
@@ -140,7 +143,8 @@ export function assembleSkin(
           if (settings[key] !== undefined) (layerSettings as Record<string, unknown>)[key] = settings[key]
         }
       }
-      visuals = applySkinLayers(model, skinA, skinB, layers!, layerSettings)
+      const layerB = tiles && tiles.tiled ? patternedB(skinB, patternIndex) : skinB
+      visuals = applySkinLayers(model, skinA, layerB, layers!, layerSettings)
       if (visuals > 0) mode = tiles && tiles.tiled ? "layers" : "layers-raw"
       else print(`${TAG} SkinLayers found no mesh; trying the preview skin`)
     } catch (error) {
@@ -167,6 +171,27 @@ export function assembleSkin(
   const material = onModel ?? (usable(preview) ? preview! : null)
   print(`${TAG} ${mode} skin on ${visuals} mesh${visuals === 1 ? "" : "es"}`)
   return {material, skinA, skinB, mode, visuals}
+}
+
+/**
+ * Tile B with the splice's alpha pattern in its alpha channel, so SkinLayers splices A and B with the same pattern as
+ * the hybrid (the shader reads an alpha under 0.99 as the mask). Only for a square seamless tile; anything else, or
+ * any failure, keeps B as it is and the shader's procedural mask.
+ */
+function patternedB(skinB: Texture, patternIndex?: number): Texture {
+  if (patternIndex === undefined || patternIndex < 0 || !usable(skinB)) return skinB
+  try {
+    const started = Date.now()
+    const square = readSquare(skinB)
+    const bytes = withPatternAlpha(square.bytes, square.size, patternIndex)
+    if (!bytes) return skinB
+    const texture = makeTexture(bytes, square.size)
+    print(`${TAG} ${alphaPatternName(patternIndex)} pattern in tile B's alpha (${Date.now() - started} ms)`)
+    return texture
+  } catch (error) {
+    print(`${TAG} pattern alpha failed, procedural mask: ${shortError(error)}`)
+    return skinB
+  }
 }
 
 /** getMaterial(0) of the first RenderMeshVisual under `root` (root first, then depth first), or null. */
