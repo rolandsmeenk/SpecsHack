@@ -2816,8 +2816,10 @@
   Enabled: true
   ScriptAsset: !<reference> 727e97a8-5f3b-4f11-b81b-e69457f13587
   ScriptInputsDefault:
+    atomMutesGeiger: true
     hud: true
     director: true
+    portalSlot: true
     payoffSlot: true
     useLayeredSkin: true
     modelRoot: true
@@ -2838,6 +2840,7 @@
       skinGrab: !<MappingBased.AssignableType_2> 7d52ca14-3f42-463d-bcc3-402b9ea0505f
       geiger: !<MappingBased.AssignableType_3> 762de015-df76-45d7-a988-33fb142840a5
       atomRumble: !<MappingBased.AssignableType_4> d152a82d-b079-416f-927a-1b57d2815564
+      atomMutesGeiger: false
       portalFeedback: !<MappingBased.AssignableType_5> 75d51a1a-daf3-42c8-a0b0-1fa5a8824804
       geigerTarget: !<MappingBased.AssignableType_6> 0724f347-101f-4971-8fd8-a7e3eb86c349
       guidedScan: !<reference.SceneObject> d8b0d2c3-2cf6-4cf9-8f6a-5e3f2ef50821
@@ -2969,7 +2972,7 @@
   ScriptInputs:
     "":
       bluetoothModule: !<reference.BluetoothCentralModule> c2964b02-2699-4090-bf2d-f60c3dccb469
-      atomWifiIp: 192.168.1.73
+      atomWifiIp: 172.20.10.6
       useBleTest: false
       enableNorthHeadingTest: false
       preferBleWriteWithoutResponse: false
