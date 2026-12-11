@@ -19,13 +19,12 @@ type Loop = "background" | "noise" | "drums"
 
 /**
  * Lens Studio only finds assets named by a string literal. A path to a file that isn't there is an editor error
- * ("Failed to resolve dependency") even inside try/catch, so the drums line stays commented out until
- * Audio/ceramic_loop1_drums.mp3 is in the project.
+ * ("Failed to resolve dependency") even inside try/catch, so comment a line out rather than leave it dangling.
  */
 const TRACKS: Partial<Record<Loop, () => AudioTrackAsset>> = {
   background: () => requireAsset("../../Audio/ceramic_loop1_background.mp3") as AudioTrackAsset,
   noise: () => requireAsset("../../Audio/ceramic_loop1_noise.mp3") as AudioTrackAsset,
-  // drums: () => requireAsset("../../Audio/ceramic_loop1_drums.mp3") as AudioTrackAsset,
+  drums: () => requireAsset("../../Audio/ceramic_loop1_drums.mp3") as AudioTrackAsset,
 }
 
 /** Full volume of each loop (0..1). Tune by ear on device. */
@@ -37,6 +36,8 @@ const LEVELS: Record<Loop, number> = {
 
 const FADE_IN_S = 1.5
 const FADE_OUT_S = 2.0
+/** Seconds after a loop starts to log whether it is really running (playing, position moving, volume up). */
+const CHECK_AFTER_S = 2.5
 
 /** Where noise and drums play, and where they fade out. Any other stage leaves them as they are. */
 const NOISE_STAGES: AppStage[] = [
@@ -54,6 +55,8 @@ interface Voice {
   /** 0..1 of level, ramped towards target each frame. */
   gain: number
   target: number
+  /** getTime() at which to log the health check for the current start, or -1. */
+  checkAt: number
 }
 
 export class MusicBed {
@@ -74,7 +77,7 @@ export class MusicBed {
         const audio = object.createComponent("Component.AudioComponent")
         audio.audioTrack = track
         audio.volume = 0
-        this.voices[loop] = {audio, level: LEVELS[loop], gain: 0, target: 0}
+        this.voices[loop] = {audio, level: LEVELS[loop], gain: 0, target: 0, checkAt: -1}
       } catch (error) {
         print(`${TAG} couldn't make the ${loop} voice: ${String(error)}`)
       }
@@ -111,6 +114,7 @@ export class MusicBed {
         voice.gain = 0
         voice.audio.volume = 0
         voice.audio.play(-1)
+        voice.checkAt = getTime() + CHECK_AFTER_S
       } catch (error) {
         print(`${TAG} couldn't play ${loop}: ${String(error)}`)
         voice.target = 0
@@ -124,15 +128,34 @@ export class MusicBed {
     if (this.disposed) return
     for (const loop of Object.keys(this.voices) as Loop[]) {
       const voice = this.voices[loop]!
+      if (voice.checkAt >= 0 && getTime() >= voice.checkAt) this.check(loop, voice)
       if (voice.gain === voice.target) continue
       const step = dt / (voice.target > voice.gain ? FADE_IN_S : FADE_OUT_S)
       voice.gain = voice.target > voice.gain ? Math.min(voice.target, voice.gain + step) : Math.max(voice.target, voice.gain - step)
       try {
         voice.audio.volume = voice.level * voice.gain * voice.gain
-        if (voice.gain <= 0 && this.playing(voice)) voice.audio.stop(false)
+        // Only a finished fade-out stops the voice. (The first frame's dt is 0, so a loop started at lens start still
+        // has gain 0 then; stopping on gain alone killed the background before it was heard.)
+        if (voice.target === 0 && voice.gain <= 0 && this.playing(voice)) voice.audio.stop(false)
       } catch (error) {
         // A destroyed component: nothing more to do for this voice.
       }
+    }
+  }
+
+  /** One line per start: is the engine really playing it, and at what volume. A loop that should be on but isn't is restarted once. */
+  private check(loop: Loop, voice: Voice): void {
+    voice.checkAt = -1
+    try {
+      const a = voice.audio
+      print(`${TAG} ${loop}: playing ${a.isPlaying()}, ${a.position.toFixed(1)} of ${a.duration.toFixed(1)} s, ` +
+        `volume ${a.volume.toFixed(2)}, mode ${a.playbackMode}`)
+      if (voice.target === 1 && !a.isPlaying()) {
+        print(`${TAG} ${loop} wasn't playing: restarting it`)
+        a.play(-1)
+      }
+    } catch (error) {
+      print(`${TAG} ${loop}: check failed: ${String(error)}`)
     }
   }
 
