@@ -25,6 +25,7 @@ import {GeigerTarget} from "../Hunt/GeigerTarget"
 import {BR_COPY, brHeadPose} from "../UI/BRTheme"
 import {AtomRumbleController} from "../../../SpecsBleTest/Scripts/AtomRumbleController"
 import {PortalRevealEffects} from "../Haptics/PortalRevealEffects"
+import {PlaceholderSound} from "../Sound/PlaceholderSound"
 
 /**
  * AppController: the one place the game loop lives.
@@ -228,6 +229,7 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
   private started = false
   private destroyed = false
   private unsubscribers: (() => void)[] = []
+  private feedback?: PlaceholderSound
   private createdObjects: SceneObject[] = []
   private skinGrabWired = false
 
@@ -581,6 +583,7 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
   private onStart(): void {
     if (this.started) return
     this.started = true
+    this.feedback = new PlaceholderSound(this.sceneObject, ["brew"])
     this.guard("resolve modules", () => this.resolveModules())
     this.guard("model root", () => this.ensureModelRoot())
     this.guard("create modules", () => this.createOwnModules())
@@ -1101,6 +1104,7 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
       }
     }
     this.freshBrew = true
+    this.feedback?.play("brew")
     this.setStage(AppStage.Catch, "photos submitted")
     this.refreshChip()
   }
@@ -1402,6 +1406,7 @@ export class AppController extends BaseScriptComponent implements DirectorTarget
 
   /** Reset (Director) and Done: everything off and back to a clean Title. */
   private softReset(cancelBrew: boolean): void {
+    this.feedback?.stop()
     this.stopGeiger()
     const grab = this.skinGrab
     if (grab) {

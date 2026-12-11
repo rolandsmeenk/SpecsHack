@@ -1,14 +1,21 @@
 # Ceramic Compass audio handoff
 
-Audited on `roland/sound` from `staging` at `3b0badf`. The 14 new tracks are in [GeneratedSFX](../../GeneratedSFX/) and use the `cc_placeholder_` prefix. Each is a mono, 44.1 kHz, 16-bit PCM WAV peaking at −1 dBFS. The tracks cover the missing cues below. The playback points describe the integration work still needed.
+Audited on `roland/sound` from `staging` at `3b0badf`. The 14 tracks are in [GeneratedSFX](../../GeneratedSFX/) and use the `cc_placeholder_` prefix. Each is a mono, 44.1 kHz, 16-bit PCM WAV peaking at −1 dBFS. Eleven tracks are wired from the runtime scripts, with no scene hookup required.
+
+## Playback on `roland/sound`
+
+- The scan plays a press, one tick per displayed countdown number, a shutter on each accepted still, and a warning when a step fails. Accepted Brew it plays its own cue through AppController.
+- The HUD plays a press for accepted actions and holds, a warning on the Error card, and a stamp as the title settles. Caught and splice use their existing audio inputs when assigned and the placeholder cues otherwise. SkinGrab's standalone splice uses the same fallback rule. Silent specimen actions and catch failures get feedback without doubling the existing shutter or landing sounds. The Director has quiet button feedback and a warning for wall registration failures.
+- Object emergence and the grab each have a cue. SurfaceTakeover and FaceBomb play their local cues when enabled as payoff effects. The base scene uses TilePayoff, which retains its existing ring audio.
+- `cc_placeholder_rift_shimmer.wav`, `cc_placeholder_payoff_bed.wav`, and `cc_placeholder_payoff_tile_ring.wav` remain available for the final mix. The rift and the base scene's payoff already have audio. The Geiger, the Atom heartbeat, the texture draw, shutter and landing, and the spill impacts use their existing tracks.
 
 ## Placeholders to replace
 
 | Placeholder WAV | Length | Trigger and final sound |
 | --- | ---: | --- |
-| `cc_placeholder_ui_press.wav` | 0.08 s | One dry instrument click on an accepted action. In `FlowHUD`, cover Start, Again, the completed hold for Rescan, Done, Retry, Use a spare, and the long-press that opens the Director. In `GuidedObjectScan`, cover Walk around / Turn object, Capture, Cancel, individual photo Retake, Use photos, Start over, Review again and New scan. In `SkinGrab`, cover a specimen slot selection or retake, Quick grab, Keep / Again and Close where shown. Also cover accepted Director buttons and the dosimeter's Open rift here. The final palette specifies Geiger `click_01` played at −12 dB. |
+| `cc_placeholder_ui_press.wav` | 0.08 s | One dry instrument click on an accepted action. In `FlowHUD`, cover Start, Again, the completed hold for Rescan, Done, Retry, Use a spare, and the long-press that opens the Director. In `GuidedObjectScan`, cover Walk around / Turn object, Capture, Cancel, individual photo Retake, Use photos, Start over, Review again, New scan, and the release of a resized cube. In `SkinGrab`, cover specimen slot selection, retake, and Close. The Director plays the click for accepted buttons where a signal or lock cue does not already acknowledge the press. The final palette specifies Geiger `click_01` played at −12 dB. |
 | `cc_placeholder_ui_error.wav` | 0.27 s | Short amber warning on `AppController` entering Error, a scan reporting Photo missed or a failed submission, or a texture catch that visibly asks the wearer to retry. Use the same family for an explicit Director wall registration failure during rehearsal. Play once per failed action. |
-| `cc_placeholder_specimen_stamp.wav` | 0.58 s | `glitter_short_3` from Julia's pack for the title wordmark settling and the Caught card appearing. The Caught hook is `FlowHUD.caughtSound`. The title needs a one-shot tied to the wordmark animation. |
+| `cc_placeholder_specimen_stamp.wav` | 0.58 s | `glitter_short_3` from Julia's pack for the title wordmark settling and the Caught card appearing. `FlowHUD` plays the title cue at the end of the wordmark animation. Caught uses `FlowHUD.caughtSound` when assigned. |
 | `cc_placeholder_scan_countdown.wav` | 0.095 s | Short tick at each new positive countdown number in `GuidedObjectScan.tick()`. Reset the cue's state when the countdown hides or is cancelled, including when a retry starts on the same number. |
 | `cc_placeholder_scan_shutter.wav` | 0.13 s | Small mechanical shutter with a light glitter tail for each accepted still in `GuidedObjectScan.capture()`, including demo photos and retakes. The final can share the SkinGrab shutter and photo-taken glitter palette. |
 | `cc_placeholder_brew_start.wav` | 0.55 s | Low whoomp with a reversed glitter intake when `AppController.takePhotos()` accepts Brew it and hands off to Catch. The sound replaces the ordinary button tick for this action. The BREWING chip updates silently. |
@@ -21,7 +28,7 @@ Audited on `roland/sound` from `staging` at `3b0badf`. The 14 new tracks are in 
 | `cc_placeholder_payoff_surface_spread.wav` | 1.40 s | Short textured rush when `SurfaceTakeover` starts visibly spreading on the wall or floor. Floor spread can start after floor detection. |
 | `cc_placeholder_payoff_face_attach.wav` | 0.21 s | Soft pop as `FaceBomb.showFace()` shows a new copy. Limit rapid retriggers during reacquisition or when several faces appear together. The wall spread and face attachment apply when their effects are enabled in the payoff slot. |
 
-The resize knob can share the accepted-action tick when released after a size change. Keep hover, continuous resize, gaze updates, motion guidance, the hand-out wait, loading updates, idle bob and object release quiet. The SkinGrab draw loop gives continuous feedback during intentional drawing. On SPLICE, a successful catch, or an authored transition that already gives direct confirmation, let that cue carry the action. Director operations use the same cues as the resulting game stages. Keep the template examples, generation test panels and standalone compass/Atom diagnostics out of the player mix.
+Keep hover, continuous resize, gaze updates, motion guidance, the hand-out wait, loading updates, idle bob and object release quiet. The SkinGrab draw loop gives continuous feedback during intentional drawing. On SPLICE, a successful catch, or an authored transition that already gives direct confirmation, let that cue carry the action. Director operations use the same cues as the resulting game stages. Keep the template examples, generation test panels and standalone compass/Atom diagnostics out of the player mix.
 
 ## Existing tracks to review for the final mix
 
@@ -41,6 +48,6 @@ Paths beginning `Audio/` are relative to `Assets/BendReality/`.
 
 ## Integration and playback checks
 
-- The audio branch delivers new assets and this handoff. Harry owns the scene hookup and staging merge. Coordinate button, scan and capture hooks with their owners. Use the existing audio inputs where available. If playback needs a shared controller, ship it in one audio prefab and route round-level cues through `AppController` with its existing stage events. See [Integration §§1–5](INTEGRATION.md).
+- The approved playback hooks use the existing game scripts and respect assigned audio inputs. Harry owns `Scene.scene` and the staging merge. See [Integration §§1–5](INTEGRATION.md).
 - Set immediate feedback players to `Audio.PlaybackMode.LowLatency` from script in `OnStartEvent`. Ambient layers can use `LowPower`. Keep the Geiger non-spatial, keep the mix to seven simultaneous voices, and duck glitter by 6 dB under the Geiger. Stop or fade active sounds on cancel, reset and effect changes. Specs recordings include Lens audio. Keep the clean WAV stems for the edit. See [Sound palette](components/06_UI_UX.md#sound-palette).
 - After hookup, run Title → Scan → Catch twice → Splice → Signal / Hunt → Rift → Emerge → Payoff → Caught in Interactive Preview with sample photos and a cached shape. Check a cancelled countdown, Retry / Use a spare, Open rift here, an actual grab and the automatic emerge timeout, plus Again / Rescan / Done and Director replay. Listen for duplicate cues and tails after reset. Check Geiger, the quiet beat and the captured mix on Specs with the Atom connected and off.

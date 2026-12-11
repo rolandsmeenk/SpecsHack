@@ -7,6 +7,7 @@ import WorldCameraFinder from "InteractionKit.lspkg/Providers/CameraProvider/Wor
 import {CapturedView, VIEW_ORDER, ViewName} from "../Core/BendRealityTypes"
 import {MeshyUploadTest} from "../Generation/MeshyUploadTest"
 import {TripoUploadTest} from "../Generation/TripoUploadTest"
+import {PlaceholderSound} from "../Sound/PlaceholderSound"
 import {BR_COLOUR, BR_RENDER_ORDER, BRControl, brButton, brLayout, brSlot, brText} from "../UI/BRTheme"
 import {CubeSizeHandle, MAX_CUBE_SIZE, MIN_CUBE_SIZE} from "./CubeSizeHandle"
 import {makePipe} from "./GuidedScanPipe"
@@ -122,6 +123,8 @@ export class GuidedObjectScan extends BaseScriptComponent {
   private galleryImages: Image[] = []
   private primary!: Control
   private secondary!: Control
+  private feedback?: PlaceholderSound
+  private resizeStart?: number
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => this.start())
@@ -139,6 +142,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
     // needs it) and drop any capture still in flight. Skipped before build (model unset).
     this.createEvent("OnDisableEvent").bind(() => {
       this.abortToken++
+      this.feedback?.stop()
       if (this.model) this.choose()
     })
   }
@@ -150,6 +154,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
     }
     this.editor = global.deviceInfoSystem.isEditor()
     this.build()
+    this.feedback = new PlaceholderSound(this.sceneObject, ["press", "countdown", "shutter", "error"])
     this.choose()
     print("[GuidedScan] Ready")
     if (this.editor && this.previewDemo) {
@@ -332,9 +337,11 @@ export class GuidedObjectScan extends BaseScriptComponent {
     this.photos = []
     this.current = 0
     this.walkAnchor = undefined
+    this.resizeStart = undefined
     this.guideRevealUntil = 0
     this.nextAttempt = 0
     this.yaw = this.targetYaw = 0
+    this.countdown.enabled = false
     this.showGallery(false)
     this.progress.text = "Scan an object"
     this.status.text = "Choose how to take four photos."
@@ -342,17 +349,20 @@ export class GuidedObjectScan extends BaseScriptComponent {
   }
 
   private pressPrimary(): void {
+    const before = this.state
     switch (this.state) {
       case "choose": this.begin("walk"); break
       case "positioning": this.armWalk(); break
       case "waiting": this.armTurn(); break
       case "review": this.confirm(); break
-      case "confirmed": void this.generate(); break
+      case "confirmed": void this.generate(); return
       case "done": this.choose(); break
     }
+    if (this.state !== before) this.feedback?.play("press")
   }
 
   private pressSecondary(): void {
+    const before = this.state
     switch (this.state) {
       case "choose": this.begin("turn"); break
       case "review": this.choose(); break
@@ -370,6 +380,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
         else this.choose()
         break
     }
+    if (this.state !== before) this.feedback?.play("press")
   }
 
   private begin(mode: Mode): void {
@@ -405,6 +416,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
           if (!hit) {
             this.stopRay()
             this.choose()
+            this.feedback?.play("error")
             this.status.text = "Could not locate the object. Aim at its centre and try again."
             return
           }
@@ -422,6 +434,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
       this.after(0.35, () => search(0))
     } catch (error) {
       this.choose()
+      this.feedback?.play("error")
       this.status.text = "Surface tracking is unavailable. Try Turn object."
       print("[GuidedScan] World query failed: " + String(error))
     }
@@ -436,6 +449,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
     const horizontal = this.horizontal(offset)
     if (offset.length < 15 || horizontal.length < 8) {
       this.choose()
+      this.feedback?.play("error")
       this.status.text = "Step back and aim at the object."
       return
     }
@@ -531,10 +545,11 @@ export class GuidedObjectScan extends BaseScriptComponent {
     if (walkPosition) this.updateWalkPrompt(walkPosition)
     this.animateModel(now)
     const countdown = this.secondsBeforeCapture(pose, now, walkPosition)
-    this.countdown.enabled = countdown > 0
-    if (countdown > 0 && this.countdown.text !== String(countdown)) {
+    if (countdown > 0 && (!this.countdown.enabled || this.countdown.text !== String(countdown))) {
       this.countdown.text = String(countdown)
+      this.feedback?.play("countdown")
     }
+    this.countdown.enabled = countdown > 0
     this.updateViewfinder(pose)
   }
 
@@ -553,11 +568,18 @@ export class GuidedObjectScan extends BaseScriptComponent {
   private followSizeHandle(pose: Pose): void {
     const anchor = this.mode === "walk" && this.state === "positioning" ? this.walkAnchor : undefined
     if (!anchor) {
+      this.resizeStart = undefined
       this.sizeHandle.hide()
       return
     }
     const size = this.sizeHandle.follow(anchor.base, anchor.rotation, anchor.size, pose.position)
-    if (size !== undefined) this.resizeWalk(size)
+    if (size !== undefined) {
+      this.resizeStart ??= anchor.size
+      this.resizeWalk(size)
+    } else if (this.resizeStart !== undefined) {
+      if (Math.abs(anchor.size - this.resizeStart) > 0.1) this.feedback?.play("press")
+      this.resizeStart = undefined
+    }
   }
 
   private secondsBeforeCapture(pose: Pose, now: number, walkPosition?: WalkPosition): number {
@@ -640,6 +662,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
     try {
       const photo = this.editor ? await this.previewShot(view) : await this.still(view)
       if (this.disposed || token !== this.abortToken) return
+      this.feedback?.play("shutter")
       this.photos[this.current] = photo
       print("[GuidedScan] Captured " + view)
       if (this.photos.length === VIEW_ORDER.length) {
@@ -656,6 +679,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
       }
     } catch (error) {
       if (this.disposed || token !== this.abortToken) return
+      this.feedback?.play("error")
       this.stopCamera()
       if (this.mode === "walk") {
         this.waitForWalk()
@@ -682,6 +706,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
 
   private retake(index: number): void {
     if (this.state !== "review") return
+    this.feedback?.play("press")
     this.current = index
     const view = VIEW_ORDER[index]
     this.showGallery(false)
@@ -707,15 +732,18 @@ export class GuidedObjectScan extends BaseScriptComponent {
   private async generate(): Promise<void> {
     const receiver = this.receiver()
     if (!receiver) {
+      this.feedback?.play("error")
       this.status.text = "No generator in the scene: add the Photos → 3D test panel"
       return
     }
     // Preview's photos are the bundled samples. MeshyUploadTest never spends credits on them; Tripo would.
     if (this.editor && receiver.name === "Tripo") {
+      this.feedback?.play("error")
       this.status.text = "Preview uses sample photos. Generate on Specs."
       return
     }
     if (!receiver.target.hasUploadCredentials()) {
+      this.feedback?.play("error")
       this.status.text = "A collaborator needs to configure " + receiver.name + " credentials"
       return
     }
@@ -733,6 +761,7 @@ export class GuidedObjectScan extends BaseScriptComponent {
     }
     if (this.disposed || token !== this.abortToken) return
     if (completed) this.photos = []
+    else this.feedback?.play("error")
     this.state = completed ? "done" : "confirmed"
     this.status.text = completed ? "Scan again for a new shape." : "Didn't send. Try again."
     this.controls(completed ? "New scan" : "Brew it", completed ? "" : "Review again")

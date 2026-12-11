@@ -6,6 +6,7 @@ import {CanvasController} from "UIKit.lspkg/Scripts/Utility/CanvasController"
 import {createChildSceneObjectWithParentLayer as child} from "UIKit.lspkg/Scripts/Utility/SceneUtilities"
 import {RoundedRectangle, RoundedRectBlendMode} from "UIKit.lspkg/Scripts/Visuals/RoundedRectangle/RoundedRectangle"
 import {AppStage} from "../Core/BendRealityTypes"
+import {PlaceholderSound} from "../Sound/PlaceholderSound"
 import {
   BR_COLOUR,
   BR_COPY,
@@ -460,6 +461,7 @@ export class FlowHUD extends BaseScriptComponent {
   private ribbonTex: Texture | null = null
   private spliceAudio: AudioComponent | null = null
   private caughtAudio: AudioComponent | null = null
+  private feedback?: PlaceholderSound
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => this.onStart())
@@ -606,6 +608,8 @@ export class FlowHUD extends BaseScriptComponent {
 
   private applyStage(stage: AppStage): void {
     if (stage !== AppStage.Splice) this.cancelSplice("stage " + stage)
+    this.feedback?.stop("stamp")
+    this.feedback?.stop("error")
     this.cancelHolds()
     this.titleVisible = stage === AppStage.Title
     if (this.titleVisible) this.titleSplitT = 0
@@ -693,6 +697,7 @@ export class FlowHUD extends BaseScriptComponent {
     this.buildCaught(root)
     this.spliceAudio = this.makeAudio(this.spliceSound)
     this.caughtAudio = this.makeAudio(this.caughtSound)
+    this.feedback = new PlaceholderSound(this.sceneObject, ["press", "error", "stamp", "splice"])
     // Everything was built enabled (UIKit initialises on enabled objects); now hide it all.
     for (let i = 0; i < this.surfaces.length; i++) {
       this.surfaces[i].root.enabled = false
@@ -1024,7 +1029,7 @@ export class FlowHUD extends BaseScriptComponent {
     this.show(this.tagSurface, tagOn)
     if (this.show(this.titleSurface, this.titleVisible) || this.titleSplitT === 0) this.restartSplit()
     if (!this.titleVisible) this.endHold(this.wordmarkHold)
-    this.show(this.errorSurface, this.errorVisible)
+    if (this.show(this.errorSurface, this.errorVisible)) this.feedback?.play("error")
     if (this.caught && !this.caughtFilled) this.fillCaught()
     this.show(this.caughtSurface, this.caught !== null)
     this.show(this.spliceSurface, this.run !== null)
@@ -1104,7 +1109,8 @@ export class FlowHUD extends BaseScriptComponent {
     const number = Math.max(1, Math.floor(show.number || 1))
     this.caughtName.text = HUD_COPY.number + " " + pad(number, 3) + " · " + (show.name || "")
     this.placeCaught(show)
-    this.play(this.caughtAudio)
+    if (this.caughtAudio) this.play(this.caughtAudio)
+    else this.feedback?.play("stamp")
   }
 
   /** Beside the rift: the flat head-to-rift direction turned caughtSideDeg right, 4° below eye level, facing the head. */
@@ -1211,6 +1217,7 @@ export class FlowHUD extends BaseScriptComponent {
     this.titleSplitT = -1
     this.splitIce.getSceneObject().enabled = false
     this.splitMagenta.getSceneObject().enabled = false
+    this.feedback?.play("stamp")
   }
 
   private tickHolds(): void {
@@ -1408,7 +1415,8 @@ export class FlowHUD extends BaseScriptComponent {
       this.ringQuad.object.getTransform().setLocalScale(vec3.one().uniformScale(0.001))
       this.ringQuad.object.enabled = true
     }
-    this.play(this.spliceAudio)
+    if (this.spliceAudio) this.play(this.spliceAudio)
+    else this.feedback?.play("splice")
     this.enterPhase(run, "unfold")
     print(`${TAG} Splice flash`)
   }
@@ -1480,6 +1488,7 @@ export class FlowHUD extends BaseScriptComponent {
   /** Stops the splice show; its done never fires. Safe any time. */
   private cancelSplice(reason: string): void {
     this.pendingSplice = null
+    this.feedback?.stop("splice")
     if (!this.run) return
     this.run = null
     this.resetSpliceVisuals()
@@ -1539,6 +1548,7 @@ export class FlowHUD extends BaseScriptComponent {
 
   private emit(event: Event<void>, name: string): void {
     print(`${TAG} ${name}`)
+    this.feedback?.play("press")
     try {
       event.invoke()
     } catch (error) {

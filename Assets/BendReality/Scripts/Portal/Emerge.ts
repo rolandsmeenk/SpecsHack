@@ -1,6 +1,7 @@
 import {Interactable} from "InteractionKit.lspkg/Components/Interaction/Interactable/Interactable"
 import {InteractableManipulation} from "InteractionKit.lspkg/Components/Interaction/InteractableManipulation/InteractableManipulation"
 import {TargetingMode} from "InteractionKit.lspkg/Core/Interactor/Interactor"
+import {PlaceholderSound} from "../Sound/PlaceholderSound"
 import {BR_COLOUR, BR_COPY, BR_MOTION, BR_SIZE, brHeadPose, brText} from "../UI/BRTheme"
 
 /**
@@ -101,10 +102,12 @@ export class Emerge extends BaseScriptComponent {
 
   private baseMaterial: Material | null = null
   private materialTried = false
+  private feedback?: PlaceholderSound
 
   onAwake(): void {
     this.createEvent("OnStartEvent").bind(() => {
       this.started = true
+      this.feedback = new PlaceholderSound(this.sceneObject, ["emerge", "grab"])
     })
     this.createEvent("UpdateEvent").bind(() => this.onUpdate())
     this.createEvent("OnDestroyEvent").bind(() => this.stop())
@@ -177,6 +180,7 @@ export class Emerge extends BaseScriptComponent {
 
   /** Stops all motion, removes the grab ring, grab collider and label; leaves the model where it is. Safe twice. */
   stop(): void {
+    this.feedback?.stop()
     this.token++
     const wasPlaying = this.phase !== "off"
     this.phase = "off"
@@ -217,6 +221,7 @@ export class Emerge extends BaseScriptComponent {
       if (model) this.pose(model, -(this.height / 2) * scale, z, scale, START_YAW_DEG * (1 - p))
       if (!this.flashed && z >= 0) {
         this.flashed = true
+        if (model) this.feedback?.play("emerge")
         this.startFlash(now)
       }
       if (u >= 1) {
@@ -334,6 +339,7 @@ export class Emerge extends BaseScriptComponent {
 
   private onGrabbed(token: number): void {
     if (token !== this.token || this.phase === "off") return
+    if (this.phase !== "held") this.feedback?.play("grab")
     this.phase = "held"
     this.hideGrabUi()
     this.finish(true)
